@@ -19,7 +19,7 @@ enum Mood: String, CaseIterable {
     // Companion acts (ported from PR #1 + new)
     case petted, stretching, yawning, roaming, hiding
     // World acts (environment objects)
-    case visiting, climbing, warming, barrel, boxWalk, kicking, eating
+    case visiting, climbing, warming, kicking, eating
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -58,8 +58,6 @@ enum Mood: String, CaseIterable {
         case .visiting: return "Cottage visit"
         case .climbing: return "Climbing the tree"
         case .warming: return "By the fire"
-        case .barrel: return "In the barrel"
-        case .boxWalk: return "Box walk"
         case .kicking: return "Playing ball"
         case .eating: return "Eating an apple"
         case .pacing: return "Pacing"
@@ -92,7 +90,7 @@ enum Mood: String, CaseIterable {
         ("Thinking", [.thinking, .pacing, .stargazing]),
         ("Status", [.waiting, .done, .oops, .denied, .broken]),
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
-        ("World", [.visiting, .climbing, .fishing, .warming, .barrel, .boxWalk, .kicking, .hiding, .eating]),
+        ("World", [.visiting, .climbing, .fishing, .warming, .kicking, .hiding, .eating]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -544,10 +542,9 @@ private func reactionPose(_ m: Mood, _ t: Double) -> Pose {
     }
 }
 
-/// Warming up on the log bench by the fire: seated (the bench is drawn over the legs), hands held out to the flames.
+/// Warming up by the fire: hands held out toward the flames.
 private func warmPose(_ t: Double) -> Pose {
     var p = Pose()
-    p.gy = 8                                          // hips down on the bench seat
     breathe(&p, t)
     blink(&p, t)
     p.eyeDX = 3
@@ -796,7 +793,7 @@ enum Renderer {
         if scenery { Scenery.drawBack(c, bounds: bounds, groundY: groundY, world: snap.world, t: snap.t) }
 
         // Inside an object Claude's body is not drawn (the object shows its face); behind the bush it is.
-        let visible = mascot && (snap.world.inside == nil || snap.world.inside == .bush || snap.world.inside == .hedge)
+        let visible = mascot && (snap.world.inside == nil || snap.world.inside == .hedge)
         c.saveGState()
         let cx = bounds.minX + snap.x
         c.translateBy(x: 0, y: -World.lift(snap.x))   // up onto the bridge deck when Claude stands on it
@@ -855,7 +852,7 @@ enum Renderer {
         case .pacing:
             drawMascot(c, pacePose(t))
 
-        case .visiting, .climbing, .barrel, .boxWalk:   // only seen on the way in / out
+        case .visiting, .climbing:   // only seen on the way in / out
             drawMascot(c, standPose(t))
 
         case .waiting:

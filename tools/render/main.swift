@@ -22,23 +22,19 @@ rows.append(snap(.sleeping, 1, x: World.fixedX[.tent]!) { $0.inside = .tent; $0.
 rows.append(snap(.hiding, 1, x: World.fixedX[.tent]!) { $0.inside = .tent; $0.peek = true; $0.reactions[.river] = 0.4 })
 rows.append(snap(.idle, 1, x: 200) { $0.doorOpen = true; $0.reactions[.tree] = 0.2; $0.apple = CGPoint(x: World.fixedX[.tree]! + 15, y: 8) })
 rows.append(snap(.hiding, 1, x: World.fixedX[.tree]!) { $0.inside = .tree; $0.peek = true; $0.reactions[.river] = 0.4 })
-rows.append(snap(.hiding, 1, x: World.fixedX[.barrel]!) { $0.inside = .barrel; $0.peek = true; $0.reactions[.campfire] = 0.3 })
-rows.append(snap(.hiding, 3.6, x: World.fixedX[.bush]!) { $0.inside = .bush; $0.reactions[.cottage] = 0.2 })
+rows.append(snap(.idle, 1, x: 600) { $0.ballX = 700; $0.ballV = 200; $0.ballSpin = 9; $0.reactions[.tent] = 0.2; $0.reactions[.campfire] = 0.3 })
 rows.append(snap(.hiding, 3.6, x: World.fixedX[.hedge]!) { $0.inside = .hedge })
-rows.append(snap(.hiding, 1, x: 172) { $0.inside = .box; $0.peek = true; $0.reactions[.tent] = 0.2 })
-rows.append(snap(.idle, 1, x: 600) { $0.inside = .box; $0.boxWalking = true; $0.boxX = 600; $0.ballX = 700; $0.ballV = 200; $0.ballSpin = 9 })
 rows.append(snap(.roaming, 0.3, x: World.fixedX[.river]! - 50))
 rows.append(snap(.roaming, 0.3, x: World.fixedX[.river]!))
 
 // Acts at their objects (enter hop, inside, peek), plus warming / eating / kicking / fishing.
 rows.append(snap(.visiting, 0.1, x: World.doorX) { $0.doorOpen = true; $0.hop = Hop(prop: .cottage, k: 0.35, entering: true) })
 rows.append(snap(.climbing, 0.1, x: World.fixedX[.tree]!) { $0.hop = Hop(prop: .tree, k: 0.5, entering: true) })
-rows.append(snap(.barrel, 0.1, x: World.fixedX[.barrel]!) { $0.hop = Hop(prop: .barrel, k: 0.7, entering: false) })
 rows.append(snap(.fishing, 2, x: World.fixedX[.river]!))
 rows.append(snap(.fishing, 5.8, x: World.fixedX[.river]!))
-rows.append(snap(.warming, 4.5, x: World.benchX) { $0.fireBright = true; $0.seated = true })
-rows.append(snap(.eating, 1.2, x: 265) { $0.apple = CGPoint(x: 277, y: 0) })
-rows.append(snap(.kicking, 0.15, x: 470) { $0.ballX = 486; $0.ballV = 200 })
+rows.append(snap(.warming, 4.5, x: World.fixedX[.campfire]! - 36) { $0.fireBright = true })
+rows.append(snap(.eating, 1.2, x: 273) { $0.apple = CGPoint(x: 285, y: 0) })
+rows.append(snap(.kicking, 0.15, x: 124) { $0.ballX = 141; $0.ballV = 200 })
 // Thinking variants and the campfire's flame frames
 for t in [0.5, 2.0, 3.0] { rows.append(snap(.pacing, t, x: 700)) }
 for t in [0.0, 0.125, 0.25, 0.375] { rows.append(snap(.idle, t, x: 540)) }

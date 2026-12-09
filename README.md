@@ -15,13 +15,13 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License: MIT"></a>
 </p>
 
-**A pixel Claude that lives on your MacBook Touch Bar.** It works when Claude Code works: it searches with a magnifier, types at a laptop, launches a rocket when you push. It waves at you when a session needs you. And when nothing is going on, it lives its own little life in a little riverside world: a yard with a fence and flowers, a cottage with an apple tree and a rain barrel, a river with a plank bridge, and a camp with a log bench, a campfire and a tent. No buttons and no text: the whole 1004-pt strip is its stage.
+**A pixel Claude that lives on your MacBook Touch Bar.** It works when Claude Code works: it searches with a magnifier, types at a laptop, launches a rocket when you push. It waves at you when a session needs you. And when nothing is going on, it lives its own little life in a little riverside world: a hedge, a patch of grass for football, a cottage with an apple tree, a river with a plank bridge, and a camp with a tent and a campfire. No buttons and no text: the whole 1004-pt strip is its stage.
 
 <table>
 <tr><td><b>Shows what Claude Code is doing</b></td><td>Every tool call has its own animation: searching and reading files, typing, testing, installing, shipping, browsing, planning, delegating to subagents, compacting. Shell commands are sorted too: <code>grep</code> gets the magnifier, <code>curl</code> the spinning globe, <code>git push</code> the rocket.</td></tr>
 <tr><td><b>Thinks out loud</b></td><td>While Claude is thinking it ponders and paces, and after 20 seconds of deep thought it looks up at the stars.</td></tr>
 <tr><td><b>Needs you? You'll know</b></td><td>A permission prompt or a question makes Claude turn to you. Tap it to jump straight to that pane in <a href="https://otty.sh">Otty</a>.</td></tr>
-<tr><td><b>A life of its own</b></td><td>No work? Claude visits its cottage, climbs the tree, fishes from the bridge, warms up on the bench by the campfire, hides in the rain barrel or the tent, walks around inside a cardboard box and kicks its ball. After ten quiet minutes it goes to bed. Sometimes it hides: find it.</td></tr>
+<tr><td><b>A life of its own</b></td><td>No work? Claude visits its cottage, climbs the tree, fishes from the bridge, warms up at the campfire, naps in the tent now and then and kicks its ball around. After ten quiet minutes it goes to bed. Sometimes it hides: find it.</td></tr>
 <tr><td><b>Loves to be poked</b></td><td>Tap Claude for one of ten little reactions: a hop, a spin, a wink, a peekaboo. Tap four times fast for a full turn. Tap the world too: knock on the cottage, shake an apple off the tree, stoke the fire, flick the ball.</td></tr>
 <tr><td><b>Plays nice</b></td><td>Adds only its own Claude Code hooks and never touches yours. No network access, no root, no dependencies. Built from source on your Mac.</td></tr>
 </table>

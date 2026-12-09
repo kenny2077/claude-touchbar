@@ -56,8 +56,8 @@ private struct SplitMix64 {
 
 final class Director {
     static let idleWeights: [(Mood, Int)] = [
-        (.roaming, 3), (.idle, 3), (.visiting, 2), (.climbing, 1), (.fishing, 2), (.warming, 2), (.barrel, 1),
-        (.boxWalk, 1), (.kicking, 2), (.hiding, 1), (.stretching, 1), (.yawning, 1), (.dancing, 1), (.stargazing, 1)]
+        (.roaming, 3), (.idle, 3), (.visiting, 2), (.climbing, 1), (.fishing, 2), (.warming, 2),
+        (.kicking, 2), (.hiding, 1), (.stretching, 1), (.yawning, 1), (.dancing, 1), (.stargazing, 1)]
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX, maxX = World.maxX
     static let sleepAfter = 600.0, petFor = 2.5, previewFor = 12.0, hideFor = 60.0, minShow = 1.0, wobbleFor = 0.5
@@ -88,7 +88,6 @@ final class Director {
     private var plan: Plan?
     private var phase: Phase = .onSpot
     private var phaseStart = 0.0, actEnd = 0.0
-    private var boxTarget: CGFloat?
     private var reactionStart: [Prop: Double] = [:]
     private var world = WorldState()
     private var dragTarget: CGFloat?
@@ -156,13 +155,11 @@ final class Director {
             return Plan(mood: m, prop: tent ? .tent : .cottage, stand: tent ? World.fixedX[.tent]! : World.doorX, facing: nil,
                         duration: .infinity)
         case .climbing: return Plan(mood: m, prop: .tree, stand: World.fixedX[.tree]!, facing: nil, duration: randomDuration())
-        case .barrel:   return Plan(mood: m, prop: .barrel, stand: World.fixedX[.barrel]!, facing: nil, duration: randomDuration())
-        case .boxWalk:  return Plan(mood: m, prop: .box, stand: world.boxX, facing: nil, duration: .infinity)
         case .hiding:
             let spot = World.hidingPlaces[Int(rng.next() % UInt64(World.hidingPlaces.count))]
             return Plan(mood: m, prop: spot, stand: World.centre(spot, world), facing: nil, duration: Self.hideFor)
         case .fishing:  return Plan(mood: m, prop: nil, stand: World.fixedX[.river]!, facing: 1, duration: randomDuration())   // sits on the bridge
-        case .warming:  return Plan(mood: m, prop: nil, stand: World.benchX, facing: 1, duration: randomDuration())   // on the bench
+        case .warming:  return Plan(mood: m, prop: nil, stand: World.fixedX[.campfire]! - 36, facing: 1, duration: randomDuration())
         case .eating:   return Plan(mood: m, prop: nil, stand: world.apple.map { clamp($0.x - 12) }, facing: 1, duration: 3)
         case .kicking:  return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: .infinity)
         case .roaming:  return Plan(mood: m, prop: nil, stand: clamp(Self.minX + CGFloat(rng.unit()) * (Self.maxX - Self.minX)),
@@ -180,9 +177,11 @@ final class Director {
         if p.mood == .kicking { kicksLeft = 2 + Int(rng.next() % 2) }
     }
 
-    private func pickIdleAct(_ now: Double) {
+    /// `leaving`: the object Claude just came out of; it does not walk straight back into it.
+    private func pickIdleAct(_ now: Double, leaving: Prop? = nil) {
         if let since = idleSince, now - since >= Self.sleepAfter { return start(makePlan(.sleeping), now) }
-        let options = Self.idleWeights.filter { $0.0 != act }
+        let backIn: [Prop: Mood] = [.cottage: .visiting, .tree: .climbing]
+        let options = Self.idleWeights.filter { $0.0 != act && $0.0 != leaving.flatMap { backIn[$0] } }
         var r = rng.unit() * Double(options.reduce(0) { $0 + $1.1 })
         var choice = options[0].0
         for (m, w) in options { r -= Double(w); if r < 0 { choice = m; break } }
@@ -192,8 +191,7 @@ final class Director {
     /// Leaves whatever object Claude is in, right where it is, and clears the world flags.
     private func popOut() {
         world.inside = nil; world.hop = nil; world.peek = false; world.lit = false; world.asleep = false
-        world.doorOpen = false; world.boxWalking = false; world.fireBright = false; world.seated = false
-        boxTarget = nil
+        world.doorOpen = false; world.fireBright = false
     }
 
     private func stopIdle() {
@@ -278,7 +276,7 @@ final class Director {
         case .enter, .inside, .exit:
             break
         }
-        if p.prop != nil { updateInside(now: now, dt: dt) } else { world.fireBright = p.mood == .warming; world.seated = world.fireBright }
+        if p.prop != nil { updateInside(now: now, dt: dt) } else { world.fireBright = p.mood == .warming }
         if plan != nil { setMood(p.mood, now) }
     }
 
@@ -293,12 +291,6 @@ final class Director {
                 phase = .inside; phaseStart = now; actEnd = now + p.duration
                 world.hop = nil; world.inside = prop; world.doorOpen = false
                 world.lit = p.mood == .visiting; world.asleep = p.mood == .sleeping
-                if p.mood == .boxWalk {
-                    world.boxWalking = true
-                    var t = clamp(Self.minX + 40 + CGFloat(rng.unit()) * (Self.maxX - Self.minX - 40))
-                    if abs(t - x) < 120 { t = x < 500 ? min(Self.maxX, x + 300) : max(Self.minX + 40, x - 300) }
-                    boxTarget = t
-                }
             } else {
                 world.hop = Hop(prop: prop, k: k, entering: true)
             }
@@ -307,20 +299,15 @@ final class Director {
             world.lit = p.mood == .visiting
             world.asleep = p.mood == .sleeping
             world.peek = (p.mood != .sleeping && inside.truncatingRemainder(dividingBy: 4) > 3) || now < knockPeekUntil
-            var done = now >= actEnd
-            if let bt = boxTarget {
-                done = walk(to: bt, speed: Self.walkSpeed, dt: dt)
-                world.boxX = x
-            }
-            if done && preview == nil {
+            if now >= actEnd && preview == nil {
                 phase = .exit; phaseStart = now
-                world.inside = nil; world.peek = false; world.lit = false; world.boxWalking = false; boxTarget = nil
+                world.inside = nil; world.peek = false; world.lit = false
                 if prop == .cottage { world.doorOpen = true }
             }
         case .exit:
             if k >= 1 {
                 world.hop = nil; world.doorOpen = false
-                plan = nil; pickIdleAct(now)
+                plan = nil; pickIdleAct(now, leaving: prop)
             } else {
                 world.hop = Hop(prop: prop, k: k, entering: false)
             }
@@ -413,8 +400,7 @@ final class Director {
     private func leave(_ now: Double) {
         guard let p = plan, let prop = p.prop, phase == .inside else { return }
         phase = .exit; phaseStart = now
-        world.inside = nil; world.peek = false; world.lit = false; world.asleep = false; world.boxWalking = false
-        boxTarget = nil
+        world.inside = nil; world.peek = false; world.lit = false; world.asleep = false
         if prop == .cottage { world.doorOpen = true }
     }
 
@@ -442,7 +428,7 @@ final class Director {
         dragTarget = nil   // a tap can end a touch sequence whose drag never got its dragEnded
         touched(now)
         settlePacing(now)
-        let hit = World.prop(at: tx, boxX: world.boxX, ballX: world.ballX)
+        let hit = World.prop(at: tx, ballX: world.ballX)
 
         // Hide-and-seek: only the hiding places count; other objects still react; the empty bar is ignored.
         if shown == .hiding, let spot = world.inside {
@@ -460,10 +446,10 @@ final class Director {
         // Claude is inside an object.
         if let inside = world.inside {
             if hit == inside {
-                if inside == .cottage {
-                    reactionStart[.cottage] = now
+                if inside == .cottage || world.asleep {   // knock; a sleeper (cottage or tent) hops out
+                    reactionStart[inside] = now
                     if world.asleep { leave(now) } else { knockPeekUntil = now + 1.5 }
-                    return .prop(.cottage)
+                    return .prop(inside)
                 }
                 react(inside, tapX: tx, now: now)
                 popOut(); plan = nil; act = nil
@@ -500,7 +486,7 @@ final class Director {
     /// A drag crossed the movement threshold; `startX` is where the finger first touched.
     func dragBegan(at startX: CGFloat, now: Double) {
         touched(now)
-        flicking = World.prop(at: startX, boxX: world.boxX, ballX: world.ballX) == .ball
+        flicking = World.prop(at: startX, ballX: world.ballX) == .ball
     }
 
     func drag(x dx: CGFloat, now: Double) {
@@ -529,7 +515,7 @@ final class Director {
         if let f = p.facing { facing = f }
         plan = p; act = m
         if p.prop != nil { phase = .enter; phaseStart = now - Self.hopFor; updateInside(now: now, dt: 0) }
-        else { phase = .onSpot; actEnd = now + Self.previewFor; world.fireBright = m == .warming; world.seated = world.fireBright }
+        else { phase = .onSpot; actEnd = now + Self.previewFor; world.fireBright = m == .warming }
         preview = (m, now + Self.previewFor, returnX)
         setMood(m, now)
     }

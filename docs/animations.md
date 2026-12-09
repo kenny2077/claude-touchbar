@@ -49,20 +49,18 @@ Every animation can be previewed from the menu bar icon → **Preview**. The gro
 
 ## World
 
-Left to right: a yard (hedge, fence with flowers, cardboard box), the home about a third along (apple tree, cottage,
-rain barrel under the downspout), open ground with the ball, a river with a plank bridge, and a camp (bush, log bench,
-campfire, tent). Claude walks over the bridge on the planks.
+Left to right: a hedge, the football field with the ball, the home about a third along (apple tree, cottage), open
+ground where Claude works, a river with a plank bridge, then the camp (tent, campfire). Claude walks over the bridge on
+the planks.
 
 | Animation | Where |
 |---|---|
 | Visiting | Cottage: the lights go on and Claude looks out of the window |
 | Climbing | Tree; tap the tree for an apple, then Claude eats it |
 | Fishing | Sitting on the bridge, feet dangling over the river |
-| Warming up | On the log bench by the campfire; the fire brightens |
-| Barrel | Claude hops into the rain barrel and lifts the lid |
-| Box walk | Claude walks around inside the cardboard box |
-| Kicking | The ball |
-| Hiding | Cottage, tree, barrel, box, hedge, bush or tent. Tap the right one to find Claude |
+| Warming up | Campfire; the fire brightens |
+| Kicking | The ball, on the grass left of the tree |
+| Hiding | Cottage, tree, hedge or tent. Tap the right one to find Claude |
 
 ## Touch
 

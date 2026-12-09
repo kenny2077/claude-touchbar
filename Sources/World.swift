@@ -2,30 +2,22 @@ import CoreGraphics
 
 // MARK: - The world Claude lives in when there is no work: layout, state and drawing
 
-enum Prop: Int, CaseIterable { case cottage, tree, river, campfire, barrel, bush, box, ball, tent, hedge }
+enum Prop: Int, CaseIterable { case cottage, tree, river, campfire, ball, tent, hedge }
 
 enum World {
-    // "Riverside home", read left to right: yard (hedge, fence and flowers, box) -> home about a third along
-    // (apple tree, cottage, rain barrel against its wall) -> open ground where Claude usually stands and works
-    // (the ball) -> the river with a plank bridge -> camp (bush, log bench, campfire, tent).
+    // "Riverside home", read left to right: a hedge, the football field with the ball, home about a third along
+    // (apple tree, cottage), open ground where Claude usually stands and works, the river with a plank bridge,
+    // then the camp (tent, campfire).
     /// Centre x (stage points) of the fixed objects.
-    static let fixedX: [Prop: CGFloat] = [.hedge: 40, .tree: 262, .cottage: 340, .barrel: 378, .river: 640, .bush: 748,
-                                          .campfire: 852, .tent: 930]
-    static let width: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .barrel: 16, .river: 96, .bush: 32,
-                                         .campfire: 48, .tent: 46, .box: 28, .ball: 10]
-    static let doorX: CGFloat = 325                       // the cottage door, on its left side
-    static let benchX: CGFloat = 812                      // log bench facing the fire (decoration; Claude sits here)
-    static let fence: ClosedRange<CGFloat> = 62...140     // picket fence with flowers (decoration)
-    static let hidingPlaces: [Prop] = [.cottage, .tree, .barrel, .box, .bush, .hedge, .tent]
+    static let fixedX: [Prop: CGFloat] = [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915]
+    static let width: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10]
+    static let doorX: CGFloat = 330                       // the cottage door, on its left side
+    static let hidingPlaces: [Prop] = [.cottage, .tree, .hedge, .tent]
     static let minX: CGFloat = 20, maxX: CGFloat = 984
     static let ballSlop: CGFloat = 10
 
     static func centre(_ p: Prop, _ w: WorldState) -> CGFloat {
-        switch p {
-        case .box: return w.boxX
-        case .ball: return w.ballX
-        default: return fixedX[p]!
-        }
+        p == .ball ? w.ballX : fixedX[p]!
     }
 
     /// The bridge deck (pt above the ground) under a Claude standing at `x`: flat over the river, gentle ramps at
@@ -39,27 +31,23 @@ enum World {
         return deck * (1 - (d - flat) / ramp)
     }
 
-    /// The object under a touch at `x`: movable objects first (the ball with extra slop), then fixed ones.
-    static func prop(at x: CGFloat, boxX: CGFloat, ballX: CGFloat) -> Prop? {
+    /// The object under a touch at `x`: the ball first (with extra slop), then fixed ones.
+    static func prop(at x: CGFloat, ballX: CGFloat) -> Prop? {
         if abs(x - ballX) <= width[.ball]! / 2 + ballSlop { return .ball }
-        if abs(x - boxX) <= width[.box]! / 2 { return .box }
         return fixedX.first { abs(x - $0.value) <= width[$0.key]! / 2 }?.key
     }
 }
 
 /// Everything about the world that changes over time; carried in `Snapshot` for the renderer.
 struct WorldState: Equatable {
-    var boxX: CGFloat = 172
-    var ballX: CGFloat = 485
+    var ballX: CGFloat = 140            // on the football field left of the tree
     var ballV: CGFloat = 0
     var ballSpin: CGFloat = 0
     var inside: Prop?              // Claude is in / behind this object (its body is not drawn normally)
     var peek = false               // Claude's face shows (window, canopy, lid, box flap)
     var lit = false                // cottage windows
     var asleep = false             // Claude asleep in `inside` (cottage: lights off, "z" from the chimney; tent: "z" over it)
-    var seated = false             // Claude sits on the log bench (the bench is drawn in front of its legs)
     var doorOpen = false
-    var boxWalking = false         // the box walks on Claude's legs
     var fireBright = false
     var apple: CGPoint?            // x, height above the ground
     var hop: Hop?                  // Claude hopping into / out of `Hop.prop`
@@ -79,6 +67,12 @@ enum Scenery {
             c.setFillColor(a < 1 ? rgb(hex).copy(alpha: a)! : rgb(hex))
             c.fill(CGRect(x: x, y: groundY - y - h, width: w, height: h + (y == 0 ? 1 : 0)))   // base reaches below the line
         }
+        /// A filled polygon; points are (x, height above the ground).
+        func poly(_ pts: [(CGFloat, CGFloat)], _ hex: UInt32) {
+            c.setFillColor(rgb(hex))
+            c.addLines(between: pts.map { CGPoint(x: $0.0, y: groundY - $0.1 + ($0.1 == 0 ? 1 : 0)) })
+            c.closePath(); c.fillPath()
+        }
     }
     static let claude: UInt32 = 0xD97757, eye: UInt32 = 0x2A1B16
     /// The calm fire's flame and coals: its base never moves, so it stays dim (burn-in).
@@ -90,16 +84,11 @@ enum Scenery {
         let x0 = bounds.minX
         p.px(x0, -1, bounds.width, 1, 0x788C5D, 0.35)                      // ground line
         if w.inside != .hedge { bush(p, x0 + World.fixedX[.hedge]! - 16, w, .hedge) }
-        fence(p, x0 + World.fence.lowerBound, x0 + World.fence.upperBound)
         tree(p, x0 + World.fixedX[.tree]! - 17, w, t)
         cottage(p, x0 + World.fixedX[.cottage]! - 32, w, t)
-        barrel(p, x0 + World.fixedX[.barrel]! - 8, w)
         river(p, x0 + World.fixedX[.river]!, w, t)
-        if w.inside != .bush { bush(p, x0 + World.fixedX[.bush]! - 16, w, .bush) }
-        if !w.seated { bench(p, x0 + World.benchX) }
-        campfire(p, x0 + World.fixedX[.campfire]!, w, t)
         tent(p, x0 + World.fixedX[.tent]!, w, t)
-        box(p, x0 + w.boxX - 14, w, t)
+        campfire(p, x0 + World.fixedX[.campfire]!, w, t)
         ball(p, x0 + w.ballX - 5, w)
         if let a = w.apple { p.px(x0 + a.x - 1.5, a.y, 3, 3, 0xC8463D) }
     }
@@ -107,9 +96,7 @@ enum Scenery {
     /// Layers in front of Claude (Claude hiding behind the bush).
     static func drawFront(_ c: CGContext, bounds: CGRect, groundY: CGFloat, world w: WorldState, t: Double) {
         let p = Pen(c: c, groundY: groundY)
-        if w.inside == .bush { bush(p, bounds.minX + World.fixedX[.bush]! - 16, w, .bush) }
         if w.inside == .hedge { bush(p, bounds.minX + World.fixedX[.hedge]! - 16, w, .hedge) }
-        if w.seated { bench(p, bounds.minX + World.benchX) }
     }
 
     /// A little shake that dies down over `dur` seconds after a tap.
@@ -155,7 +142,6 @@ enum Scenery {
             p.px(wx + 4.5, 7, 1, 6, 0x2B2622); p.px(wx + 1, 9.5, 8, 1, 0x2B2622)
         }
         if w.inside == .cottage && w.peek { face(p, x + 31, 7, w: 8, h: 5) }
-        p.px(x + 61, 12, 2, 3, 0x6E6A64); p.px(x + 62, 0, 1.5, 13, 0x6E6A64)       // downspout into the rain barrel
     }
 
     private static func tree(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
@@ -211,21 +197,6 @@ enum Scenery {
         }
     }
 
-    /// Rain barrel against the cottage wall, under the downspout: lower than the eaves.
-    private static func barrel(_ p: Pen, _ x: CGFloat, _ w: WorldState) {
-        let dx = shake(w, .barrel)
-        p.px(x + dx, 0, 16, 13, 0x6A4527); p.px(x - 1 + dx, 2, 18, 9, 0x6A4527)
-        for sx in [x + 4, x + 8, x + 12] { p.px(sx + dx, 0, 1, 13, 0x553621) }
-        for by in [2, 9] as [CGFloat] { p.px(x - 1 + dx, by, 18, 1.5, 0x707780) }
-        let pop = w.reactions[.barrel].map { $0 < 0.5 ? CGFloat(sin($0 / 0.5 * .pi) * 6) : 0 } ?? 0
-        if w.inside == .barrel && w.peek {
-            face(p, x + 3, 13, w: 10, h: 5)
-            p.px(x - 2, 18 + pop, 20, 2, 0x7A5030)                           // lid on Claude's head
-        } else {
-            p.px(x - 1, 13 + pop, 18, 2, 0x7A5030)
-        }
-    }
-
     /// The river, with a plank bridge on posts across it (the deck height matches World.lift).
     private static func river(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
         let half = World.width[.river]! / 2, x = cx - half, wd = half * 2
@@ -251,41 +222,30 @@ enum Scenery {
         }
     }
 
-    /// Picket fence with flowers along the yard.
-    private static func fence(_ p: Pen, _ a: CGFloat, _ b: CGFloat) {
-        p.px(a, 3, b - a, 1, 0x8C7A62); p.px(a, 6, b - a, 1, 0x8C7A62)                  // rails
-        var x = a
-        while x <= b - 2 { p.px(x, 0, 2, 8, 0xA8957A); p.px(x + 0.5, 8, 1, 1, 0xA8957A); x += 6 }
-        let flowers: [(CGFloat, UInt32)] = [(4, 0xE88FA6), (13, 0xF2C14E), (25, 0xE8663D), (38, 0xB28BE0), (47, 0xF2C14E),
-                                           (60, 0xE88FA6), (71, 0xE8663D)]
-        for (fx, col) in flowers where a + fx < b {
-            p.px(a + fx + 1, 0, 1, 3, 0x4E7D3A); p.px(a + fx, 3, 3, 2, col)
-        }
-    }
-
-    /// A log bench facing the fire.
-    private static func bench(_ p: Pen, _ cx: CGFloat) {
-        p.px(cx - 12, 3.5, 24, 2.5, 0x6B4B33); p.px(cx - 12, 5.5, 24, 0.8, 0x8A6A4A)
-        p.px(cx - 13, 3.5, 1.5, 2.5, 0x8A6A4A); p.px(cx + 11.5, 3.5, 1.5, 2.5, 0x8A6A4A)   // cut ends
-        p.px(cx - 9, 0, 3, 3.5, 0x553621); p.px(cx + 6, 0, 3, 3.5, 0x553621)
-    }
-
-    /// A canvas tent with an open flap: a hiding place, and somewhere to nap.
+    /// A ridge tent in three-quarter view: the front triangle with its door flaps tied back around a dark doorway,
+    /// the long side of the roof running back to the right, the ridge pole poking out and a guy rope at each end.
     private static func tent(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
-        let dx = shake(w, .tent)
-        for i in 0..<10 {                                                               // stepped A-frame
-            let y = CGFloat(i) * 2, hw = 22 - CGFloat(i) * 2.2
-            p.px(cx - hw + dx, y, hw * 2, 2, i % 2 == 0 ? 0xC9B48A : 0xBDA77D)
-        }
-        p.px(cx - 1 + dx, 20, 2, 3, 0x5A4030)                                         // pole tip
-        p.px(cx - 5 + dx, 0, 10, 11, 0x2B2420)                                          // the dark opening
-        p.px(cx + 3 + dx, 0, 3, 11, 0xA8956C)                                          // the flap, tied back
-        p.px(cx - 25, 0, 2, 2, 0x5A4030); p.px(cx + 23, 0, 2, 2, 0x5A4030)              // pegs
-        if w.inside == .tent && w.peek && !w.asleep { face(p, cx - 4 + dx, 4, w: 8, h: 4) }
+        let x = cx + shake(w, .tent), h: CGFloat = 19
+        let fl = x - 25, fr = x + 3, apex = (fl + fr) / 2                   // front triangle
+        let back = (apex + 20, h - 1), br = x + 25                          // ridge runs back and to the right
+        p.poly([(apex, h), back, (br, 0), (fr, 0)], 0x2F5F69)                // side of the roof, in shade
+        p.poly([(apex, h), back, (back.0 + 1, back.1 - 1.5), (apex + 1.5, h - 1.5)], 0x4D8E99)   // light along the ridge
+        p.poly([(fl, 0), (apex, h), (fr, 0)], 0x3E7A86)                      // front canvas
+        p.poly([(apex - 8, 0), (apex, 16), (apex + 8, 0)], 0x1E1A18)        // doorway
+        p.poly([(apex - 8, 0), (apex - 1.5, 13), (apex - 11, 0)], 0x5B9AA5)  // flaps rolled back
+        p.poly([(apex + 8, 0), (apex + 1.5, 13), (apex + 11, 0)], 0x5B9AA5)
+        p.px(apex - 10, 5, 2.5, 1.2, 0xC9B48A); p.px(apex + 7.5, 5, 2.5, 1.2, 0xC9B48A)   // ties
+        p.px(apex - 0.75, h - 0.5, 1.5, 3, 0x5A4030); p.px(back.0 - 0.75, back.1 - 0.5, 1.5, 3, 0x5A4030)   // pole tips
+        p.c.setStrokeColor(rgb(0xB8AE9C).copy(alpha: 0.8)!); p.c.setLineWidth(0.6)                       // guy ropes
+        p.c.move(to: CGPoint(x: apex - 0.5, y: p.groundY - h + 1)); p.c.addLine(to: CGPoint(x: fl - 6, y: p.groundY - 0.5))
+        p.c.move(to: CGPoint(x: back.0 + 0.5, y: p.groundY - back.1 + 1)); p.c.addLine(to: CGPoint(x: br + 6, y: p.groundY - 0.5))
+        p.c.strokePath()
+        p.px(fl - 7, 0, 2, 1.5, 0x5A4030); p.px(br + 5, 0, 2, 1.5, 0x5A4030)                              // pegs
+        if w.inside == .tent && w.peek && !w.asleep { face(p, apex - 4, 3, w: 8, h: 4) }
         if w.inside == .tent && w.asleep {
             for i in 0..<3 {
                 let u = (t * 0.5 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
-                let sx = cx + 4 + CGFloat(u * 8), sy = 21 + CGFloat(u * 5), a = CGFloat(1 - u) * 0.8
+                let sx = apex + 4 + CGFloat(u * 8), sy = 21 + CGFloat(u * 5), a = CGFloat(1 - u) * 0.8
                 p.px(sx, sy + 2, 3, 0.8, 0xC9C4BD, a); p.px(sx + 1, sy + 1, 1, 1, 0xC9C4BD, a); p.px(sx, sy, 3, 0.8, 0xC9C4BD, a)
             }
         }
@@ -295,23 +255,6 @@ enum Scenery {
         let dx = shake(w, which)
         p.px(x + dx, 0, 32, 12, 0x2F4A2C); p.px(x + 2 + dx, 12, 28, 5, 0x2F4A2C); p.px(x + 6 + dx, 17, 20, 4, 0x2F4A2C)
         p.px(x + 4 + dx, 10, 8, 4, 0x3F5F38); p.px(x + 18 + dx, 14, 8, 4, 0x3F5F38); p.px(x + 10 + dx, 6, 6, 3, 0x3F5F38)
-    }
-
-    private static func box(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
-        let lift: CGFloat = (w.boxWalking ? 6 : 0) + World.lift(w.boxX)   // over the bridge too
-        let dx = shake(w, .box)
-        if w.boxWalking {   // Claude's legs scuttling under the box
-            for (i, lx) in [x + 4, x + 10, x + 16, x + 22].enumerated() {
-                let up: CGFloat = sin(t * 24 + (i % 2 == 0 ? 0 : .pi)) > 0 ? 2 : 0
-                p.px(lx, up, 3, 6 - up, claude)
-            }
-        }
-        p.px(x + dx, lift, 28, 18, 0xA07C4E); p.px(x + dx, lift + 16, 28, 2, 0x8C6A40)
-        p.px(x + 12 + dx, lift + 10, 4, 8, 0xC9B07A, 0.8)
-        p.px(x + 4 + dx, lift + 3, 8, 1, 0x6E5434); p.px(x + 4 + dx, lift + 5, 6, 1, 0x6E5434)
-        if w.inside == .box && w.peek && !w.boxWalking {   // eyes through a lifted flap
-            p.px(x + 2 + dx, 18, 12, 3, 0x8C6A40); face(p, x + 4 + dx, 14, w: 10, h: 4)
-        }
     }
 
     private static func ball(_ p: Pen, _ x: CGFloat, _ w: WorldState) {

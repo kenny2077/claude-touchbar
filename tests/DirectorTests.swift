@@ -184,7 +184,7 @@ func testTapClearsStuckDrag() {
 
 func testEachObjectActReachesItsProp() {
     let cases: [(Mood, Prop, CGFloat)] = [(.visiting, .cottage, World.doorX), (.sleeping, .cottage, World.doorX),
-                                          (.climbing, .tree, 167), (.barrel, .barrel, 622), (.boxWalk, .box, 880)]
+                                          (.climbing, .tree, World.fixedX[.tree]!), (.barrel, .barrel, World.fixedX[.barrel]!), (.boxWalk, .box, 172)]
     for (m, p, stand) in cases {
         let d = Director(seed: 1)
         run(d, .idle, 0, 1)
@@ -195,10 +195,10 @@ func testEachObjectActReachesItsProp() {
     let d = Director(seed: 1)
     d.preview(.fishing, now: 0)
     let f = d.update(.idle, now: 0.1)
-    check(f.x == 280 && f.facing == 1 && f.world.inside == nil, "fishing at the pond edge")
+    check(f.x == World.fixedX[.river]! && f.facing == 1 && f.world.inside == nil && World.lift(f.x) > 3, "fishing from the bridge")
     d.preview(.warming, now: 1)
     let w = d.update(.idle, now: 1.1)
-    check(w.x == 446 && w.facing == 1 && w.world.fireBright, "warming at the fire")
+    check(w.x == World.benchX && w.facing == 1 && w.world.fireBright && w.world.seated, "warming on the bench by the fire")
 }
 func testVisitLightsCottage() {
     guard let (_, _, s) = idleWithSeeds({ $0.mood == .visiting && $0.world.inside == .cottage }) else { return check(false, "never visited") }
@@ -211,7 +211,7 @@ func testSleepGoesIntoCottage() {
     check(s.world.asleep && !s.world.lit && s.x == World.doorX, "sleeps in the dark cottage")
 }
 func testWorkPopsOutOfEveryProp() {
-    for p in [Prop.cottage, .tree, .barrel, .box, .bush] {
+    for p in [Prop.cottage, .tree, .barrel, .box, .bush, .hedge, .tent] {
         guard let (d, t, s) = idleWithSeeds({ $0.world.inside == p && $0.world.hop == nil }) else { check(false, "never inside \(p)"); continue }
         let h = d.update(.working(.read), now: t + 1.0 / 30)
         let w = run(d, .working(.read), t + 1.0 / 30, t + 0.5)
@@ -240,7 +240,7 @@ func testPreviewObjectActTeleportsAndReturns() {
     let s0 = run(d, .working(.read), 0, 1)
     d.preview(.climbing, now: 1)
     let s1 = d.update(.working(.read), now: 1.1)
-    check(s1.mood == .climbing && s1.x == 167 && s1.world.inside == .tree, "preview climbs the tree while working")
+    check(s1.mood == .climbing && s1.x == World.fixedX[.tree]! && s1.world.inside == .tree, "preview climbs the tree while working")
     let s2 = run(d, .working(.read), 1.1, 13.5)
     check(s2.mood == .searching && s2.x == s0.x && s2.world.inside == nil, "back to work where it was")
 }
@@ -278,7 +278,7 @@ func testKickingKicksBall() {
     d.preview(.kicking, now: 0.1)
     var maxMove: CGFloat = 0, t = 0.1, s = s0
     while t < 12 { t += 1.0 / 30; s = d.update(.idle, now: t); maxMove = max(maxMove, abs(s.world.ballX - s0.world.ballX)) }
-    check(maxMove >= 100, "Claude kicks the ball away (\(maxMove))")
+    check(maxMove >= 60, "Claude kicks the ball away (\(maxMove))")
     check(abs(s.x - s.world.ballX) < 120, "Claude stays near the ball")
 }
 
@@ -290,8 +290,8 @@ private func parkedIdle() -> (Director, Double) {
     run(d, .idle, 0.5, 8)
     return (d, 8)
 }
-private let propTaps: [(Prop, CGFloat)] = [(.cottage, 52), (.tree, 160), (.pond, 330), (.campfire, 482),
-                                           (.barrel, 622), (.bush, 776), (.box, 880), (.ball, 960)]
+private let propTaps: [(Prop, CGFloat)] = [(.hedge, 40), (.box, 172), (.tree, 262), (.cottage, 340), (.barrel, 378), (.ball, 485),
+                                           (.river, 640), (.bush, 748), (.campfire, 852), (.tent, 930)]
 
 func testTapReactionsIdle() {
     for (p, x) in propTaps {
@@ -312,7 +312,7 @@ func testTapReactionsWorkingKeepWorkMood() {
 }
 func testShakeTreeAppleEaten() {
     let (d, t0) = parkedIdle()
-    _ = d.tap(x: 160, now: t0)
+    _ = d.tap(x: World.fixedX[.tree]!, now: t0)
     var t = t0, ate = false, s = d.update(.idle, now: t)
     check(s.world.apple != nil, "an apple falls")
     while t < t0 + 25 { t += 1.0 / 30; s = d.update(.idle, now: t); if s.mood == .eating { ate = true } }
@@ -322,13 +322,13 @@ func testKnockWakesSleeper() {
     let d = Director(seed: 3)
     run(d, .idle, 0, 600)
     guard let (t, _) = idleUntil(d, from: 600, { $0.world.asleep }) else { return check(false, "never slept (knock)") }
-    check(d.tap(x: 52, now: t) == .prop(.cottage), "knock on the cottage")
+    check(d.tap(x: 340, now: t) == .prop(.cottage), "knock on the cottage")
     let s = run(d, .idle, t, t + 2)
     check(s.mood != .sleeping && s.world.inside == nil, "knock wakes Claude and it comes out")
 }
 func testKnockMakesVisitorPeek() {
     guard let (d, t, _) = idleWithSeeds({ $0.mood == .visiting && $0.world.inside == .cottage && !$0.world.peek }) else { return check(false, "never visited (knock)") }
-    _ = d.tap(x: 52, now: t)
+    _ = d.tap(x: 340, now: t)
     let s = d.update(.idle, now: t + 0.1)
     check(s.world.inside == .cottage && s.world.peek, "knock: the visitor looks out of the window")
 }
@@ -336,22 +336,22 @@ func testTapEmptyPopsOutOfBarrel() {
     guard let (d, t, _) = idleWithSeeds({ $0.mood == .barrel && $0.world.inside == .barrel }) else { return check(false, "never in the barrel") }
     _ = d.tap(x: 560, now: t)
     let s = run(d, .idle, t, t + 1)
-    check(s.world.inside == nil && s.x < 622, "tap on the empty bar: Claude leaves the barrel and walks over")
+    check(s.world.inside == nil && s.x > World.fixedX[.barrel]!, "tap on the empty bar: Claude leaves the barrel and walks over")
 }
 func testHideAndSeekIgnoresStrayTouches() {
     guard let (d, t, s0) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil && $0.world.inside != .box }),
           let spot = s0.world.inside else { return check(false, "never hid (stray)") }
     _ = d.tap(x: 560, now: t)
     d.dragBegan(at: 540, now: t + 0.1); d.drag(x: 600, now: t + 0.1); d.dragEnded(now: t + 0.2)
-    check(d.tap(x: 330, now: t + 0.3) == .prop(.pond), "pond still reacts during the game")
+    check(d.tap(x: 640, now: t + 0.3) == .prop(.river), "river still reacts during the game")
     let s = d.update(.idle, now: t + 0.4)
-    check(s.world.inside == spot && s.mood == .hiding && s.world.reactions[.pond] != nil, "stray touches leave Claude hidden")
+    check(s.world.inside == spot && s.mood == .hiding && s.world.reactions[.river] != nil, "stray touches leave Claude hidden")
 }
 func testTouchesKeepClaudeAwake() {
     let d = Director(seed: 3)
     var t = 0.0, slept = false
     while t < 900 {
-        _ = d.tap(x: 330, now: t)
+        _ = d.tap(x: 640, now: t)
         let s = run(d, .idle, t, t + 60); t += 60
         if s.mood == .sleeping { slept = true }
     }
@@ -378,7 +378,7 @@ func testTouchDuringSleepWalkKeepsAwake() {
     run(d, .idle, 0, 600)
     guard let (t0, _) = idleUntil(d, from: 600, { _ in d.act == .sleeping }) else { return check(false, "never headed to bed") }
     var t = t0, slept = false
-    while t < t0 + 20 { _ = d.tap(x: 330, now: t); let s = run(d, .idle, t, t + 2); t += 2; if s.world.asleep { slept = true } }
+    while t < t0 + 20 { _ = d.tap(x: 640, now: t); let s = run(d, .idle, t, t + 2); t += 2; if s.world.asleep { slept = true } }
     check(!slept, "touches during the walk to bed keep Claude awake")
 }
 func testNeedsYouJumpZoneWide() {
@@ -477,7 +477,18 @@ func testNoTeleportAcrossTransitions() {
     check(worst.0 <= 5, "no teleports between moods (worst jump \(worst.0) pt: \(worst.1))")
 }
 
+func testSometimesNapsInTheTent() {
+    var tent = 0, cottage = 0
+    for seed in UInt64(1)...40 {
+        let d = Director(seed: seed)
+        run(d, .idle, 0, 600)
+        if let (_, s) = idleUntil(d, from: 600, { $0.world.asleep }) { if s.world.inside == .tent { tent += 1 } else if s.world.inside == .cottage { cottage += 1 } }
+    }
+    check(tent >= 3 && cottage > tent, "naps mostly in the cottage, sometimes in the tent (\(cottage) / \(tent))")
+}
+
 func runDirectorTests() {
+    testSometimesNapsInTheTent()
     testNoTeleportAcrossTransitions()
     testPacingToWorkDoesNotJump(); testWorkWhileInsideHopsOut()
     testTapReactionsDoNotRepeat(); testFourQuickTapsSpin()

@@ -92,21 +92,11 @@ func hopped(_ m: Mood, _ prop: Prop, x: CGFloat, len: Double, peek: ClosedRange<
     }
 }
 let Self_hop = 0.35
+let X = World.fixedX
 let acts: [Act] = [
-    Act(prop: "cottage", stand: World.doorX, facing: 1, len: 4.4, cx: 56, w: 112,
-        at: hopped(.visiting, .cottage, x: World.doorX, len: 4.4, peek: 1.4...3.4) { w, t, inside in
-            w.doorOpen = t < 0.55 || t > 3.85; w.lit = inside }),
-    Act(prop: "tree", stand: 167, facing: 1, len: 4.2, cx: 167, w: 96,
-        at: hopped(.climbing, .tree, x: 167, len: 4.2, peek: 1.2...3.2)),
-    Act(prop: "pond", stand: 280, facing: 1, len: 6.4, cx: 316, w: 132,
-        at: { t in Snapshot(mood: .fishing, t: t, x: 280, facing: 1, world: WorldState()) }),
-    Act(prop: "campfire", stand: 446, facing: 1, len: 5, cx: 470, w: 112,
-        at: { t in var w = WorldState(); w.fireBright = true; return Snapshot(mood: .warming, t: t, x: 446, facing: 1, world: w) }),
-    Act(prop: "barrel", stand: 622, facing: 1, len: 3.8, cx: 622, w: 88,
-        at: hopped(.barrel, .barrel, x: 622, len: 3.8, peek: 1.0...2.8)),
-    Act(prop: "bush", stand: 776, facing: 1, len: 5, cx: 776, w: 88,
-        at: hopped(.hiding, .bush, x: 776, len: 5, peek: 0...0)),
-    Act(prop: "box", stand: 880, facing: 1, len: 4.4, cx: 880, w: 112,
+    Act(prop: "hedge", stand: X[.hedge]!, facing: 1, len: 5, cx: 48, w: 96,
+        at: hopped(.hiding, .hedge, x: X[.hedge]!, len: 5, peek: 0...0)),
+    Act(prop: "box", stand: 172, facing: 1, len: 4.4, cx: 172, w: 112,
         at: { t in
             var w = WorldState(); let hop = Self_hop, len = 4.4
             if t < hop { w.hop = Hop(prop: .box, k: t / hop, entering: true) }
@@ -114,17 +104,33 @@ let acts: [Act] = [
             else {
                 w.inside = .box
                 let u = (t - 0.8) / (len - 1.6)
-                if u > 0 && u < 1 { w.boxWalking = true; w.boxX = 880 - 22 * CGFloat(sin(.pi * u)) } else { w.peek = true }
+                if u > 0 && u < 1 { w.boxWalking = true; w.boxX = 172 + 22 * CGFloat(sin(.pi * u)) } else { w.peek = true }
             }
             return Snapshot(mood: .boxWalk, t: t, x: w.boxX, facing: 1, world: w)
         }),
-    Act(prop: "ball", stand: 938, facing: 1, len: 1.6, cx: 944, w: 120,
+    Act(prop: "tree", stand: X[.tree]!, facing: 1, len: 4.2, cx: X[.tree]!, w: 96,
+        at: hopped(.climbing, .tree, x: X[.tree]!, len: 4.2, peek: 1.2...3.2)),
+    Act(prop: "cottage", stand: World.doorX, facing: 1, len: 4.4, cx: X[.cottage]!, w: 112,
+        at: hopped(.visiting, .cottage, x: World.doorX, len: 4.4, peek: 1.4...3.4) { w, t, inside in
+            w.doorOpen = t < 0.55 || t > 3.85; w.lit = inside }),
+    Act(prop: "barrel", stand: X[.barrel]!, facing: 1, len: 3.8, cx: X[.barrel]! + 4, w: 88,
+        at: hopped(.barrel, .barrel, x: X[.barrel]!, len: 3.8, peek: 1.0...2.8)),
+    Act(prop: "ball", stand: 469, facing: 1, len: 1.6, cx: 495, w: 120,
         at: { t in
             var w = WorldState()
             let u = min(1, max(0, (t - 0.18) / 1.2))
-            w.ballX = 960 + 32 * CGFloat(sin(.pi * u)); w.ballSpin = u > 0 && u < 1 ? 9 : 0
-            return Snapshot(mood: .kicking, t: t, x: 938, facing: 1, world: w)
+            w.ballX = 485 + 32 * CGFloat(sin(.pi * u)); w.ballSpin = u > 0 && u < 1 ? 9 : 0
+            return Snapshot(mood: .kicking, t: t, x: 469, facing: 1, world: w)
         }),
+    Act(prop: "river", stand: X[.river]!, facing: 1, len: 6.4, cx: X[.river]!, w: 152,
+        at: { t in Snapshot(mood: .fishing, t: t, x: X[.river]!, facing: 1, world: WorldState()) }),
+    Act(prop: "bush", stand: X[.bush]!, facing: 1, len: 5, cx: X[.bush]!, w: 88,
+        at: hopped(.hiding, .bush, x: X[.bush]!, len: 5, peek: 0...0)),
+    Act(prop: "campfire", stand: World.benchX, facing: 1, len: 5, cx: 836, w: 112,
+        at: { t in var w = WorldState(); w.fireBright = true; w.seated = true
+              return Snapshot(mood: .warming, t: t, x: World.benchX, facing: 1, world: w) }),
+    Act(prop: "tent", stand: X[.tent]!, facing: 1, len: 4.4, cx: X[.tent]!, w: 96,
+        at: hopped(.hiding, .tent, x: X[.tent]!, len: 4.4, peek: 1.2...3.4)),
 ]
 var actMeta: [String] = []
 for a in acts {
@@ -137,5 +143,7 @@ json.append("\"ext\":\"webp\",\"scale\":4,\"hiScale\":8,\"fps\":\(Int(fps)),\"co
 json.append("\"worldFrames\":\(worldFrames),\"worldFps\":5")
 json.append("\"moods\":{\(moodMeta.joined(separator: ","))}")
 json.append("\"acts\":{\(actMeta.joined(separator: ","))}")
+json.append("\"props\":{" + (Prop.allCases.filter { $0 != .box && $0 != .ball }.map { "\"\($0)\":[\(World.fixedX[$0]!),\(World.width[$0]!)]" } + ["\"box\":[172,28]", "\"ball\":[485,30]"]).joined(separator: ",") + "}")
+json.append("\"bridge\":[\(World.fixedX[.river]!),\(World.width[.river]! / 2 + 4),12,\(World.deck)]")
 try! ("{" + json.joined(separator: ",") + "}").write(toFile: outDir + "/sprites.json", atomically: true, encoding: .utf8)
 print("wrote \(loops.count) moods, \(acts.count) acts and the world to \(outDir)")

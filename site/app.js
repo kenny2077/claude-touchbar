@@ -4,14 +4,17 @@
   "use strict";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const REACTIONS = { giggle: .75, hopHop: .8, cheer: .65, lookAround: .9, dropIn: .85, turnJump: .9, spin: 1.1, march: .85, wink: .5, peekaboo: 1.1 };
-  // Objects in the world (stage points), as in Sources/World.swift.
-  const PROPS = { cottage: [52, 64], tree: [167, 34], pond: [330, 72], campfire: [482, 48], barrel: [622, 22], bush: [776, 32], box: [880, 28], ball: [960, 30] };
+  // Objects in the world (stage points) and the bridge deck come from sprites.json, written from Sources/World.swift.
   const sheets = {};
   let meta = null, worldImg = null;
 
   const load = (src) => new Promise((ok) => { const i = new Image(); i.decoding = "async"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
   const sheet = (name) => sheets[name] || (sheets[name] = load(`sprites/${name}.${meta.ext}`).then((i) => (sheets[name] = i)));
-  const propAt = (x) => Object.keys(PROPS).find((p) => Math.abs(x - PROPS[p][0]) <= PROPS[p][1] / 2);
+  const propAt = (x) => Object.keys(meta.props).find((p) => Math.abs(x - meta.props[p][0]) <= meta.props[p][1] / 2);
+  const lift = (x) => {   // the bridge deck under Claude (World.lift)
+    const [c, flat, ramp, deck] = meta.bridge, d = Math.abs(x - c);
+    return d <= flat ? deck : d >= flat + ramp ? 0 : deck * (1 - (d - flat) / ramp);
+  };
 
   /** One OLED strip: logical height 30 pt, width from its CSS aspect ratio. */
   class Stage {
@@ -150,7 +153,8 @@
       const cx = (this.x - this.camX) * k, w = meta.frameW * k;
       ctx.save();
       if (this.facing < 0) { ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.translate(-cx, 0); }
-      ctx.drawImage(img, (i % meta.cols) * fw, Math.floor(i / meta.cols) * fh, fw, fh, cx - w / 2, 0, w, canvas.height);
+      const up = this.world ? lift(this.x) * k : 0;   // up onto the bridge deck
+      ctx.drawImage(img, (i % meta.cols) * fw, Math.floor(i / meta.cols) * fh, fw, fh, cx - w / 2, -up, w, canvas.height);
       ctx.restore();
     }
   }

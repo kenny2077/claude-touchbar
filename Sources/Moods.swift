@@ -354,14 +354,18 @@ extension Renderer {
 
     /// Fishing from the bank: rod, line, bobber and an occasional jumping fish.
     private static func fishing(_ c: CGContext, _ t: Double) {
-        // The water is the scene pond (World.swift); Claude stands at its left edge.
+        // Sitting on the edge of the bridge over the river (World.swift), legs dangling over the water.
         var p = Pose(); breathe(&p, t)
+        p.gy = 26                                                          // seated: hips on the deck, legs hang below
+        for i in 0..<4 { p.legRot[i] = CGFloat(10 * sin(t * 2.2 + (i % 2 == 0 ? 0 : 1.4))) }   // swinging feet
         p.rArmReach = 11
         p.rArm.rot = -12
         p.eyeDX = 3
         if fmod(t, 3.7) > 3.58 { p.blink = 0.15 }
         let bob = CGFloat(1.6 * sin(t * 2 * .pi / 1.8))
         drawMascot(c, p)
+        c.saveGState(); defer { c.restoreGState() }
+        c.translateBy(x: 0, y: p.gy)                                        // rod and bobber sit with Claude
         c.setStrokeColor(C.wood); c.setLineWidth(2.6)                      // the rod
         c.move(to: CGPoint(x: 106, y: 30)); c.addLine(to: CGPoint(x: 150, y: -17)); c.strokePath()
         c.setStrokeColor(fade(C.paper, 0.8)); c.setLineWidth(1)            // the line

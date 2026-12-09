@@ -151,15 +151,18 @@ final class Director {
     private func makePlan(_ m: Mood) -> Plan {
         switch m {
         case .visiting: return Plan(mood: m, prop: .cottage, stand: World.doorX, facing: nil, duration: randomDuration(10, 20))
-        case .sleeping: return Plan(mood: m, prop: .cottage, stand: World.doorX, facing: nil, duration: .infinity)
+        case .sleeping:   // mostly in the cottage, about one nap in four in the tent
+            let tent = rng.next() % 4 == 0
+            return Plan(mood: m, prop: tent ? .tent : .cottage, stand: tent ? World.fixedX[.tent]! : World.doorX, facing: nil,
+                        duration: .infinity)
         case .climbing: return Plan(mood: m, prop: .tree, stand: World.fixedX[.tree]!, facing: nil, duration: randomDuration())
         case .barrel:   return Plan(mood: m, prop: .barrel, stand: World.fixedX[.barrel]!, facing: nil, duration: randomDuration())
         case .boxWalk:  return Plan(mood: m, prop: .box, stand: world.boxX, facing: nil, duration: .infinity)
         case .hiding:
             let spot = World.hidingPlaces[Int(rng.next() % UInt64(World.hidingPlaces.count))]
             return Plan(mood: m, prop: spot, stand: World.centre(spot, world), facing: nil, duration: Self.hideFor)
-        case .fishing:  return Plan(mood: m, prop: nil, stand: World.fixedX[.pond]! - 36 - 14, facing: 1, duration: randomDuration())
-        case .warming:  return Plan(mood: m, prop: nil, stand: World.fixedX[.campfire]! - 36, facing: 1, duration: randomDuration())
+        case .fishing:  return Plan(mood: m, prop: nil, stand: World.fixedX[.river]!, facing: 1, duration: randomDuration())   // sits on the bridge
+        case .warming:  return Plan(mood: m, prop: nil, stand: World.benchX, facing: 1, duration: randomDuration())   // on the bench
         case .eating:   return Plan(mood: m, prop: nil, stand: world.apple.map { clamp($0.x - 12) }, facing: 1, duration: 3)
         case .kicking:  return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: .infinity)
         case .roaming:  return Plan(mood: m, prop: nil, stand: clamp(Self.minX + CGFloat(rng.unit()) * (Self.maxX - Self.minX)),
@@ -189,7 +192,7 @@ final class Director {
     /// Leaves whatever object Claude is in, right where it is, and clears the world flags.
     private func popOut() {
         world.inside = nil; world.hop = nil; world.peek = false; world.lit = false; world.asleep = false
-        world.doorOpen = false; world.boxWalking = false; world.fireBright = false
+        world.doorOpen = false; world.boxWalking = false; world.fireBright = false; world.seated = false
         boxTarget = nil
     }
 
@@ -275,7 +278,7 @@ final class Director {
         case .enter, .inside, .exit:
             break
         }
-        if p.prop != nil { updateInside(now: now, dt: dt) } else { world.fireBright = p.mood == .warming }
+        if p.prop != nil { updateInside(now: now, dt: dt) } else { world.fireBright = p.mood == .warming; world.seated = world.fireBright }
         if plan != nil { setMood(p.mood, now) }
     }
 
@@ -526,7 +529,7 @@ final class Director {
         if let f = p.facing { facing = f }
         plan = p; act = m
         if p.prop != nil { phase = .enter; phaseStart = now - Self.hopFor; updateInside(now: now, dt: 0) }
-        else { phase = .onSpot; actEnd = now + Self.previewFor; world.fireBright = m == .warming }
+        else { phase = .onSpot; actEnd = now + Self.previewFor; world.fireBright = m == .warming; world.seated = world.fireBright }
         preview = (m, now + Self.previewFor, returnX)
         setMood(m, now)
     }

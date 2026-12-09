@@ -544,9 +544,10 @@ private func reactionPose(_ m: Mood, _ t: Double) -> Pose {
     }
 }
 
-/// Warming up by the fire: cosy eyes, hands held out toward the flames.
+/// Warming up on the log bench by the fire: seated (the bench is drawn over the legs), hands held out to the flames.
 private func warmPose(_ t: Double) -> Pose {
     var p = Pose()
+    p.gy = 8                                          // hips down on the bench seat
     breathe(&p, t)
     blink(&p, t)
     p.eyeDX = 3
@@ -795,9 +796,10 @@ enum Renderer {
         if scenery { Scenery.drawBack(c, bounds: bounds, groundY: groundY, world: snap.world, t: snap.t) }
 
         // Inside an object Claude's body is not drawn (the object shows its face); behind the bush it is.
-        let visible = mascot && (snap.world.inside == nil || snap.world.inside == .bush)
+        let visible = mascot && (snap.world.inside == nil || snap.world.inside == .bush || snap.world.inside == .hedge)
         c.saveGState()
         let cx = bounds.minX + snap.x
+        c.translateBy(x: 0, y: -World.lift(snap.x))   // up onto the bridge deck when Claude stands on it
         if snap.facing < 0 { c.translateBy(x: cx, y: 0); c.scaleBy(x: -1, y: 1); c.translateBy(x: -cx, y: 0) }
         c.translateBy(x: cx - G.body.midX * s, y: bounds.minY - top * s)
         c.scaleBy(x: s, y: s)

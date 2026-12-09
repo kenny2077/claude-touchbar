@@ -354,27 +354,23 @@ extension Renderer {
 
     /// Fishing from the bank: rod, line, bobber and an occasional jumping fish.
     private static func fishing(_ c: CGContext, _ t: Double) {
-        // Sitting on the edge of the bridge over the river (World.swift), legs dangling over the water.
+        // Standing on the bridge planks (World.lift raises Claude onto the deck), line down into the river below.
         var p = Pose(); breathe(&p, t)
-        p.gy = 26                                                          // seated: hips on the deck, legs hang below
-        for i in 0..<4 { p.legRot[i] = CGFloat(10 * sin(t * 2.2 + (i % 2 == 0 ? 0 : 1.4))) }   // swinging feet
         p.rArmReach = 11
         p.rArm.rot = -12
-        p.eyeDX = 3
+        p.eyeDX = 3; p.eyeDY = 2                                           // eyes on the bobber
         if fmod(t, 3.7) > 3.58 { p.blink = 0.15 }
-        let bob = CGFloat(1.6 * sin(t * 2 * .pi / 1.8))
+        let bob = CGFloat(1.6 * sin(t * 2 * .pi / 1.8)), water: CGFloat = 93   // the water band under the planks
         drawMascot(c, p)
-        c.saveGState(); defer { c.restoreGState() }
-        c.translateBy(x: 0, y: p.gy)                                        // rod and bobber sit with Claude
         c.setStrokeColor(C.wood); c.setLineWidth(2.6)                      // the rod
         c.move(to: CGPoint(x: 106, y: 30)); c.addLine(to: CGPoint(x: 150, y: -17)); c.strokePath()
         c.setStrokeColor(fade(C.paper, 0.8)); c.setLineWidth(1)            // the line
-        c.move(to: CGPoint(x: 150, y: -17)); c.addLine(to: CGPoint(x: 156, y: 63 + bob)); c.strokePath()
-        box(c, C.red, 153, 60 + bob, 6, 4); box(c, C.paper, 153, 64 + bob, 6, 3)
+        c.move(to: CGPoint(x: 150, y: -17)); c.addLine(to: CGPoint(x: 156, y: water + bob)); c.strokePath()
+        box(c, C.red, 153, water - 3 + bob, 6, 4); box(c, C.paper, 153, water + 1 + bob, 6, 3)
         let u = fmod(t, 7)
-        if u > 5.4 && u < 6.4 {                                              // a fish leaps
+        if u > 5.4 && u < 6.4 {                                              // a fish leaps out of the river
             let k = u - 5.4
-            let fx = 176 - CGFloat(k) * 22, fy = 62 - CGFloat(sin(k * .pi)) * 30
+            let fx = 176 - CGFloat(k) * 22, fy = water - CGFloat(sin(k * .pi)) * 34
             box(c, C.blue, fx, fy, 12, 6); box(c, C.blue, fx + 12, fy - 2, 4, 10); box(c, C.eye, fx + 2, fy + 1, 2, 2)
         }
     }

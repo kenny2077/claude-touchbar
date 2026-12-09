@@ -57,7 +57,7 @@ the planks.
 |---|---|
 | Visiting | Cottage: the lights go on and Claude looks out of the window |
 | Climbing | Tree; tap the tree for an apple, then Claude eats it |
-| Fishing | Sitting on the bridge, feet dangling over the river |
+| Fishing | Standing on the bridge, line down into the river |
 | Warming up | Campfire; the fire brightens |
 | Kicking | The ball, on the grass left of the tree |
 | Hiding | Cottage, tree, hedge or tent. Tap the right one to find Claude |

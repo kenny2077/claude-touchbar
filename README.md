@@ -5,7 +5,7 @@
 # Claude Touchbar ✻
 
 <p align="center">
-  <a href="#quick-install">Install</a> · <a href="docs/animations.md">Animations</a> · <a href="docs/architecture.md">How it works</a> · <a href="SECURITY.md">Security</a> · <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="https://kenny2077.github.io/claude-touchbar/">Website</a> · <a href="#quick-install">Install</a> · <a href="docs/animations.md">Animations</a> · <a href="docs/architecture.md">How it works</a> · <a href="SECURITY.md">Security</a> · <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-Touch%20Bar-D97757?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Touch Bar">

@@ -66,9 +66,9 @@ A tap on Claude plays one of these, never the same twice in a row. Four quick ta
 
 | Reaction | Length | What happens |
 |---|---|---|
-| Giggle | 0.75 s | Crouch with ^ ^ eyes and wiggling arms, a look up, a blink |
+| Giggle | 0.75 s | Crouch in sunglasses with wiggling arms, a look up |
 | Hop hop | 0.8 s | Two little hops, arms up at the top |
-| Cheer | 0.65 s | Arms up with ^ ^ eyes, then a happy crouch |
+| Cheer | 0.65 s | Arms up in sunglasses, then a happy crouch |
 | Look around | 0.9 s | Eyes up, to one side, to the other, then arms up |
 | Drop in | 0.85 s | Vanishes, falls in from above the bar, lands in a crouch |
 | Jump and turn | 0.9 s | Jumps and turns all the way round in the air |

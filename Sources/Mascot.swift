@@ -363,7 +363,7 @@ private func yawnPose(_ t: Double) -> Pose {
     return p
 }
 
-/// Being petted: ^ ^ eyes, arms in the air and little jumps for joy.
+/// Being petted: sunglasses on, arms in the air and little jumps for joy.
 private func happyPose(_ t: Double) -> Pose {
     var p = Pose()
     p.eyes = .happy
@@ -470,10 +470,10 @@ private func turn(_ p: inout Pose, _ th: Double) {
 
 private func reactionPose(_ m: Mood, _ t: Double) -> Pose {
     switch m {
-    case .giggle:     // crouch with ^ ^ eyes and wiggling arms, a look up, a blink
+    case .giggle:     // crouch in sunglasses with wiggling arms, a look up
         var p = reactPose(t, crouch: track(t, [(0, 0), (0.06, 1), (0.16, 1), (0.3, 0)]),
                           flap: track(t, [(0.03, 0), (0.06, 1), (0.16, 1), (0.22, 0)]))
-        if t < 0.2 { p.eyes = .happy }
+        p.eyes = .happy
         p.eyeDY = track(t, [(0.16, 0), (0.22, -4), (0.4, -4), (0.48, 0)])
         p.blink = track(t, [(0.52, 1), (0.57, 0.1), (0.64, 1)])
         return p
@@ -483,11 +483,11 @@ private func reactionPose(_ m: Mood, _ t: Double) -> Pose {
                          stretch: track(u, [(0.12, 0), (0.2, 1), (0.3, 0.4), (0.38, 0)]),
                          flap: track(u, [(0, 0), (0.04, 1), (0.12, 1), (0.16, 0)]),
                          lift: track(u, [(0.12, 0), (0.22, 12), (0.36, 0)]))
-    case .cheer:      // arms up with ^ ^ eyes, then a happy crouch
+    case .cheer:      // arms up in sunglasses, then a happy crouch
         var p = reactPose(t, crouch: track(t, [(0.26, 0), (0.33, 1), (0.42, 1), (0.52, 0)]),
                           stretch: track(t, [(0, 0), (0.1, 1), (0.26, 1), (0.34, 0)]),
                           flap: track(t, [(0.28, 0), (0.32, 1), (0.42, 1), (0.48, 0)]))
-        if t < 0.3 { p.eyes = .happy }
+        p.eyes = .happy
         p.blink = track(t, [(0.44, 1), (0.48, 0.1), (0.55, 1)])
         return p
     case .lookAround: // eyes up, to one side, to the other, then arms up
@@ -552,7 +552,7 @@ private func warmPose(_ t: Double) -> Pose {
     p.eyeDX = 3
     p.rArm.rot = -22 + CGFloat(sin(t * 3)) * 3
     p.rArmReach = 4
-    if fmod(t, 6) > 4 { p.eyes = .happy }
+    p.eyes = .happy
     return p
 }
 
@@ -562,7 +562,7 @@ private func eatPose(_ t: Double) -> Pose {
     let chew = abs(sin(t * 7))
     p.bodyDY = CGFloat(1.5 * chew)
     p.rArm.rot = -35
-    p.eyes = fmod(t, 1.2) > 0.6 ? .happy : .normal
+    p.eyes = .happy
     return p
 }
 
@@ -885,8 +885,8 @@ enum Renderer {
             drawMascot(c, sleepingPose(t))
             drawZzz(c, t)
 
-        case .done:   // sunglasses on, the orange flag goes straight up and waves
-            drawMascot(c, flagPose(t), bodyProp: { c in drawSunglasses(c); drawFlag(c, t) })
+        case .done:   // sunglasses on (happy eyes), the orange flag goes straight up and waves
+            drawMascot(c, flagPose(t), bodyProp: { c in drawFlag(c, t) })
 
         default: break              // handled by drawExtraMood
         }
@@ -970,6 +970,9 @@ enum Renderer {
 
     private static func drawEyes(_ c: CGContext, _ p: Pose) {
         if p.back { return }
+        if p.eyes == .happy {   // every happy face wears sunglasses (owner's call: cooler than ^ ^)
+            c.saveGState(); c.translateBy(x: p.eyeDX, y: p.eyeDY); drawSunglasses(c); c.restoreGState()
+        }
         c.setFillColor(C.eye)
         c.setStrokeColor(C.eye)
         for ex in G.eyeX {
@@ -987,15 +990,7 @@ enum Renderer {
             case .wide:     // startled: eyes taller than normal
                 c.fill(CGRect(x: x - 1, y: y - 3, width: G.eyeSize + 2, height: G.eyeSize + 6))
             case .happy:
-                // Pixel ^ made of 6-unit blocks: a bar with a block under each end.
-                // Nudged slightly towards the middle of the face.
-                // Centred 22 units either side of the middle of the face.
-                let cx = (ex < G.body.midX ? G.body.midX - 24 : G.body.midX + 24) + p.eyeDX
-                let topGap: CGFloat = 8.5
-                let hy = G.body.minY + topGap + p.eyeDY
-                c.fill(CGRect(x: cx - 6, y: hy, width: 12, height: 6))
-                c.fill(CGRect(x: cx - 12, y: hy + 6, width: 6, height: 6))
-                c.fill(CGRect(x: cx + 6, y: hy + 6, width: 6, height: 6))
+                break   // drawn once above, as sunglasses
             }
         }
         if p.mouth > 0 {

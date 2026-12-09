@@ -34,7 +34,15 @@
     }
     get worldW() { return this.world ? 1004 : this.viewW; }
     sheetName(m) { return this.hi && meta.hi.includes(m) ? `hi/${m}` : m; }
-    setMood(m, now) { if (m !== this.mood) { this.mood = m; this.t0 = now; sheet(this.sheetName(m)); } }
+    setMood(m, now) {
+      if (m === this.mood) return;
+      const pm = meta.moods[this.mood];
+      if (pm && pm.dx) {   // leaving pacing: stay where Claude was drawn instead of snapping back to its spot
+        const i = Math.floor((now - this.t0) / 1000 * meta.fps) % pm.frames;
+        this.x = Math.min(this.worldW - 20, Math.max(20, this.x + this.facing * pm.dx[i]));
+      }
+      this.mood = m; this.t0 = now; sheet(this.sheetName(m));
+    }
     toLogical(clientX) { const r = this.canvas.getBoundingClientRect(); return this.camX + (clientX - r.left) / r.width * this.viewW; }
     bindPointer() {
       let down = null;
@@ -57,6 +65,7 @@
       this.playing = null; this.goal = null; this.react = null;
     }
     tap(tx, now) {
+      if (meta.moods[this.mood] && meta.moods[this.mood].dx) this.setMood("idle", now);   // pacing: hit-test where Claude is drawn
       const onClaude = Math.abs(tx - this.x) <= 18 && !this.playing;
       this.release();
       if (onClaude) {
@@ -75,7 +84,8 @@
       this.release();
       this.lastReact = reaction; this.target = null;
       this.react = { until: now + REACTIONS[reaction] * 1000 };
-      this.mood = null; this.setMood(reaction, now);
+      if (this.mood === reaction) this.mood = null;   // replay the same reaction from its start
+      this.setMood(reaction, now);
     }
     setAct(act, now) {
       this.release();

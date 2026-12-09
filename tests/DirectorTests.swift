@@ -109,8 +109,8 @@ func testSleepAfterTenMinutes() {
 }
 func testWorkCancelsHiding() {
     guard let (d, t, _) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil }) else { return check(false, "never hid") }
-    let s = d.update(.working(.read), now: t + 0.1)
-    check(s.mood == .searching && s.world.inside == nil, "work cancels hiding")
+    let s = run(d, .working(.read), t + 0.1, t + 0.6)
+    check(s.mood == .searching && s.world.inside == nil, "work cancels hiding (after the hop out)")
 }
 func testHideFoundAndWrongSpot() {
     guard let (d, t, s) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil }), let spot = s.world.inside else { return check(false, "never hid") }
@@ -213,14 +213,16 @@ func testSleepGoesIntoCottage() {
 func testWorkPopsOutOfEveryProp() {
     for p in [Prop.cottage, .tree, .barrel, .box, .bush] {
         guard let (d, t, s) = idleWithSeeds({ $0.world.inside == p && $0.world.hop == nil }) else { check(false, "never inside \(p)"); continue }
-        let w = d.update(.working(.read), now: t + 1.0 / 30)
-        check(w.mood == .searching && w.world.inside == nil && w.x == s.x && !w.world.boxWalking, "work pops out of \(p)")
+        let h = d.update(.working(.read), now: t + 1.0 / 30)
+        let w = run(d, .working(.read), t + 1.0 / 30, t + 0.5)
+        check(h.world.hop?.prop == p && w.mood == .searching && w.world.inside == nil && w.world.hop == nil
+              && w.x == s.x && !w.world.boxWalking, "work hops out of \(p), then works on the spot")
     }
     let d = Director(seed: 3)
     run(d, .idle, 0, 600)
     if let (t, _) = idleUntil(d, from: 600, { $0.world.asleep }) {
-        let w = d.update(.working(.edit), now: t + 1.0 / 30)
-        check(w.mood == .typing && w.world.inside == nil && !w.world.asleep, "work wakes the sleeper")
+        let w = run(d, .working(.edit), t + 1.0 / 30, t + 0.5)
+        check(w.mood == .typing && w.world.inside == nil && !w.world.asleep, "work wakes the sleeper (after the hop out)")
     } else { check(false, "never slept (pop out)") }
 }
 func testHideTimesOut() {
@@ -431,7 +433,53 @@ func testThinkingStretchFromHookRestartsTimer() {
     check(run(d, .thinking, 40, 61).mood == .stargazing, "an unbroken stretch still reaches deep thinking")
 }
 
+func testPacingToWorkDoesNotJump() {
+    // Claude paces with a pose offset; when work arrives mid-stride it must start work where it stands.
+    let d = Director(seed: 9)
+    var t = 0.0, s = d.update(.thinking, now: 0)
+    while t < 19 { t += 1.0 / 30; s = d.update(.thinking, now: t); if s.mood == .pacing && abs(paceOffset(s.t)) > 40 { break } }
+    guard s.mood == .pacing else { return check(false, "never paced far from its spot") }
+    var seen = s.x + s.facing * paceOffset(s.t) * 30 / 110, w = s
+    while w.mood == .pacing && t < 40 {   // the 1 s minimum keeps pacing a little longer; track where it is drawn
+        seen = w.x + w.facing * paceOffset(w.t) * 30 / 110
+        t += 1.0 / 30; w = d.update(.working(.bash), now: t)
+    }
+    check(w.mood == .working, "work takes over (got \(w.mood))")
+    check(abs(w.x - seen) < 3, "starts hammering where it was pacing (\(seen) -> \(w.x))")
+}
+func testWorkWhileInsideHopsOut() {
+    guard let (d, t, _) = idleWithSeeds({ $0.world.inside != nil && $0.world.inside != .bush && $0.world.hop == nil }) else { return check(false, "never went inside") }
+    let a = d.update(.working(.bash), now: t + 0.05)
+    check(a.world.hop?.entering == false && a.mood != .working, "work first hops Claude out of the object")
+    let b = run(d, .working(.bash), t + 0.05, t + 0.6)
+    check(b.world.hop == nil && b.world.inside == nil && b.mood == .working, "then it works, outside")
+}
+
+func testNoTeleportAcrossTransitions() {
+    // Drawn position must move continuously whatever the activity does (walk speed is at most ~5 pt a frame).
+    let acts: [Activity] = [.idle, .thinking, .working(.bash), .working(.read), .done(turn: 30), .needsYou(question: false),
+                            .idle, .thinking, .idle, .working(.edit), .oops, .idle]
+    var worst: (CGFloat, String) = (0, "")
+    for seed in UInt64(1)...25 {
+        let d = Director(seed: seed)
+        var t = 0.0, last: CGFloat?, lastMood = Mood.idle
+        for (i, a) in acts.enumerated() {
+            let until = t + 3 + Double((Int(seed) * 7 + i * 13) % 23)
+            while t < until {
+                t += 1.0 / 30
+                let s = d.update(a, now: t)
+                let drawn = s.x + (s.mood == .pacing ? s.facing * paceOffset(s.t) * 30 / 110 : 0)
+                if let l = last, abs(drawn - l) > worst.0 { worst = (abs(drawn - l), "seed \(seed) \(lastMood) -> \(s.mood) at \(Int(t)) s") }
+                last = drawn; lastMood = s.mood
+            }
+        }
+    }
+    check(worst.0 <= 5, "no teleports between moods (worst jump \(worst.0) pt: \(worst.1))")
+}
+
 func runDirectorTests() {
+    testNoTeleportAcrossTransitions()
+    testPacingToWorkDoesNotJump(); testWorkWhileInsideHopsOut()
     testTapReactionsDoNotRepeat(); testFourQuickTapsSpin()
     testWorkToDoneWaitsOneSecond(); testWorkToIdleWaitsOneSecond(); testNeedsYouIsImmediate()
     testThinkingStretchFromHookRestartsTimer()

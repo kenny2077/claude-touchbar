@@ -70,7 +70,9 @@ for (m, len) in loops {
     let snap = { (i: Int) in Snapshot(mood: m, t: Double(i) / fps, x: 500, facing: 1, world: WorldState()) }
     png(sheet(n, scale: 4, w: winW, originX: 500 - winW / 2, opaque: false, scenery: false, snap), "\(m.rawValue).png")
     if hiMoods.contains(m) { png(sheet(n, scale: 8, w: winW, originX: 500 - winW / 2, opaque: false, scenery: false, snap), "hi/\(m.rawValue).png") }
-    moodMeta.append("\"\(m.rawValue)\":{\"frames\":\(n),\"once\":\(tapReactions.contains { $0.mood == m })}")
+    // pacing carries Claude away from its spot inside the frame; the site needs that offset to avoid a snap back
+    let dx = m == .pacing ? ",\"dx\":[" + (0..<n).map { String(format: "%.2f", paceOffset(Double($0) / fps) * 30 / 110) }.joined(separator: ",") + "]" : ""
+    moodMeta.append("\"\(m.rawValue)\":{\"frames\":\(n),\"once\":\(tapReactions.contains { $0.mood == m })\(dx)}")
 }
 
 // Acts at the objects, scripted from the same world state the app uses (hop in, inside, peek, hop out).

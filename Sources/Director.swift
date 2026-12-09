@@ -99,6 +99,7 @@ final class Director {
     private var knockPeekUntil = 0.0
     private var thinkSince: Double?, thinkVariant: Mood = .thinking, nextVariantAt = 0.0
     private var fromWork = false                 // the shown mood came from a work / thinking activity
+    private var workExit: (prop: Prop, start: Double)?   // hopping out of an object because work arrived
     private var lastStretch: Double?             // the hook's start of the current thinking stretch
     private var appleVY: CGFloat = 0, appleSince = 0.0
 
@@ -110,13 +111,23 @@ final class Director {
     /// Plays a reaction now, from its start (a new tap restarts it even mid-reaction).
     private func perform(_ m: Mood, for length: Double, now: Double) {
         reactMood = m; reactUntil = now + length
+        settlePacing(now)
         shown = m; moodStart = now
         fromWork = false
     }
 
     private func setMood(_ m: Mood, _ now: Double) {
-        if m != shown { shown = m; moodStart = now }
+        if m != shown { settlePacing(now); shown = m; moodStart = now }
     }
+
+    /// Pacing moves Claude with a pose offset; when it ends, keep Claude where it was drawn instead of snapping back.
+    /// Call before anything changes x or facing (walking turns Claude round, which would flip the offset).
+    private func settlePacing(_ now: Double) {
+        guard shown == .pacing else { return }
+        x = clamp(x + facing * paceOffset(now - moodStart) * Self.unitPt)
+        shown = .idle; moodStart = now   // settled once; the caller picks the next mood
+    }
+    static let unitPt: CGFloat = 30 / 110   // stage points per mascot unit (the renderer's scale)
 
     private static let workMoods: Set<Mood> = [.thinking, .searching, .surfing, .typing, .testing, .installing,
                                                .shipping, .planning, .subagent, .plugging, .working, .compacting,
@@ -219,6 +230,8 @@ final class Director {
                 setMood(reactMood, now)
             } else if holding {
                 // keep the current work animation a little longer
+            } else if a != .idle && hopOutForWork(now) {
+                // still hopping out of the object; the work animation starts when Claude is outside
             } else if a != .idle {
                 stopIdle()
                 setMood(want, now)
@@ -233,6 +246,7 @@ final class Director {
     }
 
     private func updateIdle(now: Double, dt: Double) {
+        settlePacing(now)
         if idleSince == nil { idleSince = now; act = nil; plan = nil }
         if let d = dragTarget {
             setMood(walk(to: d, speed: Self.dragSpeed, dt: dt) ? .idle : .roaming, now)
@@ -310,6 +324,23 @@ final class Director {
         default:
             break
         }
+    }
+
+    /// Work arrived while Claude is in an object: play the hop out first instead of popping out. True while hopping.
+    private func hopOutForWork(_ now: Double) -> Bool {
+        if workExit == nil, let prop = world.inside ?? (world.hop?.entering == true ? world.hop?.prop : nil) {
+            popOut(); act = nil; plan = nil; phase = .onSpot; dragTarget = nil; idleSince = nil
+            workExit = (prop, now)
+        }
+        guard let e = workExit else { return false }
+        let k = (now - e.start) / Self.hopFor
+        if k < 1 {
+            world.hop = Hop(prop: e.prop, k: k, entering: false)
+            world.doorOpen = e.prop == .cottage
+            return true
+        }
+        workExit = nil; world.hop = nil; world.doorOpen = false
+        return false
     }
 
     /// Thinking: a random variant every 5 s (never the same twice running), deep thinking from 20 s on.
@@ -407,6 +438,7 @@ final class Director {
     func tap(x tx: CGFloat, now: Double) -> TapResult {
         dragTarget = nil   // a tap can end a touch sequence whose drag never got its dragEnded
         touched(now)
+        settlePacing(now)
         let hit = World.prop(at: tx, boxX: world.boxX, ballX: world.ballX)
 
         // Hide-and-seek: only the hiding places count; other objects still react; the empty bar is ignored.

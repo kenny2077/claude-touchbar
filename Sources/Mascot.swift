@@ -395,6 +395,9 @@ private func hidePose(_ t: Double) -> Pose {
 
 /// Pacing while thinking: walks a few steps each way around its spot (pose offset only, the stage x stays put),
 /// pausing at each end to look down. 5.2 s loop that starts and ends at the centre.
+/// How far (mascot units, before facing) pacing has carried Claude from its stage x at time t.
+func paceOffset(_ t: Double) -> CGFloat { pacePose(t).gx }
+
 private func pacePose(_ t: Double) -> Pose {
     var p = Pose()
     let u = fmod(t, 5.2), reach: CGFloat = 70
@@ -667,6 +670,7 @@ private func flagPose(_ tf: Double) -> Pose {
     p.rArmHidden = true
     p.bodyDX = k.sway
     p.legUpperDX = k.sway
+    p.bodyDY = 1.5 * CGFloat(abs(sin(tf * 2 * .pi / 0.9)))   // vibing to the beat
     p.lArm.dx = -11                            // left hand fully out: the whole 22x22 square
     p.lArm.dy = 10 + k.lhand
     return p
@@ -710,7 +714,7 @@ private func flagCells(_ shape: FlagShape) -> [(Int, Int)] {
 
 /// How far up the view reaches: zooms out for the flag so the pole fits in the 30 pt bar.
 private func viewTop(_ sc: Scene) -> CGFloat {
-    sc.mood == .done ? -38 : G.viewTop  // room for the flag above the head
+    G.viewTop   // the done flag fits at normal size; Claude never shrinks
 }
 
 
@@ -1026,7 +1030,7 @@ enum Renderer {
     /// the flag as 5-unit checker cells (white and grey, since the Touch Bar is black).
     private static func drawFlag(_ c: CGContext, _ tf: Double) {
         let k = flagKey(tf)
-        let g: CGFloat = 6.5                     // big flag cells, fewer of them
+        let g: CGFloat = 5.2                     // flag cells sized so the pole fits above the head at normal scale
         // Hand sticks out of the body's right side at arm height, gripping the pole.
         let handTop: CGFloat = G.rArm.minY
         let hx = G.rArm.minX + k.hand

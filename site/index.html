@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Touchbar: a pixel Claude for your MacBook Touch Bar</title>
+<meta name="description" content="A pixel Claude for your MacBook Touch Bar. It works when Claude Code works.">
+<meta name="theme-color" content="#2a2b2e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#install">Skip to install</a>
+
+<header class="nav">
+  <a class="mark" href="#top" aria-label="Claude Touchbar, back to top">
+    <svg class="mark-claude" viewBox="0 0 107 86" aria-hidden="true"><use href="#claude"/></svg>
+    <span>Claude Touchbar</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#security">Security</a>
+    <a href="#how">How it works</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/kenny2077/claude-touchbar">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="hero-title">
+    <h1 id="hero-title" class="rise">Your Touch Bar has a <em>tenant</em> now.</h1>
+    <p class="lede rise">A pixel Claude that works when Claude Code works.</p>
+    <div class="installer rise" data-installer>
+      <div class="tabs" role="tablist" aria-label="How to install">
+        <button role="tab" type="button" aria-selected="true" data-tab="agent">Ask Claude Code</button>
+        <button role="tab" type="button" aria-selected="false" data-tab="manual">Terminal</button>
+      </div>
+      <div class="cmd" data-copy-block>
+        <code data-pane="agent">Install Claude Touchbar for me from https://github.com/kenny2077/claude-touchbar.
+1. Clone it to ~/claude-touchbar.
+2. Before running anything, read install.sh and hooks/claudebar-hook.sh. Check that they make no network calls, need no root, and only add hook entries containing "claudebar-hook" to ~/.claude/settings.json. Tell me what you found.
+3. If it checks out, ask me, then run ./install.sh.</code>
+        <code data-pane="manual" hidden>git clone https://github.com/kenny2077/claude-touchbar &amp;&amp; cd claude-touchbar &amp;&amp; ./install.sh</code>
+        <button class="key key-copy" type="button" data-copy>Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="deck-stage"><section class="deck" aria-label="A MacBook Touch Bar with a live Claude you can play with">
+    <div class="deck-row">
+      <button class="key key-esc" type="button" data-act="idle" aria-keyshortcuts="Escape"><span class="legend">esc</span></button>
+      <div class="bar">
+        <canvas class="stage" id="hero-stage" role="img" aria-label="Claude on the Touch Bar, in its little world. Tap Claude, or tap an object to send Claude there."></canvas>
+      </div>
+      <div class="touchid" aria-hidden="true"></div>
+    </div>
+    <div class="keys" role="group" aria-label="Pretend Claude Code is doing something">
+      <button class="key" type="button" data-act="searching" aria-keyshortcuts="1"><span class="num">1</span><span class="legend">search</span><i class="led"></i></button>
+      <button class="key" type="button" data-act="typing" aria-keyshortcuts="2"><span class="num">2</span><span class="legend">edit</span><i class="led"></i></button>
+      <button class="key" type="button" data-act="testing" aria-keyshortcuts="3"><span class="num">3</span><span class="legend">test</span><i class="led"></i></button>
+      <button class="key" type="button" data-act="shipping" aria-keyshortcuts="4"><span class="num">4</span><span class="legend">git push</span><i class="led"></i></button>
+      <button class="key" type="button" data-act="think" aria-keyshortcuts="5"><span class="num">5</span><span class="legend">think</span><i class="led"></i></button>
+      <button class="key" type="button" data-act="waiting" aria-keyshortcuts="6"><span class="num">6</span><span class="legend">needs you</span><i class="led"></i></button>
+      <button class="key" type="button" data-act="done" aria-keyshortcuts="7"><span class="num">7</span><span class="legend">done</span><i class="led"></i></button>
+      <span class="key key-ghost" aria-hidden="true"><span class="num">8</span></span>
+      <span class="key key-ghost" aria-hidden="true"><span class="num">9</span></span>
+      <span class="key key-ghost" aria-hidden="true"><span class="num">0</span></span>
+      <span class="key key-ghost" aria-hidden="true"><span class="num">–</span></span>
+      <span class="key key-ghost" aria-hidden="true"><span class="num">=</span></span>
+      <span class="key key-ghost" aria-hidden="true"><span class="legend">delete</span></span>
+    </div>
+    <div class="keys keys-qwerty" aria-hidden="true">
+      <span class="key key-ghost"><span class="legend">tab</span></span><span class="key key-ghost"><span class="num">Q</span></span><span class="key key-ghost"><span class="num">W</span></span><span class="key key-ghost"><span class="num">E</span></span><span class="key key-ghost"><span class="num">R</span></span><span class="key key-ghost"><span class="num">T</span></span><span class="key key-ghost"><span class="num">Y</span></span><span class="key key-ghost"><span class="num">U</span></span><span class="key key-ghost"><span class="num">I</span></span><span class="key key-ghost"><span class="num">O</span></span><span class="key key-ghost"><span class="num">P</span></span><span class="key key-ghost"><span class="num">[</span></span><span class="key key-ghost"><span class="num">]</span></span><span class="key key-ghost"><span class="num">\</span></span>
+    </div>
+  </section></div>
+
+  <section class="sect work" id="work" aria-labelledby="work-title">
+    <div class="sect-copy reveal">
+      <h2 id="work-title">It works when Claude Code works.</h2>
+      <p>Every tool call has its own animation. The one on the bar above lights up here.</p>
+    </div>
+    <ul class="rows reveal" role="list">
+      <li class="row" style="--i:1" data-mood="searching"><canvas class="mini" data-mood="searching" aria-hidden="true"></canvas><div><b>Searching</b><span>Read, Grep, <code>grep</code>, <code>cat</code></span></div><i class="led"></i></li>
+      <li class="row" style="--i:2" data-mood="typing"><canvas class="mini" data-mood="typing" aria-hidden="true"></canvas><div><b>Typing</b><span>Edit, Write</span></div><i class="led"></i></li>
+      <li class="row" style="--i:3" data-mood="testing"><canvas class="mini" data-mood="testing" aria-hidden="true"></canvas><div><b>Testing</b><span><code>pytest</code>, <code>npm test</code></span></div><i class="led"></i></li>
+      <li class="row" style="--i:4" data-mood="shipping"><canvas class="mini" data-mood="shipping" aria-hidden="true"></canvas><div><b>Shipping</b><span><code>git push</code>, <code>gh</code></span></div><i class="led"></i></li>
+      <li class="row" style="--i:5" data-mood="thinking"><canvas class="mini" data-mood="thinking" aria-hidden="true"></canvas><div><b>Thinking</b><span>Stargazing after 20 seconds</span></div><i class="led"></i></li>
+      <li class="row" style="--i:6" data-mood="waiting"><canvas class="mini" data-mood="waiting" aria-hidden="true"></canvas><div><b>Needs you</b><span>Tap to jump to the session</span></div><i class="led"></i></li>
+      <li class="row" style="--i:7" data-mood="done"><canvas class="mini" data-mood="done" aria-hidden="true"></canvas><div><b>Done</b><span>Sunglasses on, orange flag up</span></div><i class="led"></i></li>
+    </ul>
+  </section>
+
+  <section class="sect touch" id="touch" aria-labelledby="touch-title">
+    <h2 id="touch-title" class="reveal">Tap it. It loves that.</h2>
+    <p class="sect-lede reveal">Ten little reactions. Tap four times fast for a spin.</p>
+    <div class="bar bar-solo reveal">
+      <canvas class="stage" id="touch-stage" role="img" aria-label="Claude alone on a strip, ready for a tap"></canvas>
+    </div>
+    <div class="reactions reveal" role="group" aria-label="Play a reaction">
+      <button class="key" type="button" data-react="giggle">giggle</button>
+      <button class="key" type="button" data-react="hopHop">hop hop</button>
+      <button class="key" type="button" data-react="cheer">cheer</button>
+      <button class="key" type="button" data-react="lookAround">look around</button>
+      <button class="key" type="button" data-react="dropIn">drop in</button>
+      <button class="key" type="button" data-react="turnJump">jump &amp; turn</button>
+      <button class="key" type="button" data-react="spin">spin</button>
+      <button class="key" type="button" data-react="march">march</button>
+      <button class="key" type="button" data-react="wink">wink</button>
+      <button class="key" type="button" data-react="peekaboo">peekaboo</button>
+    </div>
+  </section>
+
+  <section class="sect world" aria-labelledby="world-title">
+    <h2 id="world-title" class="reveal">When you’re away, it has a life.</h2>
+    <p class="sect-lede reveal">Tap the cottage, the tree, the pond, the fire. Claude goes over and plays.</p>
+    <div class="bar bar-flat reveal"><canvas class="stage" id="world-stage" role="img" aria-label="Claude's world: a cottage, a tree, a pond, a campfire, a barrel, a bush, a box and a ball. Tap one to send Claude there."></canvas></div>
+  </section>
+
+  <section class="sect security" id="security" aria-labelledby="security-title">
+    <h2 id="security-title" class="reveal">Read it before you run it.</h2>
+    <p class="sect-lede reveal">It sits next to your code and your hardware, so it’s small enough to check. Ask Claude Code to install it and it reviews the code with you first.</p>
+    <ul class="promises reveal" role="list">
+      <li><b>Only its own hooks.</b> The installer changes nothing in your Claude Code settings except entries containing <code>claudebar-hook</code>, and backs the file up first.</li>
+      <li><b>No network, no root.</b> No dependencies. Built from source on your Mac.</li>
+      <li><b>Never fakes input.</b> Your Mac still dims and locks on time.</li>
+      <li><b>Open source.</b> MIT licensed. Read the <a href="https://github.com/kenny2077/claude-touchbar/blob/main/SECURITY.md">security notes</a> and every line of the <a href="https://github.com/kenny2077/claude-touchbar/blob/main/hooks/claudebar-hook.sh">hook</a>.</li>
+    </ul>
+  </section>
+
+  <section class="sect how" id="how" aria-labelledby="how-title">
+    <h2 id="how-title" class="reveal">How it knows.</h2>
+    <ol class="pipeline reveal" role="list">
+      <li class="oled"><h3>Claude Code runs a hook</h3><pre><code>PreToolUse  Grep</code></pre><p>Silent, about 40 ms.</p></li>
+      <li class="oled"><h3>One line in a file</h3><pre><code>working … search 0</code></pre><p>Under <code>~/.claude/claudebar</code>.</p></li>
+      <li class="oled"><h3>The Touch Bar draws it</h3><canvas class="mini" data-mood="searching" aria-hidden="true"></canvas></li>
+    </ol>
+  </section>
+
+  <section class="sect install" id="install" aria-labelledby="install-title">
+    <h2 id="install-title" class="reveal">Move Claude in.</h2>
+    <p class="sect-lede reveal">For a MacBook Pro with a Touch Bar. Works with Claude Code in any terminal or the Claude app. Tap-to-jump works in <a href="https://otty.sh">Otty</a>.</p>
+    <div class="installer installer-big reveal" data-installer>
+      <div class="tabs" role="tablist" aria-label="How to install">
+        <button role="tab" type="button" aria-selected="true" data-tab="agent">Ask Claude Code</button>
+        <button role="tab" type="button" aria-selected="false" data-tab="manual">Terminal</button>
+      </div>
+      <div class="cmd" data-copy-block>
+        <code data-pane="agent">Install Claude Touchbar for me from https://github.com/kenny2077/claude-touchbar.
+1. Clone it to ~/claude-touchbar.
+2. Before running anything, read install.sh and hooks/claudebar-hook.sh. Check that they make no network calls, need no root, and only add hook entries containing "claudebar-hook" to ~/.claude/settings.json. Tell me what you found.
+3. If it checks out, ask me, then run ./install.sh.</code>
+        <code data-pane="manual" hidden>git clone https://github.com/kenny2077/claude-touchbar
+cd claude-touchbar
+./install.sh</code>
+        <button class="key key-copy" type="button" data-copy>Copy</button>
+      </div>
+    </div>
+    <p class="note reveal">Uninstall any time with <code>./install.sh --uninstall</code>.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Not affiliated with Anthropic. Claude is a trademark of Anthropic.</p>
+  <p>MIT licensed · <a href="https://github.com/kenny2077/claude-touchbar">GitHub</a></p>
+</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="claude" viewBox="0 0 107 86"><g fill="#D97757"><rect x="11" width="85" height="60"/><rect y="22" width="22" height="22"/><rect x="85" y="22" width="22" height="22"/><rect x="11" y="56" width="11" height="30"/><rect x="32" y="56" width="11" height="30"/><rect x="64" y="56" width="11" height="30"/><rect x="85" y="56" width="11" height="30"/></g><g fill="#1a1110"><rect x="20" y="12" width="11" height="11"/><rect x="76" y="12" width="11" height="11"/></g></symbol>
+</svg>
+<script src="app.js" defer></script>
+</body>
+</html>

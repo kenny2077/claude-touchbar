@@ -1,0 +1,22 @@
+name: "✨ Feature / Animation Request"
+description: A new thing for Claude to do on the Touch Bar.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should Claude do?
+      description: Describe the animation or behavior. When should it happen?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: What would this tell you at a glance, or why is it delightful?
+  - type: textarea
+    id: reference
+    attributes:
+      label: References
+      description: Sketches, GIFs, links to similar animations.

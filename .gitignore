@@ -1,0 +1,16 @@
+# Build output (recreate with ./build.sh)
+build/
+
+# Reference screen recordings (kept locally, not part of the project)
+*.mov
+
+.DS_Store
+
+# Design specs and implementation plans stay local
+docs/superpowers/
+.superpowers/
+
+# Impeccable design context stays local
+PRODUCT.md
+DESIGN.md
+.impeccable/

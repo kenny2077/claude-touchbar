@@ -1,0 +1,449 @@
+import Foundation
+
+/// Steps the director at 30 Hz from `from` to `to` with a fixed activity; returns the last snapshot.
+@discardableResult
+private func run(_ d: Director, _ a: Activity, _ from: Double, _ to: Double) -> Snapshot {
+    var t = from, s = d.update(a, now: t)
+    while t < to { t = min(to, t + 1.0 / 30); s = d.update(a, now: t) }
+    return s
+}
+/// Steps idle until `cond` holds (max 30 min); returns the time and snapshot.
+private func idleUntil(_ d: Director, from: Double, _ cond: (Snapshot) -> Bool) -> (Double, Snapshot)? {
+    var t = from
+    while t < from + 1800 {
+        t += 1.0 / 30
+        let s = d.update(.idle, now: t)
+        if cond(s) { return (t, s) }
+    }
+    return nil
+}
+
+/// Runs idle with a range of seeds until `cond` holds; returns the director, time and snapshot.
+private func idleWithSeeds(_ cond: (Snapshot) -> Bool) -> (Director, Double, Snapshot)? {
+    for seed in UInt64(1)...60 {
+        let d = Director(seed: seed)
+        if let (t, s) = idleUntil(d, from: 0, cond) { return (d, t, s) }
+    }
+    return nil
+}
+
+func testWorkMapping() {
+    let want: [(ToolKind, Mood)] = [(.read, .searching), (.search, .searching), (.web, .surfing), (.edit, .typing),
+        (.test, .testing), (.install, .installing), (.ship, .shipping), (.plan, .planning), (.agent, .subagent),
+        (.mcp, .plugging), (.bash, .working), (.build, .working), (.other, .working)]
+    for (k, m) in want { check(mood(for: .working(k)) == m, "work mapping \(k)") }
+    check(mood(for: .thinking) == .thinking && mood(for: .needsYou(question: true)) == .waiting
+          && mood(for: .oops) == .oops && mood(for: .denied) == .denied && mood(for: .compacting) == .compacting
+          && mood(for: .error) == .broken, "other activity mapping")
+}
+func testDoneByTurnLength() {
+    // Owner: after a task only the flag waves (no stomp, thumbs-up or trophy), whatever the turn length.
+    check(mood(for: .done(turn: 10)) == .done, "short turn waves the flag")
+    check(mood(for: .done(turn: 60)) == .done, "normal turn waves the flag")
+    check(mood(for: .done(turn: 700)) == .done, "long turn waves the flag")
+}
+func testNeedsYouTapJumps() {
+    let d = Director(seed: 1)
+    let s = run(d, .needsYou(question: false), 0, 1)
+    check(d.tap(x: s.x + 10, now: 1) == .jump, "needsYou tap jumps")
+}
+func testTapPets() {
+    let d = Director(seed: 1)
+    let s = run(d, .working(.read), 0, 1)
+    check(d.tap(x: s.x, now: 1) == .petted, "tap pets")
+    let r = d.update(.working(.read), now: 1.05)
+    let len = tapReactions.first { $0.mood == r.mood }?.length
+    check(len != nil, "a tap plays one of the CLI reactions (got \(r.mood))")
+    check((0.3...1.2).contains(len ?? 0), "a small reaction, 0.3 to 1.2 s")
+    check(run(d, .working(.read), 1.05, 1 + (len ?? 1) - 0.05).mood == r.mood, "the reaction plays to its end")
+    check(run(d, .working(.read), 1 + (len ?? 1) - 0.05, 1 + (len ?? 1) + 0.1).mood == .searching, "then back to work")
+}
+func testTapReactionsDoNotRepeat() {
+    let d = Director(seed: 3)
+    var t = 1.0, last: Mood?, seen = Set<Mood>(), ok = true
+    var s = run(d, .working(.read), 0, t)
+    for _ in 0..<30 {
+        _ = d.tap(x: s.x, now: t)
+        let m = d.update(.working(.read), now: t + 0.02).mood
+        if m == last { ok = false }
+        last = m; seen.insert(m)
+        t += 1.3; s = run(d, .working(.read), t - 1.28, t)
+    }
+    check(ok, "never the same reaction twice in a row")
+    check(seen.count >= 8, "taps go through most of the reactions (\(seen.count))")
+}
+func testFourQuickTapsSpin() {
+    let d = Director(seed: 1)
+    let s = run(d, .working(.read), 0, 1)
+    for i in 0..<4 { _ = d.tap(x: s.x, now: 1 + Double(i) * 0.25) }
+    let r = d.update(.working(.read), now: 1.8)
+    check(r.mood == .spin && r.t < 0.1, "four quick taps: turn all the way round, from the start")
+}
+
+func testTapElsewhereWhileWorkingTurns() {
+    let d = Director(seed: 1)
+    let s = run(d, .working(.read), 0, 1)
+    check(d.tap(x: s.x - 300, now: 1) == .attention, "tap elsewhere is attention")
+    let s2 = run(d, .working(.read), 1, 1.1)
+    check(s2.facing == -1 && s2.x == s.x, "turns toward the tap without walking")
+}
+func testIdleNeverRepeats() {
+    let d = Director(seed: 7)
+    var acts: [Mood] = [], t = 0.0
+    while t < 590 {
+        t += 1.0 / 30
+        _ = d.update(.idle, now: t)
+        if let a = d.act, a != acts.last { acts.append(a) }
+    }
+    check(acts.count >= 15, "idle scheduler keeps changing acts (\(acts.count))")
+    check(Set(acts).count >= 6, "idle scheduler uses variety (\(Set(acts).count))")
+    check(zip(acts, acts.dropFirst()).allSatisfy { $0 != $1 }, "no act twice in a row")
+}
+func testSleepAfterTenMinutes() {
+    let d = Director(seed: 3)
+    run(d, .idle, 0, 600)
+    guard let (t, s) = idleUntil(d, from: 600, { $0.mood == .sleeping }) else { return check(false, "never slept") }
+    check(t < 700, "goes to sleep soon after 10 min idle")
+    _ = d.tap(x: World.doorX, now: t)
+    check(run(d, .idle, t, t + 4).mood != .sleeping, "a tap on the cottage wakes it")
+}
+func testWorkCancelsHiding() {
+    guard let (d, t, _) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil }) else { return check(false, "never hid") }
+    let s = d.update(.working(.read), now: t + 0.1)
+    check(s.mood == .searching && s.world.inside == nil, "work cancels hiding")
+}
+func testHideFoundAndWrongSpot() {
+    guard let (d, t, s) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil }), let spot = s.world.inside else { return check(false, "never hid") }
+    check(World.hidingPlaces.contains(spot), "hides in a hiding place")
+    let wrong = World.hidingPlaces.first { $0 != spot && $0 != .box }!
+    check(d.tap(x: World.centre(wrong, s.world), now: t) == .wrongSpot(wrong), "wrong spot")
+    check(d.update(.idle, now: t + 0.1).world.reactions[wrong] != nil, "wrong spot wobbles")
+    check(d.tap(x: World.centre(spot, s.world), now: t + 1) == .found, "found")
+    let after = d.update(.idle, now: t + 1.1)
+    check(after.mood == .petted && after.world.inside == nil, "found Claude is happy and out")
+}
+func testDragFollows() {
+    let d = Director(seed: 2)
+    let s0 = run(d, .idle, 0, 1)
+    d.drag(x: s0.x + 300 > 964 ? s0.x - 300 : s0.x + 300, now: 1)
+    let dir: CGFloat = s0.x + 300 > 964 ? -1 : 1
+    let s1 = run(d, .idle, 1, 2)
+    let moved = (s1.x - s0.x) * dir
+    check(moved > 90 && moved <= 121, "drag follows at <= 120 pt/s (\(moved))")
+    check(s1.facing == dir && s1.mood == .roaming, "drag facing and walk")
+}
+func testClampX() {
+    let d = Director(seed: 2)
+    run(d, .idle, 0, 1); d.drag(x: 2000, now: 1)
+    check(run(d, .idle, 1, 20).x == 984, "clamped right")
+    d.drag(x: -50, now: 20)
+    check(run(d, .idle, 20, 40).x == 20, "clamped left")
+}
+func testPreviewExpires() {
+    let d = Director(seed: 1)
+    run(d, .working(.read), 0, 1)
+    d.preview(.fishing, now: 1)
+    check(run(d, .working(.read), 1, 6).mood == .fishing, "preview shows")
+    check(run(d, .working(.read), 6, 14).mood == .searching, "preview expires after 12 s")
+}
+func testNoPopping() {
+    let d = Director(seed: 1)
+    _ = d.update(.working(.read), now: 0)
+    check(d.update(.working(.edit), now: 0.5).mood == .searching, "a work animation stays at least 1 s (0.5 s)")
+    check(d.update(.working(.edit), now: 0.95).mood == .searching, "a work animation stays at least 1 s (0.95 s)")
+    check(d.update(.working(.edit), now: 1.05).mood == .typing, "switches after 1 s")
+}
+func testWorkToDoneWaitsOneSecond() {
+    let d = Director(seed: 1)
+    _ = d.update(.working(.read), now: 0)
+    check(d.update(.done(turn: 30), now: 0.5).mood == .searching, "done waits until the work animation had 1 s")
+    check(d.update(.done(turn: 30), now: 1.05).mood == .done, "then the flag")
+}
+func testWorkToIdleWaitsOneSecond() {
+    let d = Director(seed: 1)
+    _ = d.update(.thinking, now: 0)
+    let s = d.update(.idle, now: 0.4)
+    check(Director.thinkVariants.contains(s.mood), "idle waits until the thinking animation had 1 s")
+    check(!Director.thinkVariants.contains(run(d, .idle, 0.4, 1.2).mood), "then idle life")
+}
+func testNeedsYouIsImmediate() {
+    let d = Director(seed: 1)
+    _ = d.update(.working(.read), now: 0)
+    check(d.update(.needsYou(question: false), now: 0.2).mood == .waiting, "needs you never waits")
+}
+
+func testTapClearsStuckDrag() {
+    // A second finger's tap can end the touch sequence without dragEnded; the tap must free Claude.
+    let d = Director(seed: 2)
+    run(d, .idle, 0, 1); d.drag(x: 900, now: 1)
+    run(d, .idle, 1, 2)
+    _ = d.tap(x: 100, now: 2)
+    let s0 = run(d, .idle, 2, 2.1), s1 = run(d, .idle, 2.1, 3)
+    check(s1.x < s0.x && s1.facing == -1, "tap after an unfinished drag walks toward the tap")
+}
+
+func testEachObjectActReachesItsProp() {
+    let cases: [(Mood, Prop, CGFloat)] = [(.visiting, .cottage, World.doorX), (.sleeping, .cottage, World.doorX),
+                                          (.climbing, .tree, 167), (.barrel, .barrel, 622), (.boxWalk, .box, 880)]
+    for (m, p, stand) in cases {
+        let d = Director(seed: 1)
+        run(d, .idle, 0, 1)
+        d.preview(m, now: 1)
+        let s = d.update(.idle, now: 1.1)
+        check(s.mood == m && s.world.inside == p && (m == .boxWalk || s.x == stand), "preview \(m) at \(p)")
+    }
+    let d = Director(seed: 1)
+    d.preview(.fishing, now: 0)
+    let f = d.update(.idle, now: 0.1)
+    check(f.x == 280 && f.facing == 1 && f.world.inside == nil, "fishing at the pond edge")
+    d.preview(.warming, now: 1)
+    let w = d.update(.idle, now: 1.1)
+    check(w.x == 446 && w.facing == 1 && w.world.fireBright, "warming at the fire")
+}
+func testVisitLightsCottage() {
+    guard let (_, _, s) = idleWithSeeds({ $0.mood == .visiting && $0.world.inside == .cottage }) else { return check(false, "never visited") }
+    check(s.world.lit && !s.world.asleep, "visit lights the cottage")
+}
+func testSleepGoesIntoCottage() {
+    let d = Director(seed: 3)
+    run(d, .idle, 0, 600)
+    guard let (_, s) = idleUntil(d, from: 600, { $0.mood == .sleeping && $0.world.inside == .cottage }) else { return check(false, "never slept") }
+    check(s.world.asleep && !s.world.lit && s.x == World.doorX, "sleeps in the dark cottage")
+}
+func testWorkPopsOutOfEveryProp() {
+    for p in [Prop.cottage, .tree, .barrel, .box, .bush] {
+        guard let (d, t, s) = idleWithSeeds({ $0.world.inside == p && $0.world.hop == nil }) else { check(false, "never inside \(p)"); continue }
+        let w = d.update(.working(.read), now: t + 1.0 / 30)
+        check(w.mood == .searching && w.world.inside == nil && w.x == s.x && !w.world.boxWalking, "work pops out of \(p)")
+    }
+    let d = Director(seed: 3)
+    run(d, .idle, 0, 600)
+    if let (t, _) = idleUntil(d, from: 600, { $0.world.asleep }) {
+        let w = d.update(.working(.edit), now: t + 1.0 / 30)
+        check(w.mood == .typing && w.world.inside == nil && !w.world.asleep, "work wakes the sleeper")
+    } else { check(false, "never slept (pop out)") }
+}
+func testHideTimesOut() {
+    guard let (d, t, _) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil && $0.world.hop == nil }) else { return check(false, "never hid") }
+    let s = run(d, .idle, t, t + 62)
+    check(s.mood != .hiding, "gives up hiding after 60 s")
+}
+func testBoxWalkMovesBox() {
+    guard let (d, t, s) = idleWithSeeds({ $0.world.boxWalking }) else { return check(false, "never box-walked") }
+    let s2 = run(d, .idle, t, t + 1)
+    check(s2.world.boxX != s.world.boxX && s2.x == s2.world.boxX, "box walks with Claude in it")
+}
+func testPreviewObjectActTeleportsAndReturns() {
+    let d = Director(seed: 1)
+    let s0 = run(d, .working(.read), 0, 1)
+    d.preview(.climbing, now: 1)
+    let s1 = d.update(.working(.read), now: 1.1)
+    check(s1.mood == .climbing && s1.x == 167 && s1.world.inside == .tree, "preview climbs the tree while working")
+    let s2 = run(d, .working(.read), 1.1, 13.5)
+    check(s2.mood == .searching && s2.x == s0.x && s2.world.inside == nil, "back to work where it was")
+}
+
+func testBallStaysInsideAndRests() {
+    let d = Director(seed: 1)
+    var t = 0.0, minX = CGFloat.infinity, s = d.update(.idle, now: 0)
+    for _ in 0..<3 {
+        d.dragBegan(at: s.world.ballX, now: t); d.dragEnded(now: t, velocity: -900)
+        for _ in 0..<150 { t += 1.0 / 30; s = d.update(.working(.read), now: t); minX = min(minX, s.world.ballX) }
+    }
+    check(minX >= World.minX && minX <= World.minX + 5, "ball bounces off the left edge and stays inside (\(minX))")
+    check(s.world.ballV == 0, "ball comes to rest")
+}
+func testFlickFromBall() {
+    let d = Director(seed: 1)
+    let s0 = run(d, .working(.read), 0, 1)
+    d.dragBegan(at: s0.world.ballX + 8, now: 1)
+    d.drag(x: s0.world.ballX - 40, now: 1.05)
+    d.dragEnded(now: 1.1, velocity: -900)   // leftward: the ball starts near the right edge
+    let s1 = d.update(.working(.read), now: 1.1)
+    check(s1.world.ballV < -450 && s1.world.ballV >= -500 && s1.x == s0.x, "flick launches the ball (capped), Claude stays")
+}
+func testDragElsewhereStillFollows() {
+    let d = Director(seed: 2)
+    let s0 = run(d, .idle, 0, 1)
+    let to: CGFloat = s0.x > 500 ? s0.x - 300 : s0.x + 300
+    d.dragBegan(at: s0.x, now: 1); d.drag(x: to, now: 1)
+    let s1 = run(d, .idle, 1, 2)
+    check(abs(s1.x - s0.x) > 90 && s1.world.ballV == 0, "drag away from the ball moves Claude, not the ball")
+}
+func testKickingKicksBall() {
+    let d = Director(seed: 1)
+    let s0 = run(d, .idle, 0, 0.1)
+    d.preview(.kicking, now: 0.1)
+    var maxMove: CGFloat = 0, t = 0.1, s = s0
+    while t < 12 { t += 1.0 / 30; s = d.update(.idle, now: t); maxMove = max(maxMove, abs(s.world.ballX - s0.world.ballX)) }
+    check(maxMove >= 100, "Claude kicks the ball away (\(maxMove))")
+    check(abs(s.x - s.world.ballX) < 120, "Claude stays near the ball")
+}
+
+/// An idle director with Claude parked at x 560 (clear of every object).
+private func parkedIdle() -> (Director, Double) {
+    let d = Director(seed: 4)
+    run(d, .idle, 0, 0.5)
+    d.dragBegan(at: 300, now: 0.5); d.drag(x: 560, now: 0.5)
+    run(d, .idle, 0.5, 8)
+    return (d, 8)
+}
+private let propTaps: [(Prop, CGFloat)] = [(.cottage, 52), (.tree, 160), (.pond, 330), (.campfire, 482),
+                                           (.barrel, 622), (.bush, 776), (.box, 880), (.ball, 960)]
+
+func testTapReactionsIdle() {
+    for (p, x) in propTaps {
+        let (d, t) = parkedIdle()
+        let r = d.tap(x: x, now: t)
+        let s = d.update(.idle, now: t + 0.05)
+        let reacted = p == .ball ? s.world.ballV != 0 : s.world.reactions[p] != nil
+        check(r == .prop(p) && reacted, "idle tap on \(p) reacts")
+    }
+}
+func testTapReactionsWorkingKeepWorkMood() {
+    for (p, x) in propTaps {
+        let d = Director(seed: 1)
+        run(d, .working(.read), 0, 1)
+        let r = d.tap(x: x, now: 1)
+        check(r == .prop(p) && d.update(.working(.read), now: 1.05).mood == .searching, "working tap on \(p) keeps the work mood")
+    }
+}
+func testShakeTreeAppleEaten() {
+    let (d, t0) = parkedIdle()
+    _ = d.tap(x: 160, now: t0)
+    var t = t0, ate = false, s = d.update(.idle, now: t)
+    check(s.world.apple != nil, "an apple falls")
+    while t < t0 + 25 { t += 1.0 / 30; s = d.update(.idle, now: t); if s.mood == .eating { ate = true } }
+    check(ate && s.world.apple == nil, "Claude walks over and eats the apple")
+}
+func testKnockWakesSleeper() {
+    let d = Director(seed: 3)
+    run(d, .idle, 0, 600)
+    guard let (t, _) = idleUntil(d, from: 600, { $0.world.asleep }) else { return check(false, "never slept (knock)") }
+    check(d.tap(x: 52, now: t) == .prop(.cottage), "knock on the cottage")
+    let s = run(d, .idle, t, t + 2)
+    check(s.mood != .sleeping && s.world.inside == nil, "knock wakes Claude and it comes out")
+}
+func testKnockMakesVisitorPeek() {
+    guard let (d, t, _) = idleWithSeeds({ $0.mood == .visiting && $0.world.inside == .cottage && !$0.world.peek }) else { return check(false, "never visited (knock)") }
+    _ = d.tap(x: 52, now: t)
+    let s = d.update(.idle, now: t + 0.1)
+    check(s.world.inside == .cottage && s.world.peek, "knock: the visitor looks out of the window")
+}
+func testTapEmptyPopsOutOfBarrel() {
+    guard let (d, t, _) = idleWithSeeds({ $0.mood == .barrel && $0.world.inside == .barrel }) else { return check(false, "never in the barrel") }
+    _ = d.tap(x: 560, now: t)
+    let s = run(d, .idle, t, t + 1)
+    check(s.world.inside == nil && s.x < 622, "tap on the empty bar: Claude leaves the barrel and walks over")
+}
+func testHideAndSeekIgnoresStrayTouches() {
+    guard let (d, t, s0) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil && $0.world.inside != .box }),
+          let spot = s0.world.inside else { return check(false, "never hid (stray)") }
+    _ = d.tap(x: 560, now: t)
+    d.dragBegan(at: 540, now: t + 0.1); d.drag(x: 600, now: t + 0.1); d.dragEnded(now: t + 0.2)
+    check(d.tap(x: 330, now: t + 0.3) == .prop(.pond), "pond still reacts during the game")
+    let s = d.update(.idle, now: t + 0.4)
+    check(s.world.inside == spot && s.mood == .hiding && s.world.reactions[.pond] != nil, "stray touches leave Claude hidden")
+}
+func testTouchesKeepClaudeAwake() {
+    let d = Director(seed: 3)
+    var t = 0.0, slept = false
+    while t < 900 {
+        _ = d.tap(x: 330, now: t)
+        let s = run(d, .idle, t, t + 60); t += 60
+        if s.mood == .sleeping { slept = true }
+    }
+    check(!slept, "regular touches keep Claude awake")
+}
+
+func testFireOnlyBrightWhileWarming() {
+    var leaked = 0
+    for seed in UInt64(1)...20 {
+        let d = Director(seed: seed)
+        var t = 0.0
+        while t < 900 { t += 1.0 / 30; let s = d.update(.idle, now: t); if s.world.fireBright && s.mood != .warming { leaked += 1 } }
+    }
+    check(leaked == 0, "the fire is bright only while Claude warms up (\(leaked) leaked frames)")
+}
+func testTapDuringHopClearsHop() {
+    guard let (d, t, s) = idleWithSeeds({ $0.world.hop?.entering == true && $0.world.hop!.k > 0.5 }) else { return check(false, "never hopped") }
+    _ = d.tap(x: s.x, now: t)
+    let a = d.update(.idle, now: t + 0.05)
+    check(a.world.hop == nil && !a.world.doorOpen && tapReactions.contains { $0.mood == a.mood }, "a tap mid-hop plays a tap reaction, no frozen hop")
+}
+func testTouchDuringSleepWalkKeepsAwake() {
+    let d = Director(seed: 3)
+    run(d, .idle, 0, 600)
+    guard let (t0, _) = idleUntil(d, from: 600, { _ in d.act == .sleeping }) else { return check(false, "never headed to bed") }
+    var t = t0, slept = false
+    while t < t0 + 20 { _ = d.tap(x: 330, now: t); let s = run(d, .idle, t, t + 2); t += 2; if s.world.asleep { slept = true } }
+    check(!slept, "touches during the walk to bed keep Claude awake")
+}
+func testNeedsYouJumpZoneWide() {
+    let d = Director(seed: 1)
+    let s = run(d, .needsYou(question: true), 0, 1)
+    check(d.tap(x: s.x + 25, now: 1) == .jump, "needs-you jump accepts a near miss (±30 pt)")
+}
+
+func testThinkingRotatesEveryFiveSeconds() {
+    let d = Director(seed: 9)
+    var t = 0.0, last: Mood?, changes: [Double] = [], moods: [Mood] = [], ok = true
+    while t < 19.9 {
+        let s = d.update(.thinking, now: t)
+        if !Director.thinkVariants.contains(s.mood) { ok = false }
+        if s.mood != last { if last != nil { changes.append(t) }; moods.append(s.mood); last = s.mood }
+        t += 1.0 / 30
+    }
+    check(ok, "only thinking variants in the first 20 s")
+    check(changes.count >= 3, "variant changes every 5 s (\(changes.count))")
+    check(zip(moods, moods.dropFirst()).allSatisfy { $0 != $1 }, "never the same variant twice in a row")
+    check(changes.allSatisfy { abs($0 / 5 - ($0 / 5).rounded()) < 0.03 }, "changes land on 5 s marks \(changes)")
+}
+func testDeepThinkingAfterTwenty() {
+    let d = Director(seed: 9)
+    check(run(d, .thinking, 0, 20.1).mood == .stargazing, "deep thinking after 20 s")
+    check(run(d, .thinking, 20.1, 60).mood == .stargazing, "still deep thinking at 60 s")
+}
+func testThinkingTimerRestartsAfterTool() {
+    let d = Director(seed: 9)
+    run(d, .thinking, 0, 15); run(d, .working(.read), 15, 16)
+    check(run(d, .thinking, 16, 30).mood != .stargazing, "a tool call restarts the 20 s")
+    check(run(d, .thinking, 30, 36.2).mood == .stargazing, "deep thinking 20 s into the new stretch")
+}
+func testThinkingVariantSettles() {
+    let d = Director(seed: 9)
+    let s5 = run(d, .thinking, 0, 5.05)
+    let a = d.update(.working(.read), now: 5.35)
+    check(a.mood == s5.mood, "no popping right after a variant change")
+    check(run(d, .working(.read), 5.35, 6.1).mood == .searching, "then the work mood")
+}
+
+func testThinkingStretchFromHookRestartsTimer() {
+    // The app polls every 0.4 s and can miss a short tool call; the hook's stretch start still changes.
+    let d = Director(seed: 9)
+    var t = 0.0, deep = false
+    while t < 40 {
+        let stretch = 1000 + (t / 4).rounded(.down) * 4      // a new thinking stretch every 4 s
+        if d.update(.thinking, now: t, thinkingSince: stretch).mood == .stargazing { deep = true }
+        t += 1.0 / 30
+    }
+    check(!deep, "short tool calls the app never saw still restart the 20 s")
+    check(run(d, .thinking, 40, 61).mood == .stargazing, "an unbroken stretch still reaches deep thinking")
+}
+
+func runDirectorTests() {
+    testTapReactionsDoNotRepeat(); testFourQuickTapsSpin()
+    testWorkToDoneWaitsOneSecond(); testWorkToIdleWaitsOneSecond(); testNeedsYouIsImmediate()
+    testThinkingStretchFromHookRestartsTimer()
+    testThinkingRotatesEveryFiveSeconds(); testDeepThinkingAfterTwenty(); testThinkingTimerRestartsAfterTool(); testThinkingVariantSettles()
+    testFireOnlyBrightWhileWarming(); testTapDuringHopClearsHop(); testTouchDuringSleepWalkKeepsAwake(); testNeedsYouJumpZoneWide()
+    testTapReactionsIdle(); testTapReactionsWorkingKeepWorkMood(); testShakeTreeAppleEaten(); testKnockWakesSleeper()
+    testKnockMakesVisitorPeek(); testTapEmptyPopsOutOfBarrel(); testHideAndSeekIgnoresStrayTouches(); testTouchesKeepClaudeAwake()
+    testBallStaysInsideAndRests(); testFlickFromBall(); testDragElsewhereStillFollows(); testKickingKicksBall()
+    testEachObjectActReachesItsProp(); testVisitLightsCottage(); testSleepGoesIntoCottage(); testWorkPopsOutOfEveryProp()
+    testHideTimesOut(); testBoxWalkMovesBox(); testPreviewObjectActTeleportsAndReturns()
+    testTapClearsStuckDrag()
+    testWorkMapping(); testDoneByTurnLength(); testNeedsYouTapJumps(); testTapPets(); testTapElsewhereWhileWorkingTurns()
+    testIdleNeverRepeats(); testSleepAfterTenMinutes(); testWorkCancelsHiding(); testHideFoundAndWrongSpot()
+    testDragFollows(); testClampX(); testPreviewExpires(); testNoPopping()
+}

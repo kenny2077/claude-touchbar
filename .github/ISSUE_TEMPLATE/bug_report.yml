@@ -1,0 +1,40 @@
+name: "🐛 Bug Report"
+description: Something on the Touch Bar is broken, stuck or wrong.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Start a Claude Code session in Otty
+        2. Ask Claude to ...
+        3. The Touch Bar shows ...
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac model and macOS version
+      placeholder: "MacBook Pro 13\" M2 (Mac14,7), macOS 27.2"
+    validations:
+      required: true
+  - type: textarea
+    id: state
+    attributes:
+      label: Session state file
+      description: Output of `cat ~/.claude/claudebar/sessions/*` at the moment it went wrong.
+      render: text
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: "`screencapture -b -x shot.png` captures the Touch Bar."

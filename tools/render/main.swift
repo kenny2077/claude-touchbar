@@ -1,0 +1,58 @@
+// Offline contact sheet of the stage: every Mood, then world states (inside, peek, lit, reactions...).
+// Usage: tools/render.sh <out.png> <t1,t2,...>
+import Cocoa
+
+let args = CommandLine.arguments
+let out = args[1]
+let times = args[2].split(separator: ",").compactMap { Double($0) }
+let W: CGFloat = 1004, H: CGFloat = 30, gap: CGFloat = 4, scale: CGFloat = 2
+
+func snap(_ m: Mood, _ t: Double, x: CGFloat = 540, facing: CGFloat = 1, _ edit: (inout WorldState) -> Void = { _ in }) -> Snapshot {
+    var w = WorldState(); edit(&w)
+    return Snapshot(mood: m, t: t, x: x, facing: facing, world: w)
+}
+var rows: [Snapshot] = []
+for m in Mood.allCases { for t in times { rows.append(snap(m, t)) } }
+rows.append(snap(.searching, 2, facing: -1))
+rows.append(snap(.roaming, 0.3, x: 900, facing: -1))
+// World states
+rows.append(snap(.visiting, 1, x: World.doorX) { $0.inside = .cottage; $0.lit = true; $0.peek = true })
+rows.append(snap(.sleeping, 1, x: World.doorX) { $0.inside = .cottage; $0.asleep = true })
+rows.append(snap(.idle, 1, x: 120) { $0.doorOpen = true; $0.reactions[.tree] = 0.2; $0.apple = CGPoint(x: 182, y: 8) })
+rows.append(snap(.hiding, 1, x: 167) { $0.inside = .tree; $0.peek = true; $0.reactions[.pond] = 0.4 })
+rows.append(snap(.idle, 1, x: 456) { $0.fireBright = true; $0.reactions[.barrel] = 0.2 })
+rows.append(snap(.hiding, 1, x: 622) { $0.inside = .barrel; $0.peek = true; $0.reactions[.campfire] = 0.3 })
+rows.append(snap(.hiding, 3.6, x: 776) { $0.inside = .bush; $0.reactions[.cottage] = 0.2 })
+rows.append(snap(.hiding, 1, x: 880) { $0.inside = .box; $0.peek = true; $0.reactions[.bush] = 0.2 })
+rows.append(snap(.idle, 1, x: 540) { $0.inside = .box; $0.boxWalking = true; $0.boxX = 700; $0.ballX = 820; $0.ballV = 200; $0.ballSpin = 9 })
+
+// Acts at their objects (enter hop, inside, peek), plus warming / eating / kicking / fishing.
+rows.append(snap(.visiting, 0.1, x: World.doorX) { $0.doorOpen = true; $0.hop = Hop(prop: .cottage, k: 0.35, entering: true) })
+rows.append(snap(.climbing, 0.1, x: 167) { $0.hop = Hop(prop: .tree, k: 0.5, entering: true) })
+rows.append(snap(.climbing, 3.5, x: 167) { $0.inside = .tree; $0.peek = true })
+rows.append(snap(.barrel, 0.1, x: 622) { $0.hop = Hop(prop: .barrel, k: 0.7, entering: false) })
+rows.append(snap(.fishing, 2, x: 280))
+rows.append(snap(.fishing, 5.8, x: 280))
+rows.append(snap(.warming, 4.5, x: 446) { $0.fireBright = true })
+rows.append(snap(.eating, 1.2, x: 170) { $0.apple = CGPoint(x: 182, y: 0) })
+rows.append(snap(.kicking, 0.15, x: 930) { $0.ballX = 946; $0.ballV = 200 })
+// Thinking variants and the campfire's flame frames
+for t in [0.5, 2.0, 3.0] { rows.append(snap(.pacing, t, x: 700)) }
+for t in [0.0, 0.125, 0.25, 0.375] { rows.append(snap(.idle, t, x: 700)) }
+rows.append(snap(.warming, 0.2, x: 446) { $0.fireBright = true })
+// Tap reactions at a few points along each
+for (m, len) in tapReactions { for k in [0.15, 0.35, 0.6] { rows.append(snap(m, len * k, x: 700)) } }
+let pxW = Int(W * scale), pxH = Int(CGFloat(rows.count) * (H + gap) * scale)
+let ctx = CGContext(data: nil, width: pxW, height: pxH, bitsPerComponent: 8, bytesPerRow: 0,
+                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+ctx.setFillColor(CGColor(gray: 0.3, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: pxW, height: pxH))
+ctx.translateBy(x: 0, y: CGFloat(pxH)); ctx.scaleBy(x: scale, y: -scale)    // flipped, like the Touch Bar view
+NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
+for (i, s) in rows.enumerated() {
+    let r = CGRect(x: 0, y: CGFloat(i) * (H + gap), width: W, height: H)
+    ctx.setFillColor(.black); ctx.fill(r)
+    Renderer.draw(ctx, bounds: r, snap: s)
+}
+let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
+try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out))
+print("wrote \(out) \(pxW)x\(pxH) rows=\(rows.count)")

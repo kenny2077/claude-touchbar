@@ -339,7 +339,7 @@ private let yawnDuration = 2.6
 private func stretchPose(_ t: Double) -> Pose {
     var p = Pose()
     let k = CGFloat(power2Out(seg(t, 0, 0.9)) * (1 - power2InOut(seg(t, 2.3, 3.0))))
-    p.eyes = .happy
+    p.blink = 1 - 0.85 * k                            // eyes close, relaxed, at the top of the stretch
     p.bodySY = 1 + 0.06 * k
     p.bodyDY = -4 * k
     p.bodyRot = 3 * k * CGFloat(sin(t * 6))
@@ -363,10 +363,9 @@ private func yawnPose(_ t: Double) -> Pose {
     return p
 }
 
-/// Being petted: sunglasses on, arms in the air and little jumps for joy.
+/// Being petted: arms in the air and little jumps for joy.
 private func happyPose(_ t: Double) -> Pose {
     var p = Pose()
-    p.eyes = .happy
     let u = fmod(t, 0.55)
     if u < 0.12 {                                     // crouch
         p.bodySY = 0.92
@@ -426,7 +425,6 @@ private func hopPose(_ k: Double) -> Pose {
     p.gy = -16 * h
     p.bodySY = k < 0.15 ? 0.9 : 1 + 0.04 * h
     p.lArm.rot = 50 * h; p.rArm.rot = -50 * h
-    p.eyes = .happy
     return p
 }
 
@@ -470,10 +468,9 @@ private func turn(_ p: inout Pose, _ th: Double) {
 
 private func reactionPose(_ m: Mood, _ t: Double) -> Pose {
     switch m {
-    case .giggle:     // crouch in sunglasses with wiggling arms, a look up
+    case .giggle:     // crouch with wiggling arms, a look up, a blink
         var p = reactPose(t, crouch: track(t, [(0, 0), (0.06, 1), (0.16, 1), (0.3, 0)]),
                           flap: track(t, [(0.03, 0), (0.06, 1), (0.16, 1), (0.22, 0)]))
-        p.eyes = .happy
         p.eyeDY = track(t, [(0.16, 0), (0.22, -4), (0.4, -4), (0.48, 0)])
         p.blink = track(t, [(0.52, 1), (0.57, 0.1), (0.64, 1)])
         return p
@@ -552,17 +549,17 @@ private func warmPose(_ t: Double) -> Pose {
     p.eyeDX = 3
     p.rArm.rot = -22 + CGFloat(sin(t * 3)) * 3
     p.rArmReach = 4
-    p.eyes = .happy
     return p
 }
 
-/// Eating an apple: little chewing bobs, happy eyes between bites.
+/// Eating an apple: little chewing bobs, eyes on the apple, a blink now and then.
 private func eatPose(_ t: Double) -> Pose {
     var p = Pose()
     let chew = abs(sin(t * 7))
     p.bodyDY = CGFloat(1.5 * chew)
     p.rArm.rot = -35
-    p.eyes = .happy
+    p.eyeDX = 3; p.eyeDY = 2
+    blink(&p, t)
     return p
 }
 

@@ -158,7 +158,7 @@ final class Director {
         case .hiding:
             let spot = World.hidingPlaces[Int(rng.next() % UInt64(World.hidingPlaces.count))]
             return Plan(mood: m, prop: spot, stand: World.centre(spot, world), facing: nil, duration: Self.hideFor)
-        case .fishing:  return Plan(mood: m, prop: nil, stand: World.fixedX[.river]!, facing: 1, duration: randomDuration())   // sits on the bridge
+        case .fishing:  return Plan(mood: m, prop: nil, stand: World.fishX, facing: 1, duration: randomDuration())   // on the bridge
         case .warming:  return Plan(mood: m, prop: nil, stand: World.fixedX[.campfire]! - 36, facing: 1, duration: randomDuration())
         case .eating:   return Plan(mood: m, prop: nil, stand: world.apple.map { clamp($0.x - 12) }, facing: 1, duration: 3)
         case .kicking:  return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: .infinity)
@@ -262,12 +262,12 @@ final class Director {
                 if p.mood == .roaming { plan = nil; pickIdleAct(now); return updateIdle(now: now, dt: 0) }
                 phaseStart = now
                 if p.prop != nil { phase = .enter } else { phase = .onSpot; actEnd = now + p.duration }
+                if p.mood == .eating { world.apple = nil }   // picked up: the apple is in Claude's hand now
             } else {
                 setMood(.roaming, now)
                 return
             }
         case .onSpot:
-            if p.mood == .eating && now >= actEnd { world.apple = nil }
             if p.mood == .kicking {
                 if updateKick(now: now, dt: dt) { plan = nil; pickIdleAct(now) }
                 return
@@ -396,6 +396,15 @@ final class Director {
         }
     }
 
+    /// A thrown or tapped ball calls idle Claude over to play at once (as the falling apple does), unless it is
+    /// tucked inside something, playing already, or eating.
+    private func chaseBall(_ now: Double) {
+        guard activity == .idle, preview == nil, world.inside == nil, world.hop == nil,
+              act != .kicking, act != .eating, shown != .hiding else { return }
+        dragTarget = nil   // a new touch sequence: any earlier drag is over
+        start(makePlan(.kicking), now)
+    }
+
     /// Leaves the current container through its exit hop (the act then ends and a new one is picked).
     private func leave(_ now: Double) {
         guard let p = plan, let prop = p.prop, phase == .inside else { return }
@@ -407,7 +416,7 @@ final class Director {
     /// The object's own reaction to a tap (never changes the work mood).
     private func react(_ p: Prop, tapX: CGFloat, now: Double) {
         switch p {
-        case .ball: world.ballV = (tapX < world.ballX ? 1 : -1) * Self.tapKick
+        case .ball: world.ballV = (tapX < world.ballX ? 1 : -1) * Self.tapKick; chaseBall(now)
         case .tree:
             reactionStart[.tree] = now
             if world.apple == nil {
@@ -500,6 +509,7 @@ final class Director {
         if flicking {
             flicking = false
             world.ballV = max(-Self.maxFlick, min(Self.maxFlick, velocity))
+            chaseBall(now)
             return
         }
         if shown == .hiding && world.inside != nil { return }   // hide-and-seek ignores drags

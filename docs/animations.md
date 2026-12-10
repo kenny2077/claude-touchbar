@@ -59,7 +59,7 @@ the planks.
 | Climbing | Tree; tap the tree for an apple, then Claude eats it |
 | Fishing | Standing on the bridge, line down into the river |
 | Warming up | Campfire; the fire brightens |
-| Kicking | The ball, on the grass left of the tree |
+| Kicking | The ball, on the grass left of the tree; throw or tap the ball and Claude runs after it |
 | Hiding | Cottage, tree, hedge or tent. Tap the right one to find Claude |
 
 ## Touch

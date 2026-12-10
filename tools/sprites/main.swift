@@ -108,8 +108,8 @@ let acts: [Act] = [
     Act(prop: "cottage", stand: World.doorX, facing: 1, len: 4.4, cx: X[.cottage]!, w: 112,
         at: hopped(.visiting, .cottage, x: World.doorX, len: 4.4, peek: 1.4...3.4) { w, t, inside in
             w.doorOpen = t < 0.55 || t > 3.85; w.lit = inside }),
-    Act(prop: "river", stand: X[.river]!, facing: 1, len: 6.4, cx: X[.river]!, w: 152,
-        at: { t in Snapshot(mood: .fishing, t: t, x: X[.river]!, facing: 1, world: WorldState()) }),
+    Act(prop: "river", stand: World.fishX, facing: 1, len: 6.4, cx: X[.river]!, w: 152,
+        at: { t in Snapshot(mood: .fishing, t: t, x: World.fishX, facing: 1, world: WorldState()) }),
     Act(prop: "tent", stand: X[.tent]!, facing: 1, len: 4.4, cx: X[.tent]!, w: 96,
         at: hopped(.hiding, .tent, x: X[.tent]!, len: 4.4, peek: 1.2...3.4)),
     Act(prop: "campfire", stand: X[.campfire]! - 36, facing: 1, len: 5, cx: X[.campfire]! - 16, w: 112,

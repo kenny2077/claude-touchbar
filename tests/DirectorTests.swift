@@ -195,7 +195,7 @@ func testEachObjectActReachesItsProp() {
     let d = Director(seed: 1)
     d.preview(.fishing, now: 0)
     let f = d.update(.idle, now: 0.1)
-    check(f.x == World.fixedX[.river]! && f.facing == 1 && f.world.inside == nil && World.lift(f.x) > 3, "fishing from the bridge")
+    check(f.x == World.fishX && f.x < World.fixedX[.river]! - 10 && f.facing == 1 && f.world.inside == nil && World.lift(f.x) > 3, "fishing from the bridge")
     d.preview(.warming, now: 1)
     let w = d.update(.idle, now: 1.1)
     check(w.x == World.fixedX[.campfire]! - 36 && w.facing == 1 && w.world.fireBright, "warming beside the fire")
@@ -482,7 +482,25 @@ func testSometimesNapsInTheTent() {
     check(tent >= 3 && cottage > tent, "naps mostly in the cottage, sometimes in the tent (\(cottage) / \(tent))")
 }
 
+func testThrownBallIsChased() {
+    // Owner: like the falling apple, a thrown ball calls idle Claude over to play at once.
+    let (d, t0) = parkedIdle()
+    d.dragBegan(at: 140, now: t0); d.dragEnded(now: t0 + 0.1, velocity: 300)
+    var t = t0 + 0.1, kicked = false, s = d.update(.idle, now: t)
+    let start = s.x
+    while t < t0 + 10 { t += 1.0 / 30; s = d.update(.idle, now: t); if s.mood == .kicking { kicked = true; break } }
+    check(kicked && s.x != start, "a thrown ball: Claude runs after it and kicks it")
+}
+func testEatenAppleLeavesTheGround() {
+    let (d, t0) = parkedIdle()
+    _ = d.tap(x: World.fixedX[.tree]!, now: t0)
+    var t = t0, s = d.update(.idle, now: t)
+    while t < t0 + 25 && s.mood != .eating { t += 1.0 / 30; s = d.update(.idle, now: t) }
+    check(s.mood == .eating && s.world.apple == nil, "Claude picks the apple up: none left on the ground while it eats")
+}
+
 func runDirectorTests() {
+    testThrownBallIsChased(); testEatenAppleLeavesTheGround()
     testSometimesNapsInTheTent()
     testNoTeleportAcrossTransitions()
     testPacingToWorkDoesNotJump(); testWorkWhileInsideHopsOut()

@@ -12,6 +12,7 @@ enum World {
     static let fixedX: [Prop: CGFloat] = [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915]
     static let width: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10]
     static let doorX: CGFloat = 330                       // the cottage door, on its left side
+    static var fishX: CGFloat { fixedX[.river]! - 16 }    // Claude fishes from the left third of the bridge
     static let hidingPlaces: [Prop] = [.cottage, .tree, .hedge, .tent]
     static let minX: CGFloat = 20, maxX: CGFloat = 984
     static let ballSlop: CGFloat = 10
@@ -257,10 +258,16 @@ enum Scenery {
         p.px(x + 4 + dx, 10, 8, 4, 0x3F5F38); p.px(x + 18 + dx, 14, 8, 4, 0x3F5F38); p.px(x + 10 + dx, 6, 6, 3, 0x3F5F38)
     }
 
+    /// A black-and-white football: white with black patches that roll by as the ball spins.
     private static func ball(_ p: Pen, _ x: CGFloat, _ w: WorldState) {
         let bounce = min(4, abs(w.ballV) / 60) * CGFloat(abs(sin(Double(w.ballSpin) / 6))) + World.lift(w.ballX)
-        p.px(x + 2, bounce, 6, 8, 0xEDE6D8); p.px(x, bounce + 2, 10, 4, 0xEDE6D8)
-        let stripe = (w.ballSpin / 3).truncatingRemainder(dividingBy: 6)   // the stripe rolls with the ball
-        p.px(x + 2 + abs(stripe) * 0.8, bounce, 2, 8, claude); p.px(x, bounce + 3, 10, 2, 0x6A9BCC)
+        p.px(x + 2, bounce, 6, 8, 0xF2F0EA); p.px(x, bounce + 2, 10, 4, 0xF2F0EA)
+        let roll = (w.ballSpin / 4).truncatingRemainder(dividingBy: 8), r = roll < 0 ? roll + 8 : roll
+        for (px, py) in [(1, 4.5), (5, 2.5), (3, 0.5), (7, 5.5)] as [(CGFloat, CGFloat)] {
+            let cx = (px + r).truncatingRemainder(dividingBy: 8) + 1                  // 1...9 across the ball
+            let edge = py < 2 || py > 5                                             // top and bottom rows are narrower
+            if edge && (cx < 2.5 || cx > 6.5) { continue }
+            p.px(x + cx - 1, bounce + py, 2, 2, 0x1E1E1E)
+        }
     }
 }

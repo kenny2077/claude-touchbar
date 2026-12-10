@@ -363,9 +363,9 @@ extension Renderer {
         let bob = CGFloat(1.6 * sin(t * 2 * .pi / 1.8)), water: CGFloat = 93   // the water band under the planks
         drawMascot(c, p)
         c.setStrokeColor(C.wood); c.setLineWidth(2.6)                      // the rod
-        c.move(to: CGPoint(x: 106, y: 30)); c.addLine(to: CGPoint(x: 150, y: -17)); c.strokePath()
+        c.move(to: CGPoint(x: 106, y: 30)); c.addLine(to: CGPoint(x: 152, y: -2)); c.strokePath()   // flatter: tip stays on the bar
         c.setStrokeColor(fade(C.paper, 0.8)); c.setLineWidth(1)            // the line
-        c.move(to: CGPoint(x: 150, y: -17)); c.addLine(to: CGPoint(x: 156, y: water + bob)); c.strokePath()
+        c.move(to: CGPoint(x: 152, y: -2)); c.addLine(to: CGPoint(x: 156, y: water + bob)); c.strokePath()
         box(c, C.red, 153, water - 3 + bob, 6, 4); box(c, C.paper, 153, water + 1 + bob, 6, 3)
         let u = fmod(t, 7)
         if u > 5.4 && u < 6.4 {                                              // a fish leaps out of the river

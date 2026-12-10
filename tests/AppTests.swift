@@ -7,7 +7,25 @@ func testJumpURLFallback() {
     check(ottyURL(paneId: "a/b?c") == nil, "unsafe pane id -> nil")
 }
 
-func runAppTests() { testJumpURLFallback(); testStepAsideOnlyForActiveScreenshotUI() }
+func runAppTests() { testJumpURLFallback(); testStepAsideOnlyForActiveScreenshotUI(); testBurnInShift(); testFrameRate() }
+
+func testBurnInShift() {
+    // OLED care: the whole world drifts a point at a time, never more than 2 pt, every few minutes.
+    var seen = Set<CGFloat>(), last = burnInShift(0), maxStep: CGFloat = 0
+    for t in stride(from: 0.0, through: 7200, by: 10) {
+        let s = burnInShift(t); seen.insert(s); maxStep = max(maxStep, abs(s - last)); last = s
+    }
+    check(seen.count >= 5 && seen.allSatisfy { abs($0) <= 2 }, "drifts over -2 ... 2 pt (\(seen.sorted()))")
+    check(maxStep <= 1, "one point at a time")
+    check(burnInShift(0) == burnInShift(100), "holds still for minutes, not every frame")
+}
+func testFrameRate() {
+    check(framesPerSecond(screensAsleep: true, visible: true, idle: false, touchedAgo: 0) == 0, "screen asleep: no drawing")
+    check(framesPerSecond(screensAsleep: false, visible: false, idle: true, touchedAgo: 99) == 0, "bar hidden: no drawing")
+    check(framesPerSecond(screensAsleep: false, visible: true, idle: true, touchedAgo: 99) == 30, "idle: 30 fps")
+    check(framesPerSecond(screensAsleep: false, visible: true, idle: true, touchedAgo: 0.5) == 60, "being touched: 60 fps")
+    check(framesPerSecond(screensAsleep: false, visible: true, idle: false, touchedAgo: 99) == 60, "working: 60 fps")
+}
 
 func testStepAsideOnlyForActiveScreenshotUI() {
     check(shouldStepAside(frontmost: "com.apple.screencaptureui"), "screenshot UI active -> step aside")

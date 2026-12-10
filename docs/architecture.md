@@ -53,7 +53,9 @@ The director is a pure state machine with a seeded random generator, so every be
 
 ## 4. Renderer
 
-Everything is drawn every frame from rectangles with CoreGraphics, in the proportions of the original pixel mascot (an 11-unit grid, 110 units tall, scaled to the 30-pt bar). A pose is a small struct of offsets (body, arms, legs, eyes); animations are functions from time to pose, eased between key poses. The scenery is drawn in two layers, so Claude can stand in front of the tree and behind the bush.
+Everything is drawn every frame from rectangles with CoreGraphics, in the proportions of the original pixel mascot (an 11-unit grid, 110 units tall, scaled to the 30-pt bar). A pose is a small struct of offsets (body, arms, legs, eyes); animations are functions from time to pose, eased between key poses. The scenery is drawn in two layers, so Claude can stand in front of the tree and behind the hedge.
+
+**Power and the OLED.** The app draws at 60 fps while Claude Code works or a finger is on the bar, at 30 fps when idle, and not at all while the displays sleep (lid closed, display sleep) or the stage is hidden. It never holds a sleep assertion. The Touch Bar is an OLED, so the whole stage drifts by one point every 3 minutes, within ±2 pt, and the calm fire's static base is drawn dim (`burnInShift` and `framesPerSecond` in `Sources/App.swift`).
 
 ## 5. The Touch Bar
 

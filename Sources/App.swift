@@ -14,11 +14,27 @@ func shouldStepAside(frontmost: String?) -> Bool {
     return ["com.apple.screencaptureui", "com.apple.screencapture", "com.apple.Screenshot"].contains(id)
 }
 
+/// OLED care: the whole stage drifts by a point every 3 minutes through 0, 1, 2, 1, 0, -1, -2, -1 pt, so the
+/// scenery never sits on exactly the same pixels for long. Too small and too slow to notice.
+func burnInShift(_ t: Double) -> CGFloat {
+    let steps: [CGFloat] = [0, 1, 2, 1, 0, -1, -2, -1]
+    return steps[Int(max(0, t) / 180) % steps.count]
+}
+
+/// How often to draw: not at all while the screens sleep or the stage is not shown; 30 fps when idle and
+/// untouched (the idle world moves slowly); 60 fps for work and while a finger is on the bar.
+func framesPerSecond(screensAsleep: Bool, visible: Bool, idle: Bool, touchedAgo: Double) -> Int {
+    if screensAsleep || !visible { return 0 }
+    return idle && touchedAgo > 2 ? 30 : 60
+}
+
 // MARK: - The stage view (1004 x 30 pt, the whole Touch Bar)
 
 final class StageView: NSView {
     static let size = NSSize(width: 1004, height: 30)
     var snap = Snapshot(mood: .idle, t: 0, x: 502, facing: 1)
+    var shift: CGFloat = 0                 // burn-in drift; touches are reported in stage points without it
+    var onTouch: (() -> Void)?             // any finger on the bar
     var onTap: ((CGFloat) -> Void)?
     var onDrag: ((CGFloat) -> Void)?
     var onDragBegan: ((CGFloat) -> Void)?
@@ -39,7 +55,7 @@ final class StageView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let c = NSGraphicsContext.current?.cgContext else { return }
-        Renderer.draw(c, bounds: bounds, snap: snap)
+        Renderer.draw(c, bounds: bounds.offsetBy(dx: shift, dy: 0), snap: snap)
     }
 
     /// Only the first finger counts; extra fingers neither restart nor end its tap / drag.
@@ -51,18 +67,20 @@ final class StageView: NSView {
     override func touchesBegan(with e: NSEvent) {
         guard tracked == nil, let t = e.touches(matching: .began, in: self).first else { return }
         tracked = t.identity
-        start = (t.location(in: self).x, CACurrentMediaTime()); dragging = false
+        start = (stageX(t), CACurrentMediaTime()); dragging = false
+        onTouch?()
     }
     override func touchesMoved(with e: NSEvent) {
         guard let t = trackedTouch(e, .moved), let s = start else { return }
-        let x = t.location(in: self).x, now = CACurrentMediaTime()
+        let x = stageX(t), now = CACurrentMediaTime()
+        onTouch?()
         samples.append((x, now)); samples.removeAll { now - $0.t > 0.1 }
         if !dragging && abs(x - s.x) >= 8 { dragging = true; onDragBegan?(s.x) }
         if dragging { onDrag?(x) }
     }
     override func touchesEnded(with e: NSEvent) {
         guard let t = trackedTouch(e, .ended), let s = start else { return }
-        if dragging { onDragEnd?(velocity()) } else if CACurrentMediaTime() - s.time < 0.3 { onTap?(t.location(in: self).x) }
+        if dragging { onDragEnd?(velocity()) } else if CACurrentMediaTime() - s.time < 0.3 { onTap?(stageX(t)) }
         reset()
     }
     override func touchesCancelled(with e: NSEvent) {
@@ -70,6 +88,7 @@ final class StageView: NSView {
         if dragging { onDragEnd?(0) }
         reset()
     }
+    private func stageX(_ t: NSTouch) -> CGFloat { t.location(in: self).x - shift }
     private func reset() { tracked = nil; start = nil; dragging = false; samples.removeAll() }
     private func velocity() -> CGFloat {
         guard let a = samples.first, let b = samples.last, b.t - a.t > 0.01 else { return 0 }
@@ -94,6 +113,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     private var stateSince: Double?
     private var lastPoll = 0.0
     private var hidden = false
+    private var screensAsleep = false
+    private var lastTouch = -100.0, lastDraw = 0.0
 
     /// While the screenshot UI is active the stage steps aside so the Touch Bar shows its controls.
     private var steppedAside = false
@@ -105,6 +126,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         view.onDrag = { [weak self] x in self?.director.drag(x: x, now: CACurrentMediaTime()) }
         view.onDragBegan = { [weak self] x in self?.director.dragBegan(at: x, now: CACurrentMediaTime()) }
         view.onDragEnd = { [weak self] v in self?.director.dragEnded(now: CACurrentMediaTime(), velocity: v) }
+        view.onTouch = { [weak self] in self?.lastTouch = CACurrentMediaTime() }
+        let ws = NSWorkspace.shared.notificationCenter   // displays off (lid closed, display sleep): stop drawing
+        ws.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.screensAsleep = true
+        }
+        ws.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.screensAsleep = false
+        }
 
         bar = NSTouchBar()
         bar.delegate = self
@@ -131,9 +160,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
 
     private func frame() {
         let now = CACurrentMediaTime()
+        if screensAsleep { return }                // nothing is shown; the director catches up on wake
         if now - lastPoll >= 0.4 { poll(now: now) }
         checkScreenshot(now)
+        let fps = framesPerSecond(screensAsleep: screensAsleep, visible: !hidden && !steppedAside,
+                                  idle: activity == .idle, touchedAgo: now - lastTouch)
+        guard fps > 0, now - lastDraw >= 1.0 / Double(fps) - 0.004 else { return }
+        lastDraw = now
         view.snap = director.update(activity, now: now, thinkingSince: stateSince)
+        view.shift = burnInShift(now)
         view.needsDisplay = true
     }
 

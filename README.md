@@ -93,7 +93,7 @@ Claude Code ──hooks──► hooks/claudebar-hook.sh ──writes──► ~
 Claude Touchbar.app (menu bar, no Dock icon) ◄──── polls 2.5×/s ────┘
    ├─ Activity: merges all sessions into one state
    ├─ Director: picks what Claude does next (work, idle acts, taps)
-   └─ Renderer: draws the stage from rectangles, 60 fps
+   └─ Renderer: draws the stage from rectangles, 60 fps at work, 30 fps idle, none while the screen sleeps
 ```
 
 The app takes over the full Touch Bar with the same private API that MTMR and Pock use. On 2020+ 13" models Esc and Touch ID are physical keys, so nothing you need is hidden. More in **[docs/architecture.md](docs/architecture.md)**.

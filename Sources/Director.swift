@@ -205,7 +205,7 @@ final class Director {
         switch m {
         case .visiting: return Plan(mood: m, prop: .cottage, stand: World.doorX, facing: nil, duration: randomDuration(10, 20))
         case .sleeping:   // mostly in the cottage, about one nap in four in the tent
-            let tent = World.has(.tent) && (rng.next() % 4 == 0 || world.theme == .cyber)   // the neon city sleeps in its capsule
+            let tent = World.has(.tent) && rng.next() % 4 == 0
             return Plan(mood: m, prop: tent ? .tent : .cottage, stand: tent ? World.fixedX[.tent]! : World.doorX, facing: nil,
                         duration: .infinity)
         case .climbing: return Plan(mood: m, prop: .tree, stand: World.fixedX[.tree]!, facing: nil, duration: randomDuration())
@@ -279,8 +279,9 @@ final class Director {
     /// Whether this world has what the act needs (no fishing without water, no football without a ball...).
     func available(_ m: Mood) -> Bool {
         switch m {
-        case .visiting: return World.has(.cottage) && world.theme != .cyber
-        case .climbing, .eating: return World.has(.tree)
+        case .visiting: return World.has(.cottage)
+        case .climbing: return World.has(.tree)
+        case .eating: return World.has(.tree) && World.hasFruit
         case .fishing: return World.has(.river)
         case .warming: return World.has(.campfire)
         case .roasting: return World.has(.campfire) && World.hasFire
@@ -433,6 +434,7 @@ final class Director {
     /// Claude reads in the tent it goes in too.
     private func stepCat(now: Double, dt: Double) {
         if catNext == nil { catNext = now + 300 + ambient.unit() * 600 }
+        guard World.hasPet else { world.cat = nil; return }
         guard var cat = world.cat else {
             if now >= catNext! { world.cat = Cat(x: World.maxX + 30, phase: .walkIn); catWillFollow = ambient.next() % 3 == 0 }
             return
@@ -519,7 +521,8 @@ final class Director {
             case .star: ok = (world.night || th == .moon) && th != .ocean && th != .cyber
             case .ufoTake: ok = World.hasBall && !world.ballHeld && !world.ballTaken && act != .kicking && act != .juggling && activity == .idle
             case .balloon, .plane: ok = th != .moon && th != .ocean
-            case .turtle, .whale: ok = th == .ocean
+            case .whale: ok = th == .ocean
+            case .turtle: ok = false                         // removed (owner)
             case .train: ok = th == .cyber
             default: ok = true
             }
@@ -777,7 +780,7 @@ final class Director {
         case .ball: if !world.ballHeld && !world.ballTaken { world.ballV = (tapX < world.ballX ? 1 : -1) * Self.tapKick; chaseBall(now) }
         case .tree:
             reactionStart[.tree] = now
-            if world.apple == nil && world.season != .winter {
+            if world.apple == nil && world.season != .winter && World.hasFruit {
                 world.apple = CGPoint(x: World.fixedX[.tree]! + 15, y: 22); appleVY = 0; appleSince = now
             }
         default: reactionStart[p] = now

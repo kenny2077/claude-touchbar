@@ -93,8 +93,7 @@ special.append(th(.moon, .moonJump, 1.6, x: 470) { $0.inside = .tree; $0.peek = 
 World.layout = .ocean
 special.append(th(.ocean, .roaming, 0.3, x: 450) { $0.cat = Cat(x: 965, phase: .sleep); $0.surprise = Surprise(kind: .whale, t: 22) })
 special.append(th(.ocean, .treasure, 2.2, x: World.fixedX[.chest]! - 20) { $0.chestT = 2.2 })
-special.append(th(.ocean, .riding, 1, x: 470) { $0.surprise = Surprise(kind: .turtle, t: 16.7); $0.rideLift = 9 })
-special.append(th(.ocean, .idle, 1, x: 200) { $0.cat = Cat(x: 500, phase: .follow, dir: 1) })
+special.append(th(.ocean, .roaming, 0.4, x: 470) { $0.inside = .cottage; $0.lit = true; $0.peek = true })
 World.layout = .cyber
 special.append(th(.cyber, .roaming, 0.3, x: 450) { $0.cat = Cat(x: 965, phase: .sleep); $0.surprise = Surprise(kind: .train, t: 2) })
 special.append(th(.cyber, .noodles, 2.0, x: 330, facing: -1))

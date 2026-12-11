@@ -25,14 +25,18 @@ enum World {
         .western: [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915],
         .jungle: [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915],
         .moon: [.hedge: 40, .tree: 140, .cottage: 290, .dish: 610, .garage: 740, .rocket: 880],
-        .ocean: [.hedge: 40, .tree: 140, .cottage: 290, .chest: 700, .tent: 800, .campfire: 920],
+        .ocean: [.hedge: 40, .tree: 140, .cottage: 290, .chest: 720, .tent: 860],
         .cyber: [.hedge: 40, .tree: 140, .cottage: 290, .vending: 600, .arcade: 680, .tent: 800],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
     static var fixedX: [Prop: CGFloat] { layouts[layout]! }
     static func has(_ p: Prop) -> Bool { p == .ball ? hasBall : fixedX[p] != nil }
-    /// Worlds with a ball to play with (no ball on the moon, under the sea or in the neon city).
-    static var hasBall: Bool { ![.moon, .ocean, .cyber].contains(layout) }
+    /// Worlds with a ball to play with.
+    static var hasBall: Bool { [.riverside, .pirate, .jungle].contains(layout) }
+    /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
+    static var hasPet: Bool { [.riverside, .village, .pirate, .moon].contains(layout) }
+    /// Worlds where a tap on the tall thing drops something to eat.
+    static var hasFruit: Bool { ![.ocean, .cyber].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
     static var hasFire: Bool { [.riverside, .pirate, .village, .western, .jungle].contains(layout) }
     static var width: [Prop: CGFloat] {
@@ -40,7 +44,7 @@ enum World {
                                   .dish: 44, .garage: 48, .rocket: 30, .chest: 28, .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 44
-        case .ocean: w[.campfire] = 30; w[.tent] = 46
+        case .ocean: w[.tent] = 46; w[.cottage] = 60
         case .cyber: w[.tree] = 40; w[.tent] = 56
         default: break
         }
@@ -53,7 +57,7 @@ enum World {
     static var pumpkinX: CGFloat { fixedX[.cottage]! - 45 }   // Halloween, left of the home
     static var potX: CGFloat { fixedX[.cottage]! - 29 }   // the boot flower pot, left of the door
     static var fishX: CGFloat { fixedX[.river]! - 16 }    // Claude fishes from the left third of the bridge
-    static var hidingPlaces: [Prop] { [.cottage, .tree, .hedge, .tent, .chest].filter { fixedX[$0] != nil && !($0 == .cottage && layout == .cyber) } }
+    static var hidingPlaces: [Prop] { [.cottage, .tree, .hedge, .tent, .chest].filter { fixedX[$0] != nil } }
     static let minX: CGFloat = 20, maxX: CGFloat = 984
     static let ballSlop: CGFloat = 10
 
@@ -312,7 +316,7 @@ enum Scenery {
             if let cat = w.cat { self.cat(p, x0 + cat.x, cat, t, tentX: x0 + World.fixedX[.tent]!) }
         } else {
             themedFlyer(p, x0 + World.fixedX[.tree]! - 17, w, t)
-            if let cat = w.cat { themedCritter(p, x0 + cat.x, cat, w.theme, t, doorX: x0 + (World.fixedX[.tent] ?? World.doorX + 11) - 11) }
+            if let cat = w.cat, World.hasPet { themedCritter(p, x0 + cat.x, cat, w.theme, t, doorX: x0 + (World.fixedX[.tent] ?? World.doorX + 11) - 11) }
         }
         if !w.ballHeld && !w.ballTaken && World.hasBall {
             if w.theme == .riverside { ball(p, x0 + w.ballX - 3.5, w, lift: ufoLift(w)) } else { themedBall(p, x0 + w.ballX - 3.5, w, lift: ufoLift(w)) }

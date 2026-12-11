@@ -91,11 +91,13 @@ func testOwnPlacesPerWorld() {
     check(!World.has(.river) && !World.has(.campfire) && !World.hasBall && World.has(.dish) && World.has(.garage) && World.has(.rocket),
           "moon: no water, fire or ball; a dish, a rover garage and a rocket")
     World.layout = .ocean
-    check(!World.has(.river) && !World.hasBall && World.has(.chest) && World.has(.tent) && World.has(.campfire) && !World.hasFire,
-          "sea: no fishing water or ball; a treasure chest, a clam, a hot vent (no fire to roast on)")
+    check(!World.has(.river) && !World.hasBall && !World.hasPet && World.has(.chest) && World.has(.tent) && !World.has(.campfire),
+          "sea: no fishing water, ball, pet or vent; a treasure chest and a clam")
     World.layout = .cyber
-    check(!World.has(.river) && !World.has(.campfire) && !World.hasBall && World.has(.vending) && World.has(.arcade) && !World.hidingPlaces.contains(.cottage),
-          "city: no water, fire or ball; a vending machine and an arcade; the stall is not a hiding place")
+    check(!World.has(.river) && !World.has(.campfire) && !World.hasBall && !World.hasPet && World.has(.vending) && World.has(.arcade)
+          && World.hidingPlaces.contains(.cottage), "city: no water, fire, ball or pet; a vending machine, an arcade, a home to hide in")
+    for th in [WorldTheme.village, .western] { World.layout = th; check(!World.hasBall, "\(th): no football") }
+    for th in [WorldTheme.western, .jungle] { World.layout = th; check(!World.hasPet, "\(th): no pet") }
     for th in WorldTheme.allCases {
         World.layout = th
         let xs = World.fixedX.map { ($0.value - World.width[$0.key]! / 2, $0.value + World.width[$0.key]! / 2, $0.key) }.sorted { $0.0 < $1.0 }

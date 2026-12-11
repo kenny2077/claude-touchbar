@@ -64,7 +64,8 @@ do {
         wc.translateBy(x: 0, y: CGFloat(wc.height)); wc.scaleBy(x: s2, y: -s2)
         wc.setFillColor(.black); wc.fill(CGRect(x: 0, y: 0, width: 1004, height: H))
         NSGraphicsContext.current = NSGraphicsContext(cgContext: wc, flipped: true)
-        var w = WorldState(); w.theme = th; w.cat = Cat(x: World.catX, phase: .sleep); w.bird = Bird(phase: .perched, k: 2)
+        World.layout = th
+        var w = WorldState(); w.theme = th; w.cat = World.hasPet ? Cat(x: World.catX, phase: .sleep) : nil; w.bird = Bird(phase: .perched, k: 2)
         Renderer.draw(wc, bounds: CGRect(x: 0, y: 0, width: 1004, height: H), snap: Snapshot(mood: .idle, t: 1.3, x: 540, facing: 1, world: w))
         png(wc.makeImage()!, "worlds/\(th.rawValue).png")
     }

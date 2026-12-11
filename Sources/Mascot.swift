@@ -968,19 +968,20 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, diveHelmet, bandana, strawHat, cowboyHat, pithHelmet, visor }
+enum Costume { case santaHat, ghost, spaceHelmet, bandana, strawHat, cowboyHat, pithHelmet, visor }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
     static var costume: Costume?
     static var fruit: UInt32 = 0xC8463D
-    static var umbrella = false
+    static var suit = false             // the moon: Claude in a white spacesuit
+    private static let suitWhite = rgb(0xE8E8EC)
     /// What Claude wears in each world.
     static func themeCostume(_ t: WorldTheme) -> Costume? {
         switch t {
         case .riverside: return nil
         case .moon: return .spaceHelmet
-        case .ocean: return .diveHelmet
+        case .ocean: return nil
         case .pirate: return .bandana
         case .village: return .strawHat
         case .western: return .cowboyHat
@@ -1009,16 +1010,18 @@ enum Renderer {
                 c.fill(CGRect(x: G.eyeX[0] + p.eyeDX, y: G.eyeY + p.eyeDY, width: G.eyeSize, height: G.eyeSize * max(0.15, p.blink)))
                 c.fill(CGRect(x: G.eyeX[1] + p.eyeDX, y: G.eyeY + p.eyeDY, width: G.eyeSize, height: G.eyeSize * max(0.15, p.blink)))
             }
-        case .spaceHelmet:                                  // a glass bubble around the head, with a shine
-            c.setStrokeColor(rgb(0xC9E0F0).copy(alpha: 0.7)!); c.setLineWidth(3)
-            c.strokeEllipse(in: CGRect(x: -2, y: -16, width: 111, height: 64))
-            c.setFillColor(rgb(0xF4F1EA).copy(alpha: 0.6)!); c.fill(CGRect(x: 14, y: -10, width: 10, height: 4))
-            c.setFillColor(rgb(0xA7AFB8)); c.fill(CGRect(x: 4, y: 44, width: 99, height: 5))
-        case .diveHelmet:                                   // a brass helmet with a round window
-            c.setFillColor(rgb(0xB8863A)); c.fill(CGRect(x: 6, y: -12, width: 95, height: 12)); c.fill(CGRect(x: 6, y: 34, width: 95, height: 8))
-            c.fill(CGRect(x: 6, y: -12, width: 10, height: 54)); c.fill(CGRect(x: 91, y: -12, width: 10, height: 54))
-            c.setStrokeColor(rgb(0x8A5A2A)); c.setLineWidth(3); c.stroke(CGRect(x: 14, y: 4, width: 79, height: 28))
-            c.setFillColor(rgb(0x9FD8F0).copy(alpha: 0.25)!); c.fill(CGRect(x: 15, y: 5, width: 77, height: 26))
+        case .spaceHelmet:                                  // the suit's helmet: a white dome, a gold-rimmed visor
+            let white = rgb(0xE8E8EC), rim = rgb(0xC9A24A)
+            c.setFillColor(white); c.fill(CGRect(x: 6, y: -16, width: 95, height: 14)); c.fill(CGRect(x: 14, y: -20, width: 79, height: 6))
+            c.fill(CGRect(x: 6, y: -2, width: 10, height: 34)); c.fill(CGRect(x: 91, y: -2, width: 10, height: 34))
+            c.setFillColor(rim); c.fill(CGRect(x: 14, y: 2, width: 79, height: 2)); c.fill(CGRect(x: 14, y: 30, width: 79, height: 2))
+            c.setFillColor(rgb(0xF4F1EA).copy(alpha: 0.7)!); c.fill(CGRect(x: 20, y: 6, width: 10, height: 3))   // a shine on the glass
+            c.setFillColor(rgb(0xA7AFB8)); c.fill(CGRect(x: 76, y: -24, width: 3, height: 6))                       // antenna
+            c.setFillColor(rgb(0xE8463D)); c.fill(CGRect(x: 75, y: -26, width: 5, height: 3))
+            c.setFillColor(rgb(0xA7AFB8)); c.fill(CGRect(x: 6, y: 38, width: 95, height: 4))                        // belt
+            c.setFillColor(rgb(0x4FD8E8)); c.fill(CGRect(x: 44, y: 44, width: 5, height: 4))                        // chest panel
+            c.setFillColor(rgb(0xE8C23D)); c.fill(CGRect(x: 52, y: 44, width: 5, height: 4))
+            c.setFillColor(rgb(0xE8463D)); c.fill(CGRect(x: 60, y: 44, width: 5, height: 4))
         case .bandana:                                      // a red bandana knotted at the back
             c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 9, y: -6, width: 89, height: 10))
             c.setFillColor(rgb(0xF4F1EA)); for k in 0..<5 { c.fill(CGRect(x: 18 + CGFloat(k) * 16, y: -3, width: 4, height: 3)) }
@@ -1048,7 +1051,7 @@ enum Renderer {
         costume = snap.world.holiday == .christmas ? .santaHat
             : snap.world.holiday == .halloween && playMoods.contains(snap.mood) ? .ghost : themeCostume(snap.world.theme)
         fruit = Scenery.fruitColor(snap.world.theme)
-        defer { costume = nil; umbrella = false }
+        defer { costume = nil; suit = false }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
         let s0 = bounds.height / G.viewUnits
@@ -1067,7 +1070,7 @@ enum Renderer {
             let hop = snap.world.theme == .moon ? 3.5 : 1.2
             c.translateBy(x: 0, y: -CGFloat(abs(sin(snap.t * (snap.world.theme == .moon ? 3 : 4)))) * CGFloat(hop))
         }
-        umbrella = snap.world.theme == .cyber && [.roaming, .idle, .kicking].contains(snap.mood)
+        suit = snap.world.theme == .moon && snap.world.holiday != .halloween
         if snap.facing < 0 { c.translateBy(x: cx, y: 0); c.scaleBy(x: -1, y: 1); c.translateBy(x: -cx, y: 0) }
         c.translateBy(x: cx - G.body.midX * s, y: bounds.minY - top * s)
         c.scaleBy(x: s, y: s)
@@ -1249,7 +1252,8 @@ enum Renderer {
         // Legs pivot at the feet and are clipped at the ground so stretching never pokes through.
         c.saveGState()
         c.clip(to: CGRect(x: -60, y: -80, width: 300, height: 80 + G.ground))
-        c.setFillColor(C.clay)
+        let skin = suit ? suitWhite : C.clay, boot = rgb(0x8A929C)
+        c.setFillColor(skin)
         for i in 0..<4 {
             c.saveGState()
             if p.legHipPivot {
@@ -1257,6 +1261,7 @@ enum Renderer {
                 c.rotate(by: rad(p.legRot[i]))
                 let len = G.ground - G.hip - p.legLift[i]
                 c.fill(CGRect(x: -G.legW / 2, y: -6, width: G.legW, height: len + 6))
+                if suit { c.setFillColor(boot); c.fill(CGRect(x: -G.legW / 2, y: len - 7, width: G.legW, height: 7)); c.setFillColor(skin) }
                 c.restoreGState()
                 continue
             }
@@ -1271,13 +1276,14 @@ enum Renderer {
             } else {
                 c.fill(CGRect(x: -G.legW / 2, y: -full, width: G.legW, height: full - p.legLift[i]))
             }
+            if suit { c.setFillColor(boot); c.fill(CGRect(x: -G.legW / 2, y: -7, width: G.legW, height: 7)); c.setFillColor(skin) }
             c.restoreGState()
         }
         c.restoreGState()
 
         c.saveGState()
         applyBody(c, p)
-        c.setFillColor(C.clay)
+        c.setFillColor(skin)
         var arms = [(p.lArm, G.lArm, G.lPivot)]
         if !p.rArmHidden {
             var r = G.rArm; r.size.width += p.rArmReach
@@ -1287,15 +1293,11 @@ enum Renderer {
             c.saveGState(); applyArm(c, arm, pivot: pivot); c.fill(rect); c.restoreGState()
         }
         c.fill(G.body)
+        if suit && !p.back {                                // the visor: Claude's own face behind the glass
+            c.setFillColor(C.clay); c.fill(CGRect(x: 14, y: 4, width: 79, height: 26))
+        }
         drawEyes(c, p)
         drawCostume(c, p)
-        if umbrella {                                       // neon city rain: a clear umbrella
-            c.setFillColor(rgb(0xC9E0F0).copy(alpha: 0.28)!)
-            c.beginPath(); c.move(to: CGPoint(x: -14, y: -8)); c.addQuadCurve(to: CGPoint(x: 121, y: -8), control: CGPoint(x: 53.5, y: -36))
-            c.closePath(); c.fillPath()
-            c.setStrokeColor(rgb(0xC9E0F0).copy(alpha: 0.6)!); c.setLineWidth(1.5)
-            c.move(to: CGPoint(x: 53.5, y: -21)); c.addLine(to: CGPoint(x: 53.5, y: 20)); c.strokePath()
-        }
         bodyProp?(c)
         if let prop {
             c.saveGState(); applyArm(c, p.rArm, pivot: G.rPivot); prop(c); c.restoreGState()

@@ -69,7 +69,7 @@ extension Renderer {
         case .denied: denied(c, t)
         case .broken: broken(c, t)
         case .dancing: dancing(c, t)
-        case .fishing: fishing(c, t)
+        case .fishing: fishing(c, t, sc.world)
         case .stargazing: stargazing(c, t)
         default: return false
         }
@@ -353,26 +353,67 @@ extension Renderer {
     }
 
     /// Fishing from the bank: rod, line, bobber and an occasional jumping fish.
-    private static func fishing(_ c: CGContext, _ t: Double) {
+    private static func fishing(_ c: CGContext, _ t: Double, _ w: WorldState) {
         // Standing on the bridge planks (World.lift raises Claude onto the deck), line down into the river below.
+        // A catch (w.fish, w.fishT 0...3.2 s): pulled out, held up dangling for a look, then dropped back in.
         var p = Pose(); breathe(&p, t)
         p.rArmReach = 11
         p.rArm.rot = -12
         p.eyeDX = 3; p.eyeDY = 2                                           // eyes on the bobber
         if fmod(t, 3.7) > 3.58 { p.blink = 0.15 }
-        let bob = CGFloat(1.6 * sin(t * 2 * .pi / 1.8)), water: CGFloat = 93   // the water band under the planks
+        let water: CGFloat = 93                                             // the water band under the planks
+        var end = water + CGFloat(1.6 * sin(t * 2 * .pi / 1.8))           // where the line ends
+        var fishAt: CGPoint?
+        if let f = w.fish {
+            let u = w.fishT
+            let up = CGFloat(power2Out(seg(u, 0, 0.6)) * (1 - seg(u, 2.2, 2.4)))
+            end = water - 58 * up                                           // reeled up to dangle by the rod tip
+            p.rArm.rot = -12 - 10 * up
+            p.eyeDX = 4; p.eyeDY = 2 - 6 * up
+            if u > 0.6 && u < 2.2 { p.bodyDY = -2 * CGFloat(abs(sin(u * 6))) }   // a little happy bounce
+            if u < 2.3 { fishAt = CGPoint(x: 156 + CGFloat(sin(u * 9)) * 2 * up, y: end + 8) }
+            else {                                                         // let go: falls back into the river
+                let k = CGFloat(seg(u, 2.3, 2.7))
+                fishAt = k < 1 ? CGPoint(x: 156, y: end + 8 + (water - end) * k) : nil
+                if k >= 1 {                                                // splash rings
+                    let r = CGFloat(seg(u, 2.7, 3.2))
+                    box(c, fade(C.paper, 0.6 * Double(1 - r)), 156 - 6 - 14 * r, water - 2, 12 + 28 * r, 2)
+                }
+            }
+            if let at = fishAt { drawMascot(c, p); drawFish(c, f, at); drawRod(c, end, bobber: false); return }
+        }
         drawMascot(c, p)
-        c.setStrokeColor(C.wood); c.setLineWidth(2.6)                      // the rod
-        c.move(to: CGPoint(x: 106, y: 30)); c.addLine(to: CGPoint(x: 152, y: -2)); c.strokePath()   // flatter: tip stays on the bar
-        c.setStrokeColor(fade(C.paper, 0.8)); c.setLineWidth(1)            // the line
-        c.move(to: CGPoint(x: 152, y: -2)); c.addLine(to: CGPoint(x: 156, y: water + bob)); c.strokePath()
-        box(c, C.red, 153, water - 3 + bob, 6, 4); box(c, C.paper, 153, water + 1 + bob, 6, 3)
+        drawRod(c, end, bobber: w.fish == nil)
         let u = fmod(t, 7)
-        if u > 5.4 && u < 6.4 {                                              // a fish leaps out of the river
+        if w.fish == nil && u > 5.4 && u < 6.4 {                             // a fish leaps out of the river
             let k = u - 5.4
             let fx = 176 - CGFloat(k) * 22, fy = water - CGFloat(sin(k * .pi)) * 34
             box(c, C.blue, fx, fy, 12, 6); box(c, C.blue, fx + 12, fy - 2, 4, 10); box(c, C.eye, fx + 2, fy + 1, 2, 2)
         }
+    }
+
+    private static func drawRod(_ c: CGContext, _ end: CGFloat, bobber: Bool) {
+        c.setStrokeColor(C.wood); c.setLineWidth(2.6)                      // the rod, flat enough to stay on the bar
+        c.move(to: CGPoint(x: 106, y: 30)); c.addLine(to: CGPoint(x: 152, y: -2)); c.strokePath()
+        c.setStrokeColor(fade(C.paper, 0.8)); c.setLineWidth(1)            // the line
+        c.move(to: CGPoint(x: 152, y: -2)); c.addLine(to: CGPoint(x: 156, y: end)); c.strokePath()
+        if bobber { box(c, C.red, 153, end - 3, 6, 4); box(c, C.paper, 153, end + 1, 6, 3) }
+    }
+
+    /// The catch, hanging head-up from the line at `at` (its mouth).
+    private static func drawFish(_ c: CGContext, _ f: Fish, _ at: CGPoint) {
+        let (body, accent) = f.colors
+        if f == .boot {
+            box(c, rgb(body), at.x - 6, at.y, 12, 16); box(c, rgb(body), at.x - 6, at.y + 12, 20, 8)
+            box(c, rgb(accent), at.x - 6, at.y + 18, 20, 3); box(c, rgb(accent), at.x - 6, at.y + 3, 12, 2)
+            return
+        }
+        box(c, rgb(body), at.x - 5, at.y, 10, 20)                           // body, head up
+        box(c, rgb(accent), at.x - 5, at.y + 6, 10, 3)                      // a band / markings
+        box(c, rgb(body), at.x - 8, at.y + 20, 16, 5)                       // tail
+        box(c, C.eye, at.x + 1, at.y + 3, 2, 2)
+        if f == .catfish { box(c, rgb(accent), at.x - 9, at.y + 1, 5, 1); box(c, rgb(accent), at.x + 4, at.y + 1, 5, 1) }
+        if f == .goldenCarp { sparkle(c, C.paper, at.x + 12, at.y + 2, 5) }
     }
 
     /// A telescope, twinkling stars and a shooting star.

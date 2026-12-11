@@ -19,7 +19,7 @@ enum Mood: String, CaseIterable {
     // Companion acts (ported from PR #1 + new)
     case petted, stretching, yawning, roaming, hiding
     // World acts (environment objects)
-    case visiting, climbing, warming, kicking, eating
+    case visiting, climbing, warming, kicking, eating, roasting, juggling, reading
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -60,6 +60,9 @@ enum Mood: String, CaseIterable {
         case .warming: return "By the fire"
         case .kicking: return "Playing ball"
         case .eating: return "Eating an apple"
+        case .roasting: return "Roasting a marshmallow"
+        case .juggling: return "Keepy-uppy"
+        case .reading: return "Reading in the tent"
         case .pacing: return "Pacing"
         case .giggle: return "Giggle"
         case .hopHop: return "Hop hop"
@@ -90,7 +93,7 @@ enum Mood: String, CaseIterable {
         ("Thinking", [.thinking, .pacing, .stargazing]),
         ("Status", [.waiting, .done, .oops, .denied, .broken]),
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
-        ("World", [.visiting, .climbing, .fishing, .warming, .kicking, .hiding, .eating]),
+        ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -120,7 +123,7 @@ struct Pose {
 struct Scene {
     var mood: Mood
     var t: Double          // seconds since this mood started
-    var agents = 0                 // subagent: how many are running
+    var world = WorldState()
 }
 
 // MARK: - Geometry & palette
@@ -553,6 +556,33 @@ private func warmPose(_ t: Double) -> Pose {
     return p
 }
 
+/// Roasting a marshmallow (8.5 s): reach the stick out over the flames and turn it; if it catches fire, a startle
+/// at 3.3 s and a pull back to blow it out; from 5.5 s bring it in and eat it, then a content blink.
+private func roastPose(_ t: Double) -> Pose {
+    var p = Pose()
+    breathe(&p, t)
+    p.eyeDX = 4; p.eyeDY = 1
+    let out = CGFloat(power2Out(seg(t, 0, 0.5)) * (1 - power2InOut(seg(t, 5.5, 6.2))))
+    p.rArmReach = 10 * out
+    p.rArm.rot = -10 * out + CGFloat(sin(t * 2.5)) * 2 * out
+    if t > 6.2 && t < 7.4 { p.bodyDY = CGFloat(1.5 * abs(sin(t * 7))) }   // chewing
+    if t > 7.4 { blink(&p, t) }
+    return p
+}
+
+/// Keepy-uppy (4.6 s): foot, foot, head, foot, then the ball drops. Contacts at 0.5, 1.3, 2.1 (head), 2.9, 3.7 s.
+let juggleContacts: [(Double, Bool)] = [(0.5, false), (1.3, false), (2.1, true), (2.9, false), (3.7, false)]
+private func jugglePose(_ t: Double) -> Pose {
+    var p = Pose()
+    breathe(&p, t)
+    p.eyeDX = 3; p.eyeDY = -2
+    for (ct, head) in juggleContacts {
+        let k = CGFloat(max(0, 1 - abs(t - ct) / 0.18))
+        if head { p.bodyDY += 6 * k; p.eyeDY -= 2 * k } else { p.legRot[3] -= 35 * k; p.legRot[2] -= 8 * k }
+    }
+    return p
+}
+
 /// Eating an apple: little chewing bobs, eyes on the apple, a blink now and then.
 private func eatPose(_ t: Double) -> Pose {
     var p = Pose()
@@ -782,7 +812,7 @@ enum Renderer {
     /// Draws the scene into `bounds` of a flipped view.
     /// Draws the stage into `bounds` of a flipped view: scenery, then Claude at `snap.x` facing `snap.facing`.
     static func draw(_ c: CGContext, bounds: CGRect, snap: Snapshot, scenery: Bool = true, mascot: Bool = true) {
-        let sc = Scene(mood: snap.mood, t: snap.t)
+        let sc = Scene(mood: snap.mood, t: snap.t, world: snap.world)
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
         let s0 = bounds.height / G.viewUnits
@@ -810,6 +840,9 @@ enum Renderer {
             drawStage(c, sc)
         }
         c.restoreGState()
+        if mascot && snap.helpers > 0.01 && snap.world.inside == nil && snap.world.hop == nil {
+            drawHelpers(c, bounds: bounds, snap: snap, sc: sc, s: s, top: top)
+        }
 
         if scenery { Scenery.drawFront(c, bounds: bounds, groundY: groundY, world: snap.world, t: snap.t) }
         c.restoreGState()
@@ -852,7 +885,15 @@ enum Renderer {
         case .pacing:
             drawMascot(c, pacePose(t))
 
-        case .visiting, .climbing:   // only seen on the way in / out
+        case .roasting:
+            drawMascot(c, roastPose(t), prop: { c in drawMarshmallow(c, t, burns: sc.world.marshmallowBurns) })
+            if sc.world.marshmallowBurns { drawBlow(c, t) }
+
+        case .juggling:
+            drawMascot(c, jugglePose(t))
+            drawJuggledBall(c, t)
+
+        case .visiting, .climbing, .reading:   // only seen on the way in / out
             drawMascot(c, standPose(t))
 
         case .waiting:
@@ -873,9 +914,8 @@ enum Renderer {
             drawMascot(c, thinkingPose(t))
             drawThought(c, t)
 
-        case .subagent:
+        case .subagent:   // the helpers themselves are drawn beside Claude (Snapshot.helpers)
             drawMascot(c, subagentPose(t))
-            drawMinis(c, t, count: max(1, min(sc.agents, 3)))
 
         case .compacting:
             drawPapers(c, t)
@@ -1001,6 +1041,92 @@ enum Renderer {
     }
 
     // MARK: Props (drawn in right-arm space; hand is around x 98...116, y 26...42)
+
+    /// The roasting stick and marshmallow: white -> golden over the flames; on fire and blown out if `burns`;
+    /// eaten from 6.2 s (bites shrink it).
+    private static func drawMarshmallow(_ c: CGContext, _ t: Double, burns: Bool) {
+        // Over the flames until 5.5 s, pulled in by 6.2 s, then eaten from the hand (bites shrink it).
+        let inK = CGFloat(power2InOut(seg(t, 5.5, 6.2)))
+        let tip = CGPoint(x: 190 - 72 * inK, y: 34 - 12 * inK)
+        c.setStrokeColor(rgb(0x7A5A3C)); c.setLineWidth(2.4)
+        c.move(to: CGPoint(x: 112, y: 32)); c.addLine(to: tip); c.strokePath()
+        let size = CGFloat(13 * (t < 6.2 ? 1 : max(0, 1 - (t - 6.2) / 1.2)))
+        guard size > 0.5 else { return }
+        let cook = seg(t, 0.8, 5.0)
+        func mix(_ a: UInt32, _ b: UInt32, _ k: Double) -> CGColor {   // paper white -> golden brown
+            let ch = { (v: UInt32, sh: UInt32) in Double((v >> sh) & 0xFF) / 255 }
+            return CGColor(srgbRed: CGFloat(lerp(ch(a, 16), ch(b, 16), k)), green: CGFloat(lerp(ch(a, 8), ch(b, 8), k)),
+                           blue: CGFloat(lerp(ch(a, 0), ch(b, 0), k)), alpha: 1)
+        }
+        let m = CGPoint(x: tip.x + 4, y: tip.y - 4)
+        c.setFillColor(burns && t > 3.2 ? rgb(0x2A2220) : mix(0xF4F1EA, 0xD9A35A, burns ? min(cook, 0.6) : cook))
+        c.fill(CGRect(x: m.x - size / 2, y: m.y - size / 2, width: size, height: size))
+        if burns && t > 3.2 && t < 5.0 {                       // a little flame on the marshmallow
+            let f = CGFloat(abs(sin(t * 13))) * 3
+            c.setFillColor(rgb(0xF2A33C)); c.fill(CGRect(x: m.x - 5, y: m.y - 14 - f, width: 10, height: 10 + f))
+            c.setFillColor(rgb(0xF7D06B)); c.fill(CGRect(x: m.x - 2, y: m.y - 10 - f / 2, width: 4, height: 5))
+        }
+    }
+
+    /// Blowing the burning marshmallow out: three puff lines from Claude's face toward it (4.2...5.0 s).
+    private static func drawBlow(_ c: CGContext, _ t: Double) {
+        guard t > 4.2 && t < 5.0 else { return }
+        let u = CGFloat((t - 4.2) / 0.8)
+        c.setFillColor(C.paper.copy(alpha: 0.7 * (1 - u)) ?? C.paper)
+        for i in 0..<3 { c.fill(CGRect(x: 100 + u * 30 + CGFloat(i) * 4, y: 14 + CGFloat(i) * 5, width: 7, height: 2)) }
+    }
+
+    /// The football in the air during keepy-uppy: up from the foot or head at each contact, down onto the next.
+    private static func drawJuggledBall(_ c: CGContext, _ t: Double) {
+        let foot = CGPoint(x: 120, y: 64), head = CGPoint(x: 62, y: -8)
+        var pos = foot
+        if t < juggleContacts[0].0 {
+            pos = CGPoint(x: 120, y: 64 + 22 * (1 - CGFloat(t / juggleContacts[0].0)))       // flicked up off the ground
+        } else if let i = juggleContacts.lastIndex(where: { $0.0 <= t }) {
+            let a = juggleContacts[i].1 ? head : foot
+            if i + 1 < juggleContacts.count {
+                let b = juggleContacts[i + 1].1 ? head : foot
+                let k = CGFloat((t - juggleContacts[i].0) / (juggleContacts[i + 1].0 - juggleContacts[i].0))
+                if juggleContacts[i + 1].1 {            // foot -> head: straight up in front, then over onto the head
+                    pos = CGPoint(x: a.x + (b.x - a.x) * pow(k, 4), y: a.y + (b.y - a.y) * (1 - (1 - k) * (1 - k)))
+                } else if juggleContacts[i].1 {         // head -> foot: forward off the head, then down to the foot
+                    pos = CGPoint(x: a.x + (b.x - a.x) * (1 - pow(1 - k, 4)), y: a.y + (b.y - a.y) * k * k)
+                } else {                                // foot -> foot: a little pop straight up and down
+                    pos = CGPoint(x: a.x, y: a.y - 4 * k * (1 - k) * 50)
+                }
+            } else {                                                                       // the last one drops
+                let k = CGFloat(min(1, (t - juggleContacts[i].0) / 0.5))
+                pos = CGPoint(x: a.x + 14 * k, y: a.y + 22 * k * k - 18 * k * (1 - k))
+            }
+        }
+        let w: CGFloat = 26, h: CGFloat = 22
+        c.setFillColor(rgb(0xF2F0EA))
+        c.fill(CGRect(x: pos.x - w / 2 + 5, y: pos.y - h / 2, width: w - 10, height: h))
+        c.fill(CGRect(x: pos.x - w / 2, y: pos.y - h / 2 + 5, width: w, height: h - 10))
+        c.setFillColor(rgb(0x1E1E1E))
+        let r = CGFloat(Int(t * 10) % 3) * 4
+        for (dx, dy) in [(-7 + r, -2), (3, -9), (5 - r, 4)] as [(CGFloat, CGFloat)] {
+            c.fill(CGRect(x: pos.x + dx, y: pos.y + dy, width: 6, height: 6))
+        }
+    }
+
+    /// Small Claudes helping while subagents run: behind Claude, a bit smaller, doing the same work a beat later.
+    /// They fade in and out with `snap.helpers`.
+    private static func drawHelpers(_ c: CGContext, bounds: CGRect, snap: Snapshot, sc: Scene, s: CGFloat, top: CGFloat) {
+        let k: CGFloat = 0.55, groundScreen = bounds.minY + (G.ground - top) * s
+        for i in 0..<Int(snap.helpers.rounded(.up)) {
+            let alpha = min(1, snap.helpers - CGFloat(i))
+            let hx = min(bounds.maxX - 8, max(bounds.minX + 8, bounds.minX + snap.x - snap.facing * (34 + 24 * CGFloat(i))))
+            c.saveGState()
+            c.setAlpha(alpha)
+            c.translateBy(x: 0, y: -World.lift(hx - bounds.minX))
+            if snap.facing < 0 { c.translateBy(x: hx, y: 0); c.scaleBy(x: -1, y: 1); c.translateBy(x: -hx, y: 0) }
+            c.translateBy(x: hx - G.body.midX * s * k, y: groundScreen - G.ground * s * k)
+            c.scaleBy(x: s * k, y: s * k)
+            drawStage(c, Scene(mood: sc.mood, t: sc.t + 0.37 * Double(i + 1)))
+            c.restoreGState()
+        }
+    }
 
     /// The apple in Claude's hand, getting smaller with every bite (3 s).
     private static func drawApple(_ c: CGContext, _ t: Double) {
@@ -1210,20 +1336,6 @@ enum Renderer {
     }
 
     /// Little clones hopping on the spot, one per running subagent.
-    private static func drawMinis(_ c: CGContext, _ t: Double, count: Int) {
-        for i in 0..<count {
-            let h = CGFloat(max(0, sin(t * 2 * .pi / 0.9 + Double(i) * 1.7))) * 12
-            let x = 118 + CGFloat(i) * 29
-            let top = G.ground - 25 - h
-            c.setFillColor(C.clay)
-            c.fill(CGRect(x: x, y: top, width: 22, height: 17))                   // body
-            c.fill(CGRect(x: x, y: top + 17, width: 5, height: 8))                 // legs
-            c.fill(CGRect(x: x + 17, y: top + 17, width: 5, height: 8))
-            c.setFillColor(C.eye)
-            c.fill(CGRect(x: x + 4, y: top + 4, width: 4, height: 5))
-            c.fill(CGRect(x: x + 14, y: top + 4, width: 4, height: 5))
-        }
-    }
 
     /// Paper squares flying into the body and shrinking: the conversation being squeezed down.
     private static func drawPapers(_ c: CGContext, _ t: Double) {

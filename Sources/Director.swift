@@ -9,6 +9,7 @@ struct Snapshot {
     var x: CGFloat             // Claude's body centre in stage points (0...1004)
     var facing: CGFloat        // +1 right, -1 left
     var world = WorldState()
+    var helpers: CGFloat = 0   // small Claudes helping while subagents run (0...2; the fraction fades the last one)
 }
 
 enum TapResult: Equatable { case jump, petted, attention, found, wrongSpot(Prop), prop(Prop) }
@@ -57,11 +58,13 @@ private struct SplitMix64 {
 final class Director {
     static let idleWeights: [(Mood, Int)] = [
         (.roaming, 3), (.idle, 3), (.visiting, 2), (.climbing, 1), (.fishing, 2), (.warming, 2),
-        (.kicking, 2), (.hiding, 1), (.stretching, 1), (.yawning, 1), (.dancing, 1), (.stargazing, 1)]
+        (.kicking, 2), (.hiding, 1), (.stretching, 1), (.yawning, 1), (.dancing, 1), (.stargazing, 1),
+        (.roasting, 2), (.juggling, 1), (.reading, 2)]   // reading: only at night
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX, maxX = World.maxX
     static let sleepAfter = 600.0, petFor = 2.5, previewFor = 12.0, hideFor = 60.0, minShow = 1.0, wobbleFor = 0.5
     static let hopFor = 0.35
+    static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2
     static let thinkVariants: [Mood] = [.thinking, .pacing]
     static let variantEvery = 5.0, deepThinkingAfter = 20.0
     static let ballFriction: CGFloat = 300, maxFlick: CGFloat = 500, kickSpeed: CGFloat = 220, tapKick: CGFloat = 120
@@ -101,10 +104,24 @@ final class Director {
     private var workExit: (prop: Prop, start: Double)?   // hopping out of an object because work arrived
     private var lastStretch: Double?             // the hook's start of the current thinking stretch
     private var appleVY: CGFloat = 0, appleSince = 0.0
+    private var ambient: SplitMix64              // the cat and the bird: separate, so they never change Claude's acts
+    private var catNext: Double?, catSleepUntil = 0.0, catWagStart: Double?
+    private var birdNext: Double?
+    private var catchAt: Double?, catchStart = 0.0
+    private var helperLevel: CGFloat = 0
+    /// Called when Claude lands a fish (not in menu previews): the app keeps the fish journal.
+    var onCatch: ((Fish) -> Void)?
 
     init(width: CGFloat = 1004, seed: UInt64) {
         rng = SplitMix64(state: seed)
+        ambient = SplitMix64(state: seed ^ 0xA5A5_5A5A_C3C3_3C3C)
         x = width / 2
+    }
+
+    /// The local hour drives the season (four per day) and the night.
+    func clock(hour: Int) {
+        world.season = season(hour: hour)
+        world.night = isNight(hour: hour)
     }
 
     /// Plays a reaction now, from its start (a new tap restarts it even mid-reaction).
@@ -161,6 +178,9 @@ final class Director {
         case .fishing:  return Plan(mood: m, prop: nil, stand: World.fishX, facing: 1, duration: randomDuration())   // on the bridge
         case .warming:  return Plan(mood: m, prop: nil, stand: World.fixedX[.campfire]! - 36, facing: 1, duration: randomDuration())
         case .eating:   return Plan(mood: m, prop: nil, stand: world.apple.map { clamp($0.x - 12) }, facing: 1, duration: 3)
+        case .roasting: return Plan(mood: m, prop: nil, stand: World.fixedX[.campfire]! - 36, facing: 1, duration: Self.roastFor)
+        case .juggling: return Plan(mood: m, prop: nil, stand: clamp(world.ballX - 12), facing: 1, duration: Self.juggleFor)
+        case .reading:  return Plan(mood: m, prop: .tent, stand: World.fixedX[.tent]!, facing: nil, duration: randomDuration(20, 40))
         case .kicking:  return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: .infinity)
         case .roaming:  return Plan(mood: m, prop: nil, stand: clamp(Self.minX + CGFloat(rng.unit()) * (Self.maxX - Self.minX)),
                                     facing: nil, duration: 0)
@@ -173,7 +193,7 @@ final class Director {
         plan = p; act = p.mood
         phase = p.stand == nil ? .onSpot : .approach
         phaseStart = now
-        if phase == .onSpot { actEnd = now + p.duration }
+        if phase == .onSpot { beginOnSpot(p, now) }
         if p.mood == .kicking { kicksLeft = 2 + Int(rng.next() % 2) }
     }
 
@@ -181,17 +201,35 @@ final class Director {
     private func pickIdleAct(_ now: Double, leaving: Prop? = nil) {
         if let since = idleSince, now - since >= Self.sleepAfter { return start(makePlan(.sleeping), now) }
         let backIn: [Prop: Mood] = [.cottage: .visiting, .tree: .climbing]
-        let options = Self.idleWeights.filter { $0.0 != act && $0.0 != leaving.flatMap { backIn[$0] } }
+        let options = Self.idleWeights.filter { $0.0 != act && $0.0 != leaving.flatMap { backIn[$0] } && (world.night || $0.0 != .reading) }
         var r = rng.unit() * Double(options.reduce(0) { $0 + $1.1 })
         var choice = options[0].0
         for (m, w) in options { r -= Double(w); if r < 0 { choice = m; break } }
         start(makePlan(choice), now)
     }
 
+    /// Arrived for an on-the-spot act: its timer starts, and what it holds comes out.
+    private func beginOnSpot(_ p: Plan, _ now: Double) {
+        actEnd = now + p.duration
+        switch p.mood {
+        case .eating: world.apple = nil                           // picked up: the apple is in Claude's hand now
+        case .juggling: world.ballHeld = true; world.ballV = 0
+        case .roasting: world.marshmallowBurns = rng.next() % 5 == 0   // about one roast in five catches fire
+        case .fishing:                                            // about every other fishing trip lands something
+            catchAt = rng.next() % 2 == 0 && p.duration > 7 ? now + 2 + rng.unit() * (p.duration - 6) : nil
+        default: break
+        }
+    }
+
     /// Leaves whatever object Claude is in, right where it is, and clears the world flags.
     private func popOut() {
         world.inside = nil; world.hop = nil; world.peek = false; world.lit = false; world.asleep = false
-        world.doorOpen = false; world.fireBright = false
+        world.doorOpen = false; world.fireBright = false; world.reading = false
+        world.fish = nil; catchAt = nil
+        if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
+            world.ballHeld = false
+            world.ballX = clamp(x + facing * 14); world.ballV = facing * 40
+        }
     }
 
     private func stopIdle() {
@@ -201,7 +239,7 @@ final class Director {
 
     /// `thinkingSince` is the hook's start time of the current thinking stretch (any clock): when it changes, a tool
     /// call happened in between, even if the 0.4 s poll never saw it.
-    func update(_ a: Activity, now: Double, thinkingSince: Double? = nil) -> Snapshot {
+    func update(_ a: Activity, now: Double, thinkingSince: Double? = nil, agents: Int = 0) -> Snapshot {
         let dt = min(0.1, max(0, now - (lastNow ?? now)))
         lastNow = now
         activity = a
@@ -213,9 +251,15 @@ final class Director {
         reactionStart = reactionStart.filter { now - $0.value < 2 }
         stepBall(dt)
         stepApple(now: now, dt: dt)
+        stepCat(now: now, dt: dt)
+        stepBird(now: now, dt: dt)
+        // Helpers: one small Claude per running subagent (at most two), only while there is work; they fade in / out.
+        let wantHelpers: CGFloat = a == .idle ? 0 : CGFloat(min(2, a == .working(.agent) ? max(1, agents) : agents))
+        helperLevel += max(-CGFloat(dt) * 3, min(CGFloat(dt) * 3, wantHelpers - helperLevel))
 
         if let p = preview, now < p.until {
             if plan?.prop != nil { updateInside(now: now, dt: dt) }
+            if p.mood == .fishing { stepCatch(now) }
             if p.mood == .kicking { _ = updateKick(now: now, dt: dt) } else { setMood(p.mood, now) }
         } else {
             if let p = preview {   // a preview just ended: back to where Claude was
@@ -243,7 +287,64 @@ final class Director {
             }
         }
         world.reactions = reactionStart.mapValues { now - $0 }
-        return Snapshot(mood: shown, t: now - moodStart, x: x, facing: facing, world: world)
+        return Snapshot(mood: shown, t: now - moodStart, x: x, facing: facing, world: world, helpers: helperLevel)
+    }
+
+    /// A fish on the line: out of the water, held up for a look, then let go (`catchFor` seconds).
+    private func stepCatch(_ now: Double) {
+        if let at = catchAt, now >= at {
+            catchAt = nil; catchStart = now
+            let f = Fish.pick(Int(rng.next() % 100))
+            world.fish = f
+            if preview == nil { onCatch?(f) }
+        }
+        if world.fish != nil {
+            world.fishT = now - catchStart
+            if world.fishT >= Self.catchFor { world.fish = nil }
+        }
+    }
+
+    /// The cat: comes now and then (first after 5-15 min, then every 10-20 min), sleeps by the fire 2-4 min, leaves.
+    private func stepCat(now: Double, dt: Double) {
+        if catNext == nil { catNext = now + 300 + ambient.unit() * 600 }
+        guard var cat = world.cat else {
+            if now >= catNext! { world.cat = Cat(x: World.maxX + 30, phase: .walkIn) }
+            return
+        }
+        switch cat.phase {
+        case .walkIn:
+            cat.x -= 14 * CGFloat(dt)
+            if cat.x <= World.catX { cat.x = World.catX; cat.phase = .sleep; catSleepUntil = now + 120 + ambient.unit() * 120 }
+        case .sleep:
+            if now >= catSleepUntil { cat.phase = .walkOut }
+        case .walkOut:
+            cat.x += 14 * CGFloat(dt)
+            if cat.x > World.maxX + 30 { world.cat = nil; catNext = now + 600 + ambient.unit() * 600; return }
+        }
+        cat.wag = catWagStart.map { now - $0 }
+        world.cat = cat
+    }
+
+    /// The bird: lands on the tree every 3-7 min, stays up to 2 min, flies off when Claude comes near the tree.
+    private func stepBird(now: Double, dt: Double) {
+        if birdNext == nil { birdNext = now + 180 + ambient.unit() * 240 }
+        guard var b = world.bird else {
+            if now >= birdNext! && abs(x - World.fixedX[.tree]!) > 60 { world.bird = Bird(phase: .flyIn, k: 0) }
+            return
+        }
+        let near = abs(x - World.fixedX[.tree]!) < 50 || world.inside == .tree || (reactionStart[.tree].map { now - $0 < 0.5 } ?? false)
+        switch b.phase {
+        case .flyIn:
+            b.k += dt / 1.5
+            if b.k >= 1 { b = Bird(phase: .perched, k: 0) }
+        case .perched:
+            b.k += dt
+            if near || b.k > 120 { b = Bird(phase: .flyAway, k: 0) }
+        case .flyAway:
+            b.k += dt / 1.2
+            if b.k >= 1 { world.bird = nil; birdNext = now + 180 + ambient.unit() * 240; return }
+        }
+        world.bird = b
     }
 
     private func updateIdle(now: Double, dt: Double) {
@@ -261,13 +362,13 @@ final class Director {
                 if let f = p.facing { facing = f }
                 if p.mood == .roaming { plan = nil; pickIdleAct(now); return updateIdle(now: now, dt: 0) }
                 phaseStart = now
-                if p.prop != nil { phase = .enter } else { phase = .onSpot; actEnd = now + p.duration }
-                if p.mood == .eating { world.apple = nil }   // picked up: the apple is in Claude's hand now
+                if p.prop != nil { phase = .enter } else { phase = .onSpot; beginOnSpot(p, now) }
             } else {
                 setMood(.roaming, now)
                 return
             }
         case .onSpot:
+            if p.mood == .fishing { stepCatch(now) }
             if p.mood == .kicking {
                 if updateKick(now: now, dt: dt) { plan = nil; pickIdleAct(now) }
                 return
@@ -276,7 +377,7 @@ final class Director {
         case .enter, .inside, .exit:
             break
         }
-        if p.prop != nil { updateInside(now: now, dt: dt) } else { world.fireBright = p.mood == .warming }
+        if p.prop != nil { updateInside(now: now, dt: dt) } else { world.fireBright = p.mood == .warming || p.mood == .roasting }
         if plan != nil { setMood(p.mood, now) }
     }
 
@@ -290,7 +391,7 @@ final class Director {
             if k >= 1 {
                 phase = .inside; phaseStart = now; actEnd = now + p.duration
                 world.hop = nil; world.inside = prop; world.doorOpen = false
-                world.lit = p.mood == .visiting; world.asleep = p.mood == .sleeping
+                world.lit = p.mood == .visiting; world.asleep = p.mood == .sleeping; world.reading = p.mood == .reading
             } else {
                 world.hop = Hop(prop: prop, k: k, entering: true)
             }
@@ -298,10 +399,11 @@ final class Director {
             let inside = now - phaseStart
             world.lit = p.mood == .visiting
             world.asleep = p.mood == .sleeping
+            world.reading = p.mood == .reading
             world.peek = (p.mood != .sleeping && inside.truncatingRemainder(dividingBy: 4) > 3) || now < knockPeekUntil
             if now >= actEnd && preview == nil {
                 phase = .exit; phaseStart = now
-                world.inside = nil; world.peek = false; world.lit = false
+                world.inside = nil; world.peek = false; world.lit = false; world.reading = false
                 if prop == .cottage { world.doorOpen = true }
             }
         case .exit:
@@ -350,7 +452,7 @@ final class Director {
 
     /// Rolling ball: friction, bounces off the stage edges, spin for the renderer.
     private func stepBall(_ dt: Double) {
-        guard world.ballV != 0 else { return }
+        guard world.ballV != 0, !world.ballHeld else { return }
         let d = world.ballV * CGFloat(dt)
         world.ballX += d; world.ballSpin += d
         if world.ballX < Self.minX { world.ballX = Self.minX; world.ballV = -world.ballV * 0.7 }
@@ -409,17 +511,17 @@ final class Director {
     private func leave(_ now: Double) {
         guard let p = plan, let prop = p.prop, phase == .inside else { return }
         phase = .exit; phaseStart = now
-        world.inside = nil; world.peek = false; world.lit = false; world.asleep = false
+        world.inside = nil; world.peek = false; world.lit = false; world.asleep = false; world.reading = false
         if prop == .cottage { world.doorOpen = true }
     }
 
     /// The object's own reaction to a tap (never changes the work mood).
     private func react(_ p: Prop, tapX: CGFloat, now: Double) {
         switch p {
-        case .ball: world.ballV = (tapX < world.ballX ? 1 : -1) * Self.tapKick; chaseBall(now)
+        case .ball: if !world.ballHeld { world.ballV = (tapX < world.ballX ? 1 : -1) * Self.tapKick; chaseBall(now) }
         case .tree:
             reactionStart[.tree] = now
-            if world.apple == nil {
+            if world.apple == nil && world.season != .winter {
                 world.apple = CGPoint(x: World.fixedX[.tree]! + 15, y: 22); appleVY = 0; appleSince = now
             }
         default: reactionStart[p] = now
@@ -450,6 +552,16 @@ final class Director {
             if World.hidingPlaces.contains(p) { reactionStart[p] = now; return .wrongSpot(p) }
             react(p, tapX: tx, now: now)
             return .prop(p)
+        }
+
+        // The sleeping cat wags its tail.
+        if let cat = world.cat, cat.phase == .sleep, abs(tx - cat.x) <= 10 { catWagStart = now; return .attention }
+
+        // Tapping the fire while Claude warms up: out comes a marshmallow.
+        if hit == .campfire, act == .warming, world.inside == nil, preview == nil {
+            react(.campfire, tapX: tx, now: now)
+            start(makePlan(.roasting), now)
+            return .prop(.campfire)
         }
 
         // Claude is inside an object.
@@ -508,6 +620,7 @@ final class Director {
     func dragEnded(now: Double, velocity: CGFloat = 0) {
         if flicking {
             flicking = false
+            if world.ballHeld { return }
             world.ballV = max(-Self.maxFlick, min(Self.maxFlick, velocity))
             chaseBall(now)
             return
@@ -525,7 +638,11 @@ final class Director {
         if let f = p.facing { facing = f }
         plan = p; act = m
         if p.prop != nil { phase = .enter; phaseStart = now - Self.hopFor; updateInside(now: now, dt: 0) }
-        else { phase = .onSpot; actEnd = now + Self.previewFor; world.fireBright = m == .warming }
+        else {
+            phase = .onSpot; beginOnSpot(p, now); actEnd = now + Self.previewFor
+            if m == .fishing { catchAt = now + 3 }   // a preview always shows a catch
+            world.fireBright = m == .warming || m == .roasting
+        }
         preview = (m, now + Self.previewFor, returnX)
         setMood(m, now)
     }

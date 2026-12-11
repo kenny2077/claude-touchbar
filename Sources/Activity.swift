@@ -103,7 +103,7 @@ final class SessionStore {
         return (try? String(contentsOf: url, encoding: .utf8))?.components(separatedBy: "\n") ?? []
     }
 
-    func poll(now: Double) -> (activity: Activity, focus: String?, paneId: String?, since: Double?) {
+    func poll(now: Double) -> (activity: Activity, focus: String?, paneId: String?, since: Double?, agents: Int) {
         let fm = FileManager.default
         let dir = base.appendingPathComponent("sessions")
         var records: [SessionRecord] = []
@@ -123,6 +123,7 @@ final class SessionStore {
             return !m.isEmpty && !m[0].isEmpty && Transcript.endsInterrupted(path: m[0])
         }
         let pane = focus.map { meta($0) }.flatMap { $0.count > 2 ? $0[2] : nil }
-        return (a, focus, pane, records.first { $0.id == focus }?.since)
+        let r = records.first { $0.id == focus }
+        return (a, focus, pane, r?.since, r?.agents ?? 0)
     }
 }

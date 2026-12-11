@@ -28,6 +28,11 @@ func framesPerSecond(screensAsleep: Bool, visible: Bool, idle: Bool, touchedAgo:
     return idle && touchedAgo > 2 ? 30 : 60
 }
 
+/// Fish journal lines for the menu: every kind, caught ones with their count, the rest as "???".
+func journalLines(_ counts: [String: Int]) -> [String] {
+    Fish.allCases.map { f in counts[f.name].map { "\(f.name)  ×\($0)" } ?? "???" }
+}
+
 // MARK: - The stage view (1004 x 30 pt, the whole Touch Bar)
 
 final class StageView: NSView {
@@ -111,6 +116,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     private var activity: Activity = .idle
     private var paneId: String?
     private var stateSince: Double?
+    private var agents = 0
+    private let journalMenu = NSMenu()
+    private static let journalKey = "fishJournal"
     private var lastPoll = 0.0
     private var hidden = false
     private var screensAsleep = false
@@ -143,6 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         PrivateTouchBar.addSystemTrayItem(tray)
         PrivateTouchBar.setControlStripPresence(trayId, true)
 
+        director.onCatch = { [weak self] f in self?.record(f) }
         setupMenuBar()
         poll(now: CACurrentMediaTime())
         showBar()
@@ -156,6 +165,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         activity = r.activity
         paneId = r.paneId
         stateSince = r.since
+        agents = r.agents
+        director.clock(hour: Calendar.current.component(.hour, from: Date()))
     }
 
     private func frame() {
@@ -167,7 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
                                   idle: activity == .idle, touchedAgo: now - lastTouch)
         guard fps > 0, now - lastDraw >= 1.0 / Double(fps) - 0.004 else { return }
         lastDraw = now
-        view.snap = director.update(activity, now: now, thinkingSince: stateSince)
+        view.snap = director.update(activity, now: now, thinkingSince: stateSince, agents: agents)
         view.shift = burnInShift(now)
         view.needsDisplay = true
     }
@@ -226,9 +237,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
             }
         }
         menu.setSubmenu(previewMenu, for: menu.addItem(withTitle: "Preview", action: nil, keyEquivalent: ""))
+        menu.setSubmenu(journalMenu, for: menu.addItem(withTitle: "Fish journal", action: nil, keyEquivalent: ""))
+        refreshJournal()
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Claude Touchbar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
+    }
+
+    /// Fish journal: counts per kind, kept in this Mac's user defaults.
+    private func record(_ f: Fish) {
+        var counts = UserDefaults.standard.dictionary(forKey: Self.journalKey) as? [String: Int] ?? [:]
+        counts[f.name, default: 0] += 1
+        UserDefaults.standard.set(counts, forKey: Self.journalKey)
+        refreshJournal()
+    }
+    private func refreshJournal() {
+        let counts = UserDefaults.standard.dictionary(forKey: Self.journalKey) as? [String: Int] ?? [:]
+        journalMenu.removeAllItems()
+        for line in journalLines(counts) { journalMenu.addItem(withTitle: line, action: nil, keyEquivalent: "") }
     }
 
     @objc private func preview(_ sender: NSMenuItem) {

@@ -7,7 +7,7 @@ func testJumpURLFallback() {
     check(ottyURL(paneId: "a/b?c") == nil, "unsafe pane id -> nil")
 }
 
-func runAppTests() { testJumpURLFallback(); testStepAsideOnlyForActiveScreenshotUI(); testBurnInShift(); testFrameRate() }
+func runAppTests() { testJumpURLFallback(); testStepAsideOnlyForActiveScreenshotUI(); testBurnInShift(); testFrameRate(); testJournalLines() }
 
 func testBurnInShift() {
     // OLED care: the whole world drifts a point at a time, never more than 2 pt, every few minutes.
@@ -31,4 +31,10 @@ func testStepAsideOnlyForActiveScreenshotUI() {
     check(shouldStepAside(frontmost: "com.apple.screencaptureui"), "screenshot UI active -> step aside")
     check(!shouldStepAside(frontmost: "io.appmakes.otty"), "other app active -> stay")
     check(!shouldStepAside(frontmost: nil), "unknown -> stay")
+}
+
+func testJournalLines() {
+    let lines = journalLines(["Minnow": 3, "Koi": 1])
+    check(lines.count == Fish.allCases.count && lines[0] == "Minnow  ×3" && lines[4] == "Koi  ×1" && lines[1] == "???",
+          "journal: every kind listed, unknown as ??? (\(lines))")
 }

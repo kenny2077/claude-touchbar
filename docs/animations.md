@@ -57,10 +57,22 @@ the planks.
 |---|---|
 | Visiting | Cottage: the lights go on and Claude looks out of the window |
 | Climbing | Tree; tap the tree for an apple, then Claude eats it |
-| Fishing | Standing on the bridge, line down into the river |
-| Warming up | Campfire; the fire brightens |
+| Fishing | Standing on the bridge; now and then a catch is held up for a look and let go (see the Fish journal in the menu) |
+| Reading | At night (20:00-06:00), in the tent with a flashlight: the tent glows |
+| Warming up | Campfire; the fire brightens. Tap the fire while Claude warms up for a marshmallow |
+| Roasting | A marshmallow over the flames; about one in five catches fire, gets blown out and eaten anyway |
 | Kicking | The ball, on the grass left of the tree; throw or tap the ball and Claude runs after it |
+| Keepy-uppy | Foot, foot, head, foot, then the ball drops |
 | Hiding | Cottage, tree, hedge or tent. Tap the right one to find Claude |
+
+## Living world
+
+| What | When |
+|---|---|
+| Seasons | The four seasons cycle once a day, six hours each: 00-06 winter (snow, a snowman, bare tree), 06-12 spring (blossom), 12-18 summer, 18-24 autumn (orange leaves) |
+| Bird | Lands on the tree every few minutes; flies off when Claude comes near |
+| Cat | Now and then sleeps by the fire for a few minutes; tap it and it wags its tail |
+| Helpers | While subagents run, one or two small Claudes help with the same work, then leave |
 
 ## Touch
 

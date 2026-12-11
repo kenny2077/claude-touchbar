@@ -2,9 +2,9 @@ import Foundation
 
 /// Steps the director at 30 Hz from `from` to `to` with a fixed activity; returns the last snapshot.
 @discardableResult
-private func run(_ d: Director, _ a: Activity, _ from: Double, _ to: Double) -> Snapshot {
-    var t = from, s = d.update(a, now: t)
-    while t < to { t = min(to, t + 1.0 / 30); s = d.update(a, now: t) }
+private func run(_ d: Director, _ a: Activity, _ from: Double, _ to: Double, agents: Int = 0) -> Snapshot {
+    var t = from, s = d.update(a, now: t, agents: agents)
+    while t < to { t = min(to, t + 1.0 / 30); s = d.update(a, now: t, agents: agents) }
     return s
 }
 /// Steps idle until `cond` holds (max 30 min); returns the time and snapshot.
@@ -328,8 +328,9 @@ func testKnockMakesVisitorPeek() {
     check(s.world.inside == .cottage && s.world.peek, "knock: the visitor looks out of the window")
 }
 func testTapEmptyPopsOutOfTree() {
-    guard let (d, t, _) = idleWithSeeds({ $0.mood == .climbing && $0.world.inside == .tree }) else { return check(false, "never in the tree") }
-    _ = d.tap(x: 560, now: t)
+    guard let (d, t, s0) = idleWithSeeds({ $0.mood == .climbing && $0.world.inside == .tree }) else { return check(false, "never in the tree") }
+    let empty = [560, 500, 450].map { CGFloat($0) }.first { World.prop(at: $0, ballX: s0.world.ballX) == nil }!   // the ball may lie anywhere
+    _ = d.tap(x: empty, now: t)
     let s = run(d, .idle, t, t + 1)
     check(s.world.inside == nil && s.x > World.fixedX[.tree]!, "tap on the empty bar: Claude leaves the tree and walks over")
 }
@@ -358,7 +359,7 @@ func testFireOnlyBrightWhileWarming() {
     for seed in UInt64(1)...20 {
         let d = Director(seed: seed)
         var t = 0.0
-        while t < 900 { t += 1.0 / 30; let s = d.update(.idle, now: t); if s.world.fireBright && s.mood != .warming { leaked += 1 } }
+        while t < 900 { t += 1.0 / 30; let s = d.update(.idle, now: t); if s.world.fireBright && s.mood != .warming && s.mood != .roasting { leaked += 1 } }
     }
     check(leaked == 0, "the fire is bright only while Claude warms up (\(leaked) leaked frames)")
 }
@@ -499,7 +500,88 @@ func testEatenAppleLeavesTheGround() {
     check(s.mood == .eating && s.world.apple == nil, "Claude picks the apple up: none left on the ground while it eats")
 }
 
+func testReadingOnlyAtNight() {
+    func reads(night: Bool) -> Bool {
+        for seed in UInt64(1)...12 {
+            let d = Director(seed: seed); d.clock(hour: night ? 22 : 14)
+            var t = 0.0
+            while t < 400 { t += 1.0 / 30; let s = d.update(.idle, now: t); if s.world.reading { return true } }
+        }
+        return false
+    }
+    check(!reads(night: false) && reads(night: true), "reading in the tent (with its glow) only at night")
+}
+func testTapFireWhileWarmingRoasts() {
+    guard let (d2, t, _) = idleWithSeeds({ $0.mood == .warming }) else { return check(false, "never warmed up") }
+    check(d2.tap(x: World.fixedX[.campfire]!, now: t) == .prop(.campfire), "tap on the fire")
+    let s = run(d2, .idle, t, t + 0.5)
+    check(s.mood == .roasting && s.world.fireBright, "Claude roasts a marshmallow")
+    var burns = 0
+    for seed in UInt64(1)...60 { let e = Director(seed: seed); e.preview(.roasting, now: 0); if e.update(.idle, now: 0.1).world.marshmallowBurns { burns += 1 } }
+    check(burns >= 5 && burns <= 22, "about one roast in five catches fire (\(burns) / 60)")
+}
+func testFishingCatchesAndJournals() {
+    var caught: [Fish] = []
+    for seed in UInt64(1)...20 {
+        let d = Director(seed: seed); d.onCatch = { caught.append($0) }
+        var t = 0.0, seen = false
+        while t < 900 { t += 1.0 / 30; let s = d.update(.idle, now: t); if s.mood == .fishing && s.world.fish != nil { seen = true } }
+        _ = seen
+    }
+    check(caught.count >= 5, "Claude lands fish now and then (\(caught.count))")
+    let d = Director(seed: 1); var got = 0; d.onCatch = { _ in got += 1 }
+    d.preview(.fishing, now: 0)
+    let s = run(d, .idle, 0, 4)
+    check(s.world.fish != nil && got == 0, "a preview shows a catch but does not fill the journal")
+    check(run(d, .idle, 4, 8).world.fish == nil, "the fish goes back")
+}
+func testKeepyUppyHoldsThenDropsBall() {
+    guard let (d, t, s) = idleWithSeeds({ $0.mood == .juggling }) else { return check(false, "never juggled") }
+    check(s.world.ballHeld, "the ball is in the air while juggling")
+    let after = run(d, .idle, t, t + 6)
+    check(!after.world.ballHeld && abs(after.world.ballX - after.x) < 80, "then it drops near Claude")
+    guard let (d2, t2, _) = idleWithSeeds({ $0.mood == .juggling }) else { return }
+    let w = run(d2, .working(.edit), t2, t2 + 1.5)
+    check(!w.world.ballHeld, "work drops the ball too")
+}
+func testCatVisitsAndWags() {
+    let d = Director(seed: 5)
+    var t = 0.0, s = d.update(.idle, now: 0), slept: Snapshot?
+    while t < 1800 { t += 0.1; s = d.update(.idle, now: t); if s.world.cat?.phase == .sleep { slept = s; break } }
+    guard let sl = slept, let cat = sl.world.cat else { return check(false, "no cat came") }
+    check(cat.x == World.catX && cat.x > World.fixedX[.campfire]! + 24, "the cat sleeps right of the fire")
+    _ = d.tap(x: cat.x, now: t)
+    check(d.update(.idle, now: t + 0.2).world.cat?.wag != nil, "a tap makes it wag")
+    while t < 3000 && s.world.cat != nil { t += 0.1; s = d.update(.idle, now: t) }
+    check(s.world.cat == nil, "and later it leaves")
+}
+func testBirdFliesOffWhenClaudeComes() {
+    let d = Director(seed: 6)
+    var t = 0.0, s = d.update(.idle, now: 0)
+    while t < 1200 { t += 0.1; s = d.update(.idle, now: t); if s.world.bird?.phase == .perched { break } }
+    guard s.world.bird?.phase == .perched else { return check(false, "no bird landed") }
+    d.dragBegan(at: s.x, now: t); d.drag(x: World.fixedX[.tree]!, now: t)
+    var left = false
+    for _ in 0..<200 { t += 0.05; s = d.update(.idle, now: t); if s.world.bird?.phase == .flyAway || s.world.bird == nil { left = true; break } }
+    check(left, "the bird flies off when Claude comes near the tree")
+}
+func testHelpersFollowSubagents() {
+    let d = Director(seed: 1)
+    check(run(d, .working(.edit), 0, 2, agents: 2).helpers == 2, "two subagents: two helpers")
+    check(run(d, .working(.edit), 2, 4, agents: 5).helpers == 2, "at most two")
+    check(run(d, .working(.edit), 4, 6, agents: 0).helpers == 0, "they leave when the subagents finish")
+    check(run(d, .idle, 6, 8, agents: 3).helpers == 0, "no helpers when idle")
+}
+func testWinterTreeDropsSnowNotApples() {
+    let (d, t0) = parkedIdle()
+    d.clock(hour: 2)
+    _ = d.tap(x: World.fixedX[.tree]!, now: t0)
+    check(d.update(.idle, now: t0 + 0.1).world.apple == nil, "no apple in winter")
+}
+
 func runDirectorTests() {
+    testReadingOnlyAtNight(); testTapFireWhileWarmingRoasts(); testFishingCatchesAndJournals(); testKeepyUppyHoldsThenDropsBall()
+    testCatVisitsAndWags(); testBirdFliesOffWhenClaudeComes(); testHelpersFollowSubagents(); testWinterTreeDropsSnowNotApples()
     testThrownBallIsChased(); testEatenAppleLeavesTheGround()
     testSometimesNapsInTheTent()
     testNoTeleportAcrossTransitions()

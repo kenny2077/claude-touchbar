@@ -50,5 +50,14 @@ func testBridgeLift() {
     check(steep <= 0.6, "the bridge ramps are gentle (\(steep) pt per pt)")
 }
 
-func runWorldTests() { testLayoutRiversideHome(); testBridgeLift(); testCampfireHitWidth()
+func testSeasonsAndNight() {
+    check(season(hour: 0) == .winter && season(hour: 5) == .winter && season(hour: 6) == .spring && season(hour: 13) == .summer
+          && season(hour: 18) == .autumn && season(hour: 23) == .autumn, "four seasons per day, six hours each")
+    check(isNight(hour: 22) && isNight(hour: 3) && !isNight(hour: 6) && !isNight(hour: 19), "night is 20:00-06:00")
+    var counts = [Fish: Int]()
+    for r in 0..<100 { counts[Fish.pick(r), default: 0] += 1 }
+    check(counts[.minnow] == 40 && counts[.goldenCarp] == 1 && Fish.weights.reduce(0, +) == 100, "fish weights")
+}
+
+func runWorldTests() { testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testCampfireHitWidth()
     testPropAtFixed(); testPropAtMovable(); testDoneHoldEight() }

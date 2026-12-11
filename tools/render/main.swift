@@ -35,6 +35,19 @@ rows.append(snap(.fishing, 5.8, x: World.fishX))
 rows.append(snap(.warming, 4.5, x: World.fixedX[.campfire]! - 36) { $0.fireBright = true })
 rows.append(snap(.eating, 1.2, x: 273) { $0.apple = CGPoint(x: 285, y: 0) })
 rows.append(snap(.kicking, 0.15, x: 124) { $0.ballX = 141; $0.ballV = 200 })
+// New life: seasons, roast, keepy-uppy, catch, tent glow, cat, bird, helpers (rows appended for review)
+var extra: [Snapshot] = []
+for se in Season.allCases { extra.append(snap(.idle, 1.5, x: 540) { $0.season = se; $0.bird = Bird(phase: .perched, k: 3) }) }
+for t in [1.0, 3.0, 3.6, 4.6, 6.6, 7.8] { extra.append(snap(.roasting, t, x: World.fixedX[.campfire]! - 36) { $0.fireBright = true; $0.marshmallowBurns = t > 3 && t < 7 }) }
+for t in [0.3, 0.9, 1.7, 2.1, 2.5, 4.0] { extra.append(snap(.juggling, t, x: 128) { $0.ballHeld = true }) }
+for (f, u) in [(Fish.trout, 0.3), (.koi, 1.2), (.boot, 1.6), (.goldenCarp, 1.0), (.minnow, 2.5), (.minnow, 2.9)] {
+    extra.append(snap(.fishing, 2, x: World.fishX) { $0.fish = f; $0.fishT = u })
+}
+extra.append(snap(.reading, 1, x: World.fixedX[.tent]!) { $0.inside = .tent; $0.reading = true; $0.night = true; $0.cat = Cat(x: World.catX, phase: .sleep) })
+extra.append(snap(.idle, 1, x: 540) { $0.cat = Cat(x: 985, phase: .walkIn); $0.bird = Bird(phase: .flyIn, k: 0.5) })
+var h1 = snap(.typing, 1.2, x: 540); h1.helpers = 2; extra.append(h1)
+var h2 = snap(.searching, 1.2, x: 700, facing: -1); h2.helpers = 1.5; extra.append(h2)
+rows.insert(contentsOf: extra, at: 0)
 // Thinking variants and the campfire's flame frames
 for t in [0.5, 2.0, 3.0] { rows.append(snap(.pacing, t, x: 700)) }
 for t in [0.0, 0.125, 0.25, 0.375] { rows.append(snap(.idle, t, x: 540)) }

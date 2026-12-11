@@ -112,9 +112,9 @@ let acts: [Act] = [
         at: { t in Snapshot(mood: .fishing, t: t, x: World.fishX, facing: 1, world: WorldState()) }),
     Act(prop: "tent", stand: X[.tent]!, facing: 1, len: 4.4, cx: X[.tent]!, w: 96,
         at: hopped(.hiding, .tent, x: X[.tent]!, len: 4.4, peek: 1.2...3.4)),
-    Act(prop: "campfire", stand: X[.campfire]! - 36, facing: 1, len: 5, cx: X[.campfire]! - 16, w: 112,
+    Act(prop: "campfire", stand: X[.campfire]! - 36, facing: 1, len: Director.roastFor, cx: X[.campfire]! - 16, w: 112,
         at: { t in var w = WorldState(); w.fireBright = true
-              return Snapshot(mood: .warming, t: t, x: X[.campfire]! - 36, facing: 1, world: w) }),
+              return Snapshot(mood: .roasting, t: t, x: X[.campfire]! - 36, facing: 1, world: w) }),
 ]
 var actMeta: [String] = []
 for a in acts {

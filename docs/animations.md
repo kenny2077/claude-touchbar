@@ -96,7 +96,7 @@ World specials:
 
 | World | Specials |
 |---|---|
-| Moon outpost | Claude works the giant radio dish (now and then a signal comes in), drives the rover out of its station and back, does big slow moon jumps, and walks with a floaty bounce. Earth rises and sets; a ringed planet and a black hole's turning ring hang in the sky. The rocket lifts off every half hour or so and lands again. |
+| Moon outpost | Claude works the giant radio dish (now and then a signal comes in), drives the six-wheeled rover off its charging pad and back, does big slow moon jumps, and walks with a floaty bounce. Earth rises and sets; a ringed planet and a black hole's turning ring hang in the sky. The rocket lifts off every half hour or so and lands again. |
 | Under the sea | A deep-sea research feel: blue water, light from far above, marine snow, glowing sea grass and coral. Claude scans the glowing plants and takes the little yellow submarine out and back. Now and then a huge shadow passes far behind. |
 | Pirate island | The island takes the left two thirds, the sea and a pirate ship the right. Claude sits on deck in a bandana and an eye patch, and fishes from the beach. |
 | Wild west | Far mountains and pines, a windmill pump turning, a hitching rail and trough. |

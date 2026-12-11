@@ -160,26 +160,32 @@ extension Scenery {
         }
         p.px(bh - 2, 24, 4, 2, 0x000000)
         for i in 0..<14 { if Int(t * 1.5 + Double(i) * 3) % 5 != 0 { p.px(x0 + CGFloat(i) * 71 + 20, 18 + CGFloat((i * 7) % 11), 0.8, 0.8, 0xE8E8F0, 0.4) } }
-        // A long greenhouse: glass ribs over rows of corn, sunflowers, tomatoes, lettuce and carrots.
-        let gx = x0 + X[.tree]!, gd = shake(w, .tree, dur: 0.6), half: CGFloat = 44
+        // A long, tall greenhouse dome: glass with ribs and two rings, over rows of corn, sunflowers, tomatoes,
+        // lettuce and carrots.
+        let gx = x0 + X[.tree]!, gd = shake(w, .tree, dur: 0.6), half: CGFloat = 46, top: CGFloat = 27
         p.px(gx - half - 2, 0, half * 2 + 4, 2, 0x8A929C)
-        p.c.setFillColor(rgb(0x9FD8C8).copy(alpha: 0.12)!); p.c.fillEllipse(in: CGRect(x: gx - half + gd, y: p.groundY - 21, width: half * 2, height: 40))
-        p.c.setStrokeColor(rgb(0xC9E0F0).copy(alpha: 0.55)!); p.c.setLineWidth(0.8)
-        p.c.strokeEllipse(in: CGRect(x: gx - half + gd, y: p.groundY - 21, width: half * 2, height: 40))
-        for k in stride(from: -36.0, through: 36.0, by: 12.0) {
-            let kk = CGFloat(k), hh = 19 * sqrt(max(0, 1 - (kk / half) * (kk / half)))
-            p.px(gx + kk + gd, 2, 0.6, hh - 1, 0xC9E0F0, 0.3)
+        let dome = CGRect(x: gx - half + gd, y: p.groundY - top, width: half * 2, height: top * 2)
+        p.c.setFillColor(rgb(0x9FD8C8).copy(alpha: 0.12)!); p.c.fillEllipse(in: dome)
+        p.c.setStrokeColor(rgb(0xC9E0F0).copy(alpha: 0.6)!); p.c.setLineWidth(0.9); p.c.strokeEllipse(in: dome)
+        for k in stride(from: -36.0, through: 36.0, by: 12.0) {                    // ribs
+            let kk = CGFloat(k), hh = top * sqrt(max(0, 1 - (kk / half) * (kk / half)))
+            p.px(gx + kk + gd, 2, 0.6, hh - 2, 0xC9E0F0, 0.3)
         }
+        for ry in [10.0, 19.0] as [CGFloat] {                                         // rings
+            let rw = half * sqrt(max(0, 1 - (ry / top) * (ry / top)))
+            p.px(gx - rw + gd, ry, rw * 2, 0.5, 0xC9E0F0, 0.3)
+        }
+        p.px(gx - 8 + gd, top - 1.5, 16, 1, 0xF4F1EA, 0.2)                            // a shine on the glass
         let crops: [(CGFloat, Int)] = [(-38, 0), (-31, 0), (-24, 1), (-16, 2), (-9, 2), (-2, 3), (5, 3), (12, 1), (19, 4), (26, 4), (33, 2)]
         for (i, (cx, kind)) in crops.enumerated() {
             let x = gx + cx + gd, sway = CGFloat(sin(t * 0.7 + Double(i))) * 0.3
             switch kind {
             case 0:                                                     // corn: tall stalks, a cob
-                p.px(x, 2, 1, 12, 0x6E9E46); p.px(x - 1.5 + sway, 8, 2, 0.8, 0x8FC05A); p.px(x + 0.8, 10, 1.4, 3, 0xE8C23D)
+                p.px(x, 2, 1, 16, 0x6E9E46); p.px(x - 1.5 + sway, 9, 2, 0.8, 0x8FC05A); p.px(x + 1 + sway, 13, 2, 0.8, 0x8FC05A); p.px(x + 0.8, 11, 1.4, 3.5, 0xE8C23D)
             case 1:                                                     // sunflower
-                p.px(x, 2, 0.8, 11, 0x5E9A45); p.px(x - 1.2 + sway, 12, 3, 3, 0xF2C14E); p.px(x - 0.2 + sway, 13, 1, 1, 0x6A4A2A)
+                p.px(x, 2, 0.8, 15, 0x5E9A45); p.px(x - 1.2 + sway, 16, 3, 3, 0xF2C14E); p.px(x - 0.2 + sway, 17, 1, 1, 0x6A4A2A); p.px(x + 0.8, 9, 2, 0.8, 0x5E9A45)
             case 2:                                                     // tomatoes on a vine
-                p.px(x - 1.5, 2, 4, 6, 0x4E8E40); p.px(x - 1 + sway, 4, 1.6, 1.6, 0xD8403A); p.px(x + 1, 6, 1.6, 1.6, 0xD8403A)
+                p.px(x - 0.2, 2, 0.6, 10, 0x8A7A5A); p.px(x - 1.5, 2, 4, 9, 0x4E8E40); p.px(x - 1 + sway, 4, 1.6, 1.6, 0xD8403A); p.px(x + 1, 6.5, 1.6, 1.6, 0xD8403A); p.px(x - 1.2 + sway, 9, 1.6, 1.6, 0xE8663D)
             case 3:                                                     // lettuce heads
                 p.px(x - 2, 2, 5, 3, 0x8FD18F); p.px(x - 1, 4.5, 3, 1.2, 0xB8E8A8)
             default:                                                    // carrots: feathery tops, orange shoulders
@@ -187,8 +193,8 @@ extension Scenery {
             }
         }
         if w.inside == .tree {
-            if w.peek { face(p, gx - 4 + gd, 9, w: 8, h: 4) }
-            for j in 0..<3 { p.px(gx + 2 + CGFloat(j) * 2, 8 - CGFloat(Int(t * 6 + Double(j)) % 4), 0.6, 1, 0x9FD8F0, 0.8) }   // watering
+            if w.peek { face(p, gx - 4 + gd, 13, w: 8, h: 4) }
+            for j in 0..<3 { p.px(gx + 2 + CGFloat(j) * 2, 12 - CGFloat(Int(t * 6 + Double(j)) % 5), 0.6, 1, 0x9FD8F0, 0.8) }   // watering
         }
         // The hab module.
         let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
@@ -214,18 +220,13 @@ extension Scenery {
                 p.c.strokePath()
             }
         }
-        // The rover station: a curved open hangar over a glowing landing pad, charging pylons, the rover on the pad.
+        // The rover station: an open charging pad with light strips, two charging posts with cables, a console.
         let gc = x0 + X[.garage]!
-        p.c.setFillColor(rgb(0x4A505E)); p.c.fillEllipse(in: CGRect(x: gc - 26, y: p.groundY - 15, width: 52, height: 30))
-        p.c.setFillColor(rgb(0x0A0C12)); p.c.fillEllipse(in: CGRect(x: gc - 22, y: p.groundY - 12, width: 44, height: 24))
-        p.px(gc - 26, 0, 52, 1, 0x000000)
-        p.c.setStrokeColor(rgb(0x4FD8E8).copy(alpha: 0.55)!); p.c.setLineWidth(0.7)
-        p.c.strokeEllipse(in: CGRect(x: gc - 24, y: p.groundY - 13.5, width: 48, height: 27))
-        p.px(gc - 22, 0, 44, 1.2, 0x2A3A48)
-        for k in 0..<5 { p.px(gc - 18 + CGFloat(k) * 9, 0.2, 4, 0.6, 0x4FD8E8, 0.35 + 0.35 * CGFloat(Int(t * 3 + Double(k)) % 5 == 0 ? 1 : 0)) }
-        for (i, pyx) in [gc - 30, gc + 28].enumerated() {
-            p.px(pyx, 0, 2, 9, 0x8A929C); p.px(pyx - 0.5, 9, 3, 1, 0x6E747A)
-            p.px(pyx + 0.5, 6, 1, 1.5, Int(t * 1.5) % 2 == i ? 0x8FE8A8 : 0x2A4A30)
+        p.px(gc - 25, 0, 50, 1.6, 0x4A505E); p.px(gc - 25, 1.6, 50, 0.5, 0x8A929C)
+        for k in 0..<6 { p.px(gc - 21 + CGFloat(k) * 7.6, 0.6, 4, 0.6, 0x4FD8E8, 0.3 + 0.45 * CGFloat(Int(t * 3 + Double(k)) % 6 == 0 ? 1 : 0)) }
+        for (i, pyx) in [gc - 28, gc + 26].enumerated() {
+            p.px(pyx, 0, 2, 11, 0xA7AFB8); p.px(pyx - 0.5, 11, 3, 1, 0x6E747A); p.px(pyx + 0.4, 7, 1.2, 2, Int(t * 1.5) % 2 == i ? 0x8FE8A8 : 0x2A4A30)
+            if w.roverX == nil { p.px(i == 0 ? pyx + 2 : pyx - 4, 5, 4, 0.6, 0x3A4048) }   // cable to the parked rover
         }
         if w.roverX == nil { rover(p, gc, 1, 0, driver: false) } else { rover(p, x0 + w.roverX!, w.roverDir, t, driver: true) }
         // The rocket on its pad: lifts off, is away for a while, lands again.
@@ -251,13 +252,31 @@ extension Scenery {
 
     /// The moon rover: three wheels, a cab, an antenna; with Claude's face in the cab when it drives.
     private static func rover(_ p: Pen, _ x: CGFloat, _ dir: CGFloat, _ t: Double, driver: Bool) {
-        let bob = driver ? CGFloat(abs(sin(t * 6))) * 0.4 : 0
-        p.px(x - 10, 2.5 + bob, 20, 4, 0xC9CED6); p.px(x - 10, 2.5 + bob, 20, 0.8, 0x8A929C)
-        for wx in [x - 9, x - 1.5, x + 6] { p.px(wx, 0, 3.5, 3, 0x3A4048); p.px(wx + 1.2, 1, 1, 1, 0x8A929C) }
-        let cab = dir < 0 ? x - 8 : x
-        p.px(cab, 6.5 + bob, 8, 5, 0x9FC8E8, 0.45)
-        if driver { face(p, cab + 0.5, 7 + bob, w: 7, h: 4) }
-        p.px(dir < 0 ? x + 7 : x - 8, 6.5 + bob, 0.6, 5, 0x9AA2AC); p.px(dir < 0 ? x + 6.4 : x - 8.6, 11.5 + bob, 1.8, 0.8, 0xE8463D)
+        // A six-wheeled moon rover (three wheels on this side): rocker suspension, a white chassis with an orange
+        // stripe, a glass cab in front, a cargo box, a solar panel and a dish mast at the back, a headlight.
+        let f: CGFloat = dir < 0 ? -1 : 1, bob = driver ? CGFloat(abs(sin(t * 6))) * 0.5 : 0
+        func r(_ a: CGFloat, _ b: CGFloat, _ y: CGFloat, _ h: CGFloat, _ c: UInt32, _ al: CGFloat = 1) {
+            p.px(x + min(f * a, f * b), y + bob, abs(b - a), h, c, al)
+        }
+        for wo in [-12.0, 0, 12] as [CGFloat] {                                     // wheels, hubs and struts
+            let wx = x + f * wo, spin = driver ? CGFloat(t * 8) : 0
+            p.c.setFillColor(rgb(0x2A2E36)); p.c.fillEllipse(in: CGRect(x: wx - 3.2, y: p.groundY - 6.4, width: 6.4, height: 6.4))
+            p.c.setFillColor(rgb(0x5E6670)); p.c.fillEllipse(in: CGRect(x: wx - 1.5, y: p.groundY - 4.7, width: 3, height: 3))
+            p.px(wx + 2 * CGFloat(cos(spin)) - 0.4, 3.2 + 2 * CGFloat(sin(spin)) - 0.4, 0.8, 0.8, 0x8A929C)
+            p.px(wx - 0.4, 3.2, 0.8, 3 + bob, 0x8A929C)
+        }
+        r(-14, 14, 5.6, 0.9, 0x6E747A)                                               // rocker beam
+        r(-17, 17, 6.5, 4.5, 0xE4E7EC); r(-17, 17, 6.5, 0.8, 0x9AA2AC); r(-17, 17, 9, 0.8, 0xE8863D)
+        r(2, 15, 11, 6.5, 0x9FC8E8, 0.5); r(2, 15, 17, 1, 0xC9CED6); r(15, 17, 11, 4.5, 0x9FC8E8, 0.4)   // cab
+        r(1, 2.2, 11, 7, 0xC9CED6)
+        if driver { face(p, x + min(f * 3.5, f * 13.5), 11.5 + bob, w: 10, h: 5) }
+        r(-16, -2, 11, 4, 0xB8BEC6); for k in 0..<3 { r(-14 + CGFloat(k) * 4, -12 + CGFloat(k) * 4, 12.5, 0.6, 0x8A929C) }   // cargo
+        r(-17, -3, 15.5, 1.2, 0x2A3A6A); r(-17, -3, 16.2, 0.3, 0x6A8AC8)            // solar panel
+        r(-10, -9.2, 15, 7, 0x9AA2AC)                                               // mast with a small dish
+        let dx = x + f * -9.6
+        p.c.setFillColor(rgb(0xC9CED6)); p.c.fillEllipse(in: CGRect(x: dx - 3, y: p.groundY - 23.5 - bob, width: 6, height: 2.5))
+        r(17, 18.2, 7.5, 1.6, 0xF7F0C8)                                             // headlight
+        r(-17.5, -16.5, 12, 1, Int(t * 2) % 2 == 0 && driver ? 0xE8463D : 0x5A2A2A)  // tail light
     }
 
     // MARK: Under the sea (a deep-sea research feel): blue water, glowing life, a sea base, a scanning site,
@@ -801,7 +820,7 @@ extension Scenery {
     /// The bird's role: a little drone, a fish, a parrot, a swallow, a hawk, a pterosaur or a neon drone.
     static func themedFlyer(_ p: Pen, _ treeX: CGFloat, _ w: WorldState, _ t: Double) {
         guard let b = w.bird else { return }
-        let perch = (treeX + 31, CGFloat(19))
+        let perch = w.theme == .moon ? (treeX + 58, CGFloat(14)) : (treeX + 31, CGFloat(19))   // moon: beside the dome
         var bx = perch.0, by = perch.1
         switch b.phase {
         case .flyIn: let k = CGFloat(power2Out(b.k)); bx = perch.0 - 120 * (1 - k); by = perch.1 + 9 * (1 - k) * (1 - k)

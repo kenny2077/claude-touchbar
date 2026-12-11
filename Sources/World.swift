@@ -6,7 +6,7 @@ import Foundation
 enum Prop: Int, CaseIterable {
     case cottage, tree, river, campfire, ball, tent, hedge
     case dish, garage, rocket            // the moon
-    case scanner, sub                    // under the sea
+    case scanner, shroom                 // under the sea
     case ship                            // the pirate island
     case temple                          // the dino jungle
     case vending, arcade                 // the neon city
@@ -25,9 +25,9 @@ enum World {
         .pirate: [.hedge: 40, .tree: 165, .cottage: 300, .tent: 500, .campfire: 610, .ship: 770],
         .village: [.hedge: 40, .tree: 160, .cottage: 300, .river: 600, .tent: 790, .campfire: 915],
         .western: [.tree: 70, .cottage: 300, .tent: 780, .campfire: 910],
-        .jungle: [.hedge: 40, .tree: 170, .cottage: 320, .river: 600, .temple: 790, .campfire: 920],
+        .jungle: [.hedge: 40, .tree: 170, .cottage: 320, .temple: 790, .campfire: 920],
         .moon: [.tree: 120, .cottage: 290, .dish: 610, .garage: 750, .rocket: 890],
-        .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .sub: 790],
+        .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .shroom: 800],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -40,10 +40,10 @@ enum World {
     /// Worlds where a tap on the tall thing drops something to eat.
     static var hasFruit: Bool { ![.ocean, .cyber, .western].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
-    static var hasFire: Bool { [.riverside, .pirate, .village, .western, .jungle].contains(layout) }
+    static var hasFire: Bool { [.riverside, .pirate, .western, .jungle].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
-                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .sub: 44, .ship: 70, .temple: 50,
+                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .shroom: 50, .ship: 70, .temple: 50,
                                   .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140

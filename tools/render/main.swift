@@ -92,8 +92,11 @@ special.append(th(.moon, .roverRide, 1, x: 470) { $0.inside = .garage; $0.roverX
 special.append(th(.moon, .moonJump, 1.6, x: 470) { $0.inside = .tree; $0.peek = true; $0.rocketT = 41 })
 World.layout = .ocean
 special.append(th(.ocean, .roaming, 0.3, x: 450) { $0.cat = Cat(x: 965, phase: .sleep); $0.surprise = Surprise(kind: .whale, t: 22) })
-special.append(th(.ocean, .scanning, 2.2, x: 612) { $0.scanT = 2.2 })
-special.append(th(.ocean, .subRide, 1, x: 450) { $0.inside = .sub; $0.roverX = 450; $0.roverDir = -1; $0.surprise = Surprise(kind: .whale, t: 30) })
+special.append(th(.ocean, .scanning, 2.2, x: 612) { $0.scanT = 2.2; $0.surprise = Surprise(kind: .whale, t: 30) })
+special.append(th(.village, .idle, 1, x: 470) { $0.season = .spring })
+special.append(th(.village, .idle, 1, x: 470) { $0.season = .autumn })
+special.append(th(.western, .roaming, 0.3, x: 470))
+special.append(th(.jungle, .roaming, 0.3, x: 470))
 special.append(th(.pirate, .captain, 1, x: 700) { $0.inside = .ship })
 special.append(th(.jungle, .meditate, 3, x: 752) { $0.templeGlow = true })
 special.append(th(.ocean, .roaming, 0.4, x: 470) { $0.inside = .cottage; $0.lit = true; $0.peek = true })

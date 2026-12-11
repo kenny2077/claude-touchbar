@@ -85,15 +85,19 @@ extension Scenery {
         switch w.theme {
         case .riverside: break
         case .moon, .western: break                                    // these worlds have no hiding spot on the left
-        case .ocean:                                                   // glowing sea grass, tips pulsing
-            for (i, bx) in ([-14, -9, -4, 1, 6, 11] as [CGFloat]).enumerated() {
-                let h = CGFloat([16, 21, 18, 23, 17, 20][i]), glow = 0.45 + 0.35 * CGFloat(sin(t * 0.8 + Double(i)))
+        case .ocean:                                                   // creepvines: tall swaying vines, glowing seed clusters
+            for (i, bx) in ([-12, -5, 2, 9] as [CGFloat]).enumerated() {
+                let h = CGFloat([22, 26, 20, 24][i])
                 for k in 0..<Int(h / 2) {
-                    let sway = CGFloat(sin(t * 0.9 + Double(k) * 0.4 + Double(i))) * CGFloat(k) * 0.18
-                    p.px(cx + bx + sway + dx, CGFloat(k) * 2, 1.6, 2, 0x1E5A5A)
+                    let sway = CGFloat(sin(t * 0.8 + Double(k) * 0.35 + Double(i))) * CGFloat(k) * 0.16
+                    p.px(cx + bx + sway + dx, CGFloat(k) * 2, 1.8, 2.2, k % 2 == 0 ? 0x4A6A2E : 0x5A7A34)
+                    if k % 3 == 1 { p.px(cx + bx + sway + dx + (k % 2 == 0 ? 1.8 : -2.4), CGFloat(k) * 2, 2.4, 1.2, 0x6E8A3A) }
+                    if k % 4 == 2 {
+                        let g = 0.6 + 0.35 * CGFloat(sin(t * 1.2 + Double(k + i * 3)))
+                        p.px(cx + bx + sway + dx + 1.4, CGFloat(k) * 2 + 0.4, 1.6, 1.6, 0xF2D84A, g)
+                        p.px(cx + bx + sway + dx + 0.6, CGFloat(k) * 2 - 0.4, 3.2, 3.2, 0xF2D84A, g * 0.15)
+                    }
                 }
-                let tip = cx + bx + CGFloat(sin(t * 0.9 + Double(h / 2) * 0.4 + Double(i))) * h * 0.09 + dx
-                p.px(tip - 0.6, h, 2.8, 2.2, 0x6FF2E0, glow); p.px(tip - 1.6, h - 1, 4.8, 4.2, 0x6FF2E0, glow * 0.18)
             }
         case .pirate:                                                  // a treasure chest
             p.px(cx - 14 + dx, 0, 28, 12, 0x7A4A22); p.px(cx - 14 + dx, 12, 28, 5, 0x8C5A2A); p.px(cx - 12 + dx, 17, 24, 2, 0x8C5A2A)
@@ -124,19 +128,27 @@ extension Scenery {
 
     /// A cherry tree by season: pink in spring, green in summer, red in autumn, bare with snow in winter.
     static func sakura(_ p: Pen, _ x: CGFloat, _ h: CGFloat, _ r: CGFloat, _ season: Season, _ t: Double) {
-        p.px(x - 1, 0, 2.2, h, 0x4A3226); p.px(x - 3, h - 3, 3, 1.2, 0x4A3226); p.px(x + 1, h - 2, 3, 1.2, 0x4A3226)
+        // A cherry tree: a dark trunk that splits into spreading branches under a wide, layered cloud of blossom
+        // (pink in spring, green in summer, red-orange in autumn, bare with snow in winter).
+        p.px(x - 1.2, 0, 2.4, h * 0.6, 0x3A2620)
+        p.poly([(x - 0.8, h * 0.55), (x + 0.8, h * 0.55), (x - r * 0.7, h - 1), (x - r * 0.7 - 1.2, h - 1.5)], 0x3A2620)
+        p.poly([(x - 0.8, h * 0.5), (x + 0.8, h * 0.5), (x + r * 0.8 + 1, h - 2), (x + r * 0.8, h - 1.2)], 0x3A2620)
         let pal: [UInt32]
         switch season {
-        case .spring: pal = [0xF2B8C8, 0xE8A0B8, 0xF7D0DC]
-        case .summer: pal = [0x3C7038, 0x45803F, 0x4E8E46]
-        case .autumn: pal = [0xC8463D, 0xD9622E, 0xB8302A]
+        case .spring: pal = [0xF7C6D6, 0xEFA8C0, 0xFCE0EA]
+        case .summer: pal = [0x3C7038, 0x45803F, 0x5A9A4A]
+        case .autumn: pal = [0xD9622E, 0xC8463D, 0xE8863D]
         case .winter: pal = []
         }
-        if pal.isEmpty { p.px(x - r * 0.8, h, r * 1.6, 1.2, 0x4A3226); p.px(x - r * 0.8, h + 1.2, r * 1.6, 0.8, snow, snowA); return }
-        for (i, (bx, by, bw, bh)) in [(-r, h - 2, r * 1.2, r * 0.7), (-r * 0.3, h - 1, r * 1.3, r * 0.8), (-r * 0.7, h + r * 0.4, r * 1.4, r * 0.6)].enumerated() {
-            p.px(x + bx, by, bw, bh, pal[i % 3])
+        if pal.isEmpty { p.px(x - r * 0.75, h - 1.5, r * 0.5, 0.8, snow, snowA); p.px(x + r * 0.4, h - 2, r * 0.5, 0.8, snow, snowA); return }
+        for (i, (bx, by, bw, bh)) in [(-r * 1.1, h - 2.5, r * 1.1, r * 0.45), (-r * 0.1, h - 2, r * 1.15, r * 0.45),
+                                      (-r * 0.8, h - 0.5 + r * 0.25, r * 1.6, r * 0.5), (-r * 0.4, h + r * 0.6, r * 0.9, r * 0.35)].enumerated() {
+            p.px(x + bx, by, bw, bh, pal[i % 3]); p.px(x + bx + 1, by - 0.6, bw - 2, 0.6, pal[(i + 1) % 3])
         }
-        if season == .spring { drift(p, x - 2, t + Double(x), 0xF2B8C8) }
+        if season == .spring {
+            for k in 0..<5 { p.px(x - r + CGFloat((k * 7) % Int(r * 2 + 1)), h + CGFloat(k % 3) * 1.2, 0.9, 0.9, 0xFCF0F4, 0.9) }   // single blooms
+            drift(p, x - 2, t + Double(x), 0xF7C6D6)
+        }
     }
 
     // MARK: Moon outpost (space films): no water, no fire, no ball. A long greenhouse, the hab, a radio dish,
@@ -312,34 +324,53 @@ extension Scenery {
             p.poly([(lx + 50, 22 + und), (lx + 74, 28 + und), (lx + 70, 16 + und)], 0x163E5A, 0.35)
             for k in 0..<4 { p.px(lx - 30 + CGFloat(k) * 14, 20 + und, 6, 0.8, 0x4FD8E8, 0.12) }
         }
-        p.px(x0, -1, 1004, 2, 0x6A7A6A, 0.5)                          // the sea floor
+        p.px(x0, -1, 1004, 2, 0x8A8A6A, 0.55)                          // the sea floor
+        for i in 0..<9 {                                                // far creepvine forest, faint
+            let fx = x0 + 60 + CGFloat(i) * 112
+            for k in 0..<9 { p.px(fx + CGFloat(sin(t * 0.5 + Double(k) * 0.4 + Double(i))) * CGFloat(k) * 0.2, CGFloat(k) * 2.6, 1.4, 2.6, 0x1E4A3A, 0.5) }
+        }
         if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
-        // Tall: a tree coral with glowing caps.
+        // Tall: table corals stacked on a rock, a brain coral at the foot breathing out bubbles.
         let tx = x0 + X[.tree]!, dx = shake(w, .tree, dur: 0.6)
-        p.px(tx - 1.5 + dx, 0, 3, 14, 0x5A4A6A); p.px(tx - 6 + dx, 8, 6, 1.5, 0x5A4A6A); p.px(tx + 1 + dx, 11, 6, 1.5, 0x5A4A6A)
-        for (i, (cx, cy, r)) in [(-7.0, 10.0, 6.0), (6, 13, 7), (0, 18, 8)].enumerated() {
-            let g = 0.5 + 0.3 * CGFloat(sin(t * 0.7 + Double(i) * 1.3))
-            p.c.setFillColor(rgb(0x7A4AAA)); p.c.fillEllipse(in: CGRect(x: tx + cx - r + dx, y: p.groundY - cy - 3, width: r * 2, height: 3.5))
-            for k in 0..<3 { p.px(tx + cx - r * 0.6 + CGFloat(k) * r * 0.6 + dx, cy + 0.6, 1.2, 1.2, 0xE08AF2, g) }
+        p.poly([(tx - 9 + dx, 0), (tx + 9 + dx, 0), (tx + 5 + dx, 17), (tx - 3 + dx, 19)], 0x3A4A5A)
+        p.px(tx - 2 + dx, 4, 3, 2, 0x2E3A48); p.px(tx + 2 + dx, 11, 2, 2, 0x2E3A48)
+        for (i, (cx, cy, r, col)) in [(-8.0, 7.0, 7.0, 0xD8503A), (7, 11, 7.5, 0x8A4AC8), (-6, 15, 6, 0x4A9AD8), (4, 19, 8, 0xD8503A)].enumerated() {
+            let c0 = CGFloat(cx), y0 = CGFloat(cy), rr = CGFloat(r)
+            p.px(tx + c0 - rr + dx, y0, rr * 2, 1.8, UInt32(col)); p.px(tx + c0 - rr + 1 + dx, y0 + 1.8, rr * 2 - 2, 0.6, UInt32(col), 0.6)
+            for k in 0..<Int(rr) { p.px(tx + c0 - rr + 1 + CGFloat(k) * 2 + dx, y0 - 0.6, 0.8, 0.6, UInt32(col), 0.5 + 0.3 * CGFloat(sin(t + Double(i + k)))) }
         }
-        if w.inside == .tree && w.peek { face(p, tx - 4 + dx, 19, w: 8, h: 4) }
-        // Home: a sea base: a long module, a glass observation dome, a hatch tower, lights.
+        let bcx = tx + 13
+        p.c.setFillColor(rgb(0xC86A9A)); p.c.fillEllipse(in: CGRect(x: bcx - 5, y: p.groundY - 7, width: 10, height: 7))
+        for k in 0..<3 { p.px(bcx - 3.5 + CGFloat(k) * 2.5, 1.5 + CGFloat(k % 2), 2, 0.6, 0x8A3A6A) }
+        let bu = (t * 0.5).truncatingRemainder(dividingBy: 1)
+        p.px(bcx - 0.5 + CGFloat(sin(t * 3)) * 0.8, 7 + CGFloat(bu) * 14, 1.4, 1.4, 0xBFE0F0, 0.7 * (1 - CGFloat(bu)))
+        if w.inside == .tree && w.peek { face(p, tx - 4 + dx, 20, w: 8, h: 4) }
+        // Blue palms and a glowing pink hairy plant on the open floor (low, so Claude walks in front).
+        for (bx, k) in [(215.0, 0), (238, 1), (420, 2), (520, 0), (700, 1)] as [(CGFloat, Int)] {
+            let x = x0 + bx, sw = CGFloat(sin(t * 0.9 + Double(bx))) * 0.5
+            if k == 2 {
+                for j in 0..<7 { let a = Double(j) / 6 * .pi; p.px(x + CGFloat(cos(a)) * 4 + sw, CGFloat(sin(a)) * 4.5, 0.8, 1.6, 0xF27AC8, 0.75 + 0.2 * CGFloat(sin(t * 1.5 + Double(j)))) }
+                p.px(x - 2, 0, 4, 2.5, 0xC84A9A)
+            } else {
+                p.px(x - 0.4, 0, 0.8, 5 + CGFloat(k) * 2, 0x2A5A8A)
+                for j in 0..<4 { p.px(x + (j % 2 == 0 ? -4 : 0.4) + sw, 3 + CGFloat(j) * 1.4 + CGFloat(k) * 2, 3.6, 0.9, 0x4FA8E8) }
+            }
+        }
+        // Home: an ocean monument of prismarine: a wide base, wings, a stepped centre, sea lanterns glowing.
         let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
-        for lx in [hx + 6, hx + 30, hx + 54] { p.px(lx, 0, 2, 3, 0x5E6670) }
-        p.px(hx + 2, 3, 62, 11, 0xC9CED6); p.px(hx + 2, 3, 62, 1, 0x8A929C); p.px(hx + 2, 13, 62, 1, 0xE8E8EC)
-        for k in stride(from: 6.0, to: 62.0, by: 8.0) { p.px(hx + CGFloat(k), 3, 0.5, 11, 0x9AA2AC) }
-        p.c.setFillColor(rgb(0x9FD8F0).copy(alpha: 0.22)!); p.c.fillEllipse(in: CGRect(x: hx + 62, y: p.groundY - 22, width: 22, height: 26))
-        p.c.setStrokeColor(rgb(0xC9E0F0).copy(alpha: 0.6)!); p.c.setLineWidth(0.8); p.c.strokeEllipse(in: CGRect(x: hx + 62, y: p.groundY - 22, width: 22, height: 26))
-        p.px(hx + 66, 3, 14, 1.5, 0xF2D08A, 0.3 + 0.1 * CGFloat(sin(t)))
-        p.px(hx + 10, 14, 14, 6, 0xB8BEC6); p.px(hx + 12, 20, 10, 2, 0x8A929C)     // hatch tower
-        p.px(hx + 12 + hd, 3, 10, 10, w.doorOpen ? 0x0A1018 : 0x5E6670); p.px(hx + 13 + hd, 11, 8, 0.8, 0xF2C14E, 0.6)
-        for wx in [hx + 30, hx + 44] {
-            p.c.setFillColor(rgb(0x3A4048)); p.c.fillEllipse(in: CGRect(x: wx, y: p.groundY - 13, width: 9, height: 8))
-            p.c.setFillColor(rgb(w.lit ? 0xF2C14E : 0x1C3A5A)); p.c.fillEllipse(in: CGRect(x: wx + 1, y: p.groundY - 12, width: 7, height: 6))
+        let prism = UInt32(0x4E9A8E), dark = UInt32(0x2E6058), brick = UInt32(0x5FAEA0), lantern = UInt32(0xD8F6EE)
+        p.px(hx - 4, 0, 72, 11, prism); p.px(hx + 4, 11, 56, 7, brick); p.px(hx + 16, 18, 32, 6, prism); p.px(hx + 26, 24, 12, 3, brick)
+        for y in [3.0, 7.0] as [CGFloat] { p.px(hx - 4, y, 72, 0.5, dark) }
+        for k in stride(from: 0.0, to: 72.0, by: 6.0) { p.px(hx - 4 + CGFloat(k), 0, 0.5, 11, dark, 0.6) }
+        p.px(hx - 4, 10.5, 72, 0.8, dark); p.px(hx + 4, 17.5, 56, 0.8, dark); p.px(hx + 16, 23.5, 32, 0.8, dark)
+        for (px2, py) in [(-4.0, 11.0), (64, 11), (4, 18), (56, 18), (16, 24), (44, 24)] as [(CGFloat, CGFloat)] { p.px(hx + px2, py, 4, 2, dark) }   // corner pillars
+        let pulse = 0.75 + 0.2 * CGFloat(sin(t * 0.9))
+        for (lx, ly) in [(30.0, 4.0), (44, 4), (52, 4), (14, 13), (30, 13), (46, 13), (30, 20), (30.5, 25)] as [(CGFloat, CGFloat)] {
+            p.px(hx + lx, ly, 3, 3, lantern, pulse); p.px(hx + lx - 1, ly - 1, 5, 5, lantern, 0.12)
         }
-        homeState(p, hx, w, t, windows: [30, 44], wy: 5, chimney: (18, 22))
-        p.px(hx + 4, 14, 0.8, 8, 0x9AA2AC); p.px(hx + 3.6, 21.5, 1.6, 1, Int(t * 1.5) % 2 == 0 ? 0xE8463D : 0x5A2A2A)   // beacon
-        // The scanning site: glowing alien plants and a research beacon.
+        p.px(hx + 12 + hd, 0, 10, 9, w.doorOpen ? 0x0A1A18 : dark); p.px(hx + 11 + hd, 9, 12, 1.2, brick)
+        homeState(p, hx, w, t, windows: [12], wy: 0.5, chimney: (32, 27))
+        // The scanning site: glowing alien plants and a little research beacon.
         let sc = x0 + X[.scanner]!
         for (i, (bx, h)) in [(-10.0, 7.0), (-4, 10), (3, 8), (9, 6)].enumerated() {
             let g = 0.55 + 0.35 * CGFloat(sin(t * 1.1 + Double(i) * 1.7)) + (w.scanT != nil ? 0.2 : 0)
@@ -348,34 +379,33 @@ extension Scenery {
             p.c.setFillColor(rgb(0x6FF2E0).copy(alpha: min(1, g) * 0.15)!); p.c.fillEllipse(in: CGRect(x: sc + bx - 4, y: p.groundY - h - 5.5, width: 9, height: 9))
         }
         p.px(sc + 14, 0, 1, 10, 0x9AA2AC); p.px(sc + 13, 10, 3, 2, 0xC9CED6); p.px(sc + 13.8, 12, 1.4, 1.2, Int(t * 2) % 2 == 0 ? 0x4FD8E8 : 0x1E4A5A)
-        // The submarine on its cradle (or out, with Claude at the bubble window).
-        let bc = x0 + X[.sub]!
-        p.px(bc - 20, 0, 2, 5, 0x5E6670); p.px(bc + 18, 0, 2, 5, 0x5E6670); p.px(bc - 20, 4, 40, 1, 0x5E6670)
-        sub(p, w.roverX.map { x0 + $0 } ?? bc, w.roverX == nil ? 5 : 8 + CGFloat(sin(t * 1.2)), w.roverX == nil ? 1 : w.roverDir, t, driver: w.roverX != nil)
-    }
-
-    /// A little research submarine: a yellow hull, a big glass bubble at the front, a turning propeller.
-    private static func sub(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ dir: CGFloat, _ t: Double, driver: Bool) {
-        let f: CGFloat = dir < 0 ? -1 : 1
-        p.c.setFillColor(rgb(0xE8C23D)); p.c.fillEllipse(in: CGRect(x: x - 14, y: p.groundY - y - 8, width: 28, height: 8))
-        p.px(x - 3, y + 7, 6, 2.5, 0xE8C23D); p.px(x - 1.5, y + 9.5, 1, 2, 0x8A929C)
-        p.c.setFillColor(rgb(0x9FD8F0).copy(alpha: 0.5)!); p.c.fillEllipse(in: CGRect(x: x + f * 8 - 5, y: p.groundY - y - 8, width: 10, height: 8))
-        if driver { face(p, x + f * 8 - 4, y + 2, w: 7, h: 4) }
-        let px = x - f * 15, blade = CGFloat(abs(sin(t * 18))) * 3
-        p.px(px - 0.5, y + 2.5 - blade / 2, 1, 1 + blade, 0x8A929C)
-        p.px(x - 10, y + 3.5, 20, 0.6, 0xA8862E)
-        p.px(x + f * 13, y + 4, 1.2, 1.2, 0xF7F0C8, 0.9)
+        // A giant jellyshroom: a pale stalk, a wide violet cap with glowing spots, tendrils drifting below.
+        let jc = x0 + X[.shroom]!, js = shake(w, .shroom), breathe = CGFloat(sin(t * 0.6)) * 0.6
+        p.px(jc - 2.5 + js, 0, 5, 17, 0xC8B8D8); p.px(jc - 1 + js, 0, 1.2, 17, 0xE0D4EA)
+        p.px(jc - 4 + js, 0, 8, 2, 0xA898C0)
+        p.c.setFillColor(rgb(0x7A4AB8)); p.c.fillEllipse(in: CGRect(x: jc - 24 + js, y: p.groundY - 27 - breathe, width: 48, height: 16 + breathe))
+        p.px(jc - 24 + js, 16, 48, 3, 0x000000, 0)                    // (cap underside sits at y 17-19)
+        p.c.setFillColor(rgb(0x5A3A98)); p.c.fillEllipse(in: CGRect(x: jc - 22 + js, y: p.groundY - 20, width: 44, height: 5))
+        for (k, (sx, sy)) in [(-14.0, 22.0), (-5, 24.5), (6, 23.5), (15, 21), (0, 21)].enumerated() {
+            let g = 0.55 + 0.35 * CGFloat(sin(t * 1.3 + Double(k) * 1.4))
+            p.px(jc + CGFloat(sx) - 1 + js, CGFloat(sy), 2.4, 1.6, 0xF2B8F8, g)
+        }
+        for k in 0..<7 {
+            let tx2 = jc - 18 + CGFloat(k) * 6 + js, len = 3 + CGFloat(k % 3) * 1.5
+            for j in 0..<Int(len) { p.px(tx2 + CGFloat(sin(t * 1.4 + Double(j) * 0.6 + Double(k))) * 0.6, 16 - CGFloat(j), 0.6, 1, 0xC88AF2, 0.6) }
+        }
     }
 
     // MARK: Pirate island: the island on the left two thirds, the sea on the right with a pirate ship.
 
     private static func pirate(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
         let X = World.fixedX, shore = x0 + 680
-        p.px(x0, -1, shore - x0, 1, 0xD9C08A, 0.45)
+        p.px(x0, -1, shore - x0 + 14, 2.4, 0xD9C08A)                                  // a thin layer of sand
+        for i in 0..<60 { p.px(x0 + CGFloat((i * 53) % 690), 0.4 + CGFloat(i % 3) * 0.3, 0.8, 0.5, i % 2 == 0 ? 0xC4A870 : 0xE8D4A4) }
+        p.px(shore - 30, -1, 44, 2.4, 0xB89A68, 0.5)                                       // wet sand at the waterline
         // The sea: waves rolling in, a beach slope.
         p.px(shore - 10, 0, 1004 - (shore - x0) + 10, 4, 0x1E5A7A); p.px(shore, 3, 1004 - (shore - x0), 1.2, 0x2E7A9A)
         for i in 0..<12 { p.px(shore + 6 + (CGFloat(i) * 29 + CGFloat(t * 7)).truncatingRemainder(dividingBy: 1004 - (shore - x0) - 12), 3.6, 6, 0.7, 0xBFE0EA, 0.7) }
-        p.poly([(shore - 24, 0), (shore, 0), (shore, 1.5)], 0xD9C08A, 0.8)
         let sf = (t * 0.25).truncatingRemainder(dividingBy: 1)                         // foam on the beach
         p.px(shore - 4 - CGFloat(sf) * 8, 0.5, 6, 0.8, 0xF4F1EA, 0.6 * (1 - CGFloat(sf)))
         if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
@@ -443,18 +473,8 @@ extension Scenery {
         sakura(p, x0 + 95, 12, 7, w.season, t + 3)                                // one more young tree
         // Tall: a big cherry tree.
         let tx = x0 + X[.tree]!, dx = shake(w, .tree, dur: 0.6)
-        p.px(tx - 2, 0, 4, 12, 0x4A3226); p.px(tx - 6, 10, 5, 2, 0x4A3226); p.px(tx + 2, 11, 6, 2, 0x4A3226)
-        let leaf: [UInt32]
-        switch w.season {
-        case .spring: leaf = [0xF2B8C8, 0xE8A0B8, 0xF7D0DC]
-        case .summer: leaf = [0x3C7038, 0x45803F, 0x4E8E46]
-        case .autumn: leaf = [0xC8463D, 0xD9622E, 0xB8302A]
-        case .winter: leaf = []
-        }
-        if leaf.isEmpty { p.px(tx - 11 + dx, 12, 22, 1.5, 0x4A3226); p.px(tx - 11 + dx, 13.5, 22, 1, snow, snowA) }
-        else { for (i, b) in [(-15, 11, 14, 6), (-3, 13, 18, 7), (-11, 17, 22, 6), (-5, 22, 12, 4)].enumerated() { p.px(tx + CGFloat(b.0) + dx, CGFloat(b.1), CGFloat(b.2), CGFloat(b.3), leaf[i % 3]) } }
-        if w.season == .spring { drift(p, tx - 7, t, 0xF2B8C8); drift(p, tx + 5, t + 2.7, 0xF7D0DC) }
-        if w.season == .autumn { drift(p, tx - 9, t, 0xD9622E) }
+        sakura(p, tx + dx, 13, 14, w.season, t)
+        if w.season == .spring { drift(p, tx + 6, t + 2.7, 0xFCE0EA) }
         if w.season == .spring, let n = w.nest { nest(p, tx - 17, n, t) }
         if w.inside == .tree && w.peek { face(p, tx - 5 + dx, 16) }
         // Home: the tea house.
@@ -519,21 +539,33 @@ extension Scenery {
             p.poly([(x0 + a.0, 0), (x0 + b.0, 0), (x0 + b.0, b.1), (x0 + a.0, a.1)], 0x3A4A5A, 0.22)
         }
         for i in 0..<18 { let px = x0 + CGFloat(i) * 57 + 8; p.poly([(px, 0), (px + 4, 0), (px + 2, 5 + CGFloat(i % 3))], 0x2A3A2A, 0.3) }   // pines
-        // Tall: a windmill pump turning slowly, a trough at its foot.
-        let wx = x0 + X[.tree]!, dx = shake(w, .tree, dur: 0.6)
-        p.poly([(wx - 6 + dx, 0), (wx - 4.6 + dx, 0), (wx + dx, 22), (wx - 1.2 + dx, 22)], 0x7A5A3A)
-        p.poly([(wx + 6 + dx, 0), (wx + 4.6 + dx, 0), (wx + 1.2 + dx, 22), (wx + dx, 22)], 0x7A5A3A)
-        for y in stride(from: 4.0, to: 20.0, by: 5.0) { p.px(wx - 5 + CGFloat(y) * 0.22 + dx, CGFloat(y), 10 - CGFloat(y) * 0.44, 0.7, 0x6A4A2A) }
-        let hub = (wx + dx, CGFloat(23.5))
-        for k in 0..<10 {
-            let a = Double(k) / 10 * 2 * .pi + t * 0.6
-            p.c.setStrokeColor(rgb(0x9A9A90)); p.c.setLineWidth(1.1)
-            p.c.move(to: CGPoint(x: hub.0, y: p.groundY - hub.1)); p.c.addLine(to: CGPoint(x: hub.0 + CGFloat(cos(a)) * 6, y: p.groundY - hub.1 - CGFloat(sin(a)) * 5.5))
-            p.c.strokePath()
+        for i in 0..<9 {                                                 // a telegraph line along the back
+            let px = x0 + 20 + CGFloat(i) * 120
+            p.px(px, 0, 1, 18, 0x4A3A2A, 0.55); p.px(px - 3, 16, 7, 0.8, 0x4A3A2A, 0.55)
+            if i < 8 { p.c.setStrokeColor(rgb(0x4A3A2A).copy(alpha: 0.4)!); p.c.setLineWidth(0.4)
+                p.c.move(to: CGPoint(x: px + 3, y: p.groundY - 16.5)); p.c.addQuadCurve(to: CGPoint(x: px + 117, y: p.groundY - 16.5), control: CGPoint(x: px + 60, y: p.groundY - 13)); p.c.strokePath() }
         }
-        p.px(hub.0 + 1, 22.8, 7, 1.4, 0x9A9A90); p.poly([(hub.0 + 7, 21.5), (hub.0 + 10, 21.5), (hub.0 + 10, 25.5)], 0x8A8A80)
-        p.px(wx + 7, 0, 10, 3, 0x6A4A2A); p.px(wx + 8, 2.4, 8, 0.6, 0x4A7AA8)
-        if w.inside == .tree && w.peek { face(p, wx - 4 + dx, 17, w: 8, h: 4) }
+        // Tall: a railroad water tower: a wooden tank with iron bands on a trestle, a spout.
+        let wx = x0 + X[.tree]!, dx = shake(w, .tree, dur: 0.6)
+        for lx in [wx - 8, wx + 6] { p.px(lx + dx, 0, 2, 14, 0x5A3A20) }
+        p.poly([(wx - 7 + dx, 1), (wx - 5.5 + dx, 1), (wx + 7 + dx, 12), (wx + 5.5 + dx, 12)], 0x6A4A2A)
+        p.poly([(wx + 7 + dx, 1), (wx + 5.5 + dx, 1), (wx - 7 + dx, 12), (wx - 5.5 + dx, 12)], 0x6A4A2A)
+        p.px(wx - 10 + dx, 14, 20, 1.2, 0x5A3A20)
+        p.px(wx - 9 + dx, 15.2, 18, 10, 0x8A6038); for k in stride(from: -8.0, to: 9.0, by: 2.5) { p.px(wx + CGFloat(k) + dx, 15.2, 0.4, 10, 0x6A4A2A) }
+        for y in [17.0, 22.0] as [CGFloat] { p.px(wx - 9 + dx, y, 18, 0.8, 0x3A3A3A) }
+        p.poly([(wx - 10 + dx, 25), (wx + 10 + dx, 25), (wx + dx, 29)], 0x5A4A42)
+        p.px(wx + 9 + dx, 16, 4, 1, 0x3A3A3A); p.px(wx + 12 + dx, 13, 1, 3, 0x3A3A3A)
+        if w.inside == .tree && w.peek { face(p, wx - 4 + dx, 26, w: 8, h: 3) }
+        // A cattle skull by the trail, and now and then a tumbleweed rolling past.
+        let sk = x0 + 640
+        p.px(sk - 2, 0, 4, 2.5, 0xE8E0D0); p.px(sk - 1.5, 2.5, 3, 1.5, 0xE8E0D0); p.px(sk - 1.2, 1.4, 0.8, 0.8, 0x3A2A20); p.px(sk + 0.4, 1.4, 0.8, 0.8, 0x3A2A20)
+        p.px(sk - 5, 3.2, 3, 0.8, 0xE8E0D0); p.px(sk + 2, 3.2, 3, 0.8, 0xE8E0D0); p.px(sk - 5.5, 4, 1, 1, 0xE8E0D0); p.px(sk + 4.5, 4, 1, 1, 0xE8E0D0)
+        let tw = (t / 70).truncatingRemainder(dividingBy: 1)
+        if tw < 0.45 {
+            let rx = x0 - 20 + CGFloat(tw / 0.45) * 1050, ry = 3 + CGFloat(abs(sin(t * 3))) * 2.5
+            p.c.setStrokeColor(rgb(0x9A7A4A)); p.c.setLineWidth(0.6)
+            for k in 0..<3 { p.c.strokeEllipse(in: CGRect(x: rx - 3 + CGFloat(k) * 0.6, y: p.groundY - ry - 3 + CGFloat(k % 2) * 0.6, width: 6 - CGFloat(k), height: 6 - CGFloat(k))) }
+        }
         // Home: a two-storey clapboard house with a porch, a rocking chair, a lantern and a stone chimney.
         let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
         p.px(hx + 4, 0, 56, 22, 0xB89A70)
@@ -552,10 +584,6 @@ extension Scenery {
         let rk = CGFloat(sin(t * 1.2)) * 0.6                            // the rocking chair
         p.px(hx + 50 + rk, 3, 5, 1, 0x5A3A20); p.px(hx + 54 + rk, 3, 1, 6, 0x5A3A20); p.px(hx + 49, 0.5, 7, 0.8, 0x5A3A20)
         p.px(hx + 23, 8, 1.6, 2, 0xF2C14E, 0.5 + 0.2 * CGFloat(sin(t * 3)))   // porch lantern
-        // A hitching rail and a water trough.
-        let rx = x0 + 600
-        p.px(rx - 12, 0, 1.4, 7, 0x5A3A20); p.px(rx + 10, 0, 1.4, 7, 0x5A3A20); p.px(rx - 13, 6, 25, 1.2, 0x6A4A2A)
-        p.px(rx - 9, 0, 16, 3.5, 0x6A4A2A); p.px(rx - 8, 2.6, 14, 0.7, 0x4A7AA8)
         // Sleeping spot: a covered wagon.
         let sc = x0 + X[.tent]!, door = sc - 11, sd = shake(w, .tent)
         p.px(sc - 22 + sd, 4, 44, 5, 0x7A5230)
@@ -623,12 +651,20 @@ extension Scenery {
         }
         homeState(p, hx, w, t, windows: [30, 44], wy: 8, chimney: (40, 27))
         for (fx, col) in [(hx + 4.0, 0xE8668C), (hx + 60, 0xF2C14E), (hx + 26, 0xE8663D)] as [(CGFloat, UInt32)] { p.px(fx, 6, 2, 2, col) }
-        // Water: a swamp with a log bridge.
-        let rc = x0 + X[.river]!, half = World.width[.river]! / 2
-        p.px(rc - half - 4, 0, half * 2 + 8, 3, 0x2E4A2A); p.px(rc - half, 0.5, half * 2, 2.5, 0x3A5A30)
-        for i in 0..<4 { p.px(rc - half + 8 + CGFloat(i) * 24, 2.4, 4, 1, 0x5E8A3A) }
-        walkway(p, rc, deck: 0x7A5A3A, post: 0x5A4228, steps: 0x6A4A30)
-        if let r = w.reactions[.river], r < 1 { p.px(rc + 10 - CGFloat(r) * 14, 2.5, 2 + CGFloat(r) * 28, 0.8, 0x8AB88A, 0.8 * (1 - CGFloat(r))) }
+        // A long-necked dinosaur skeleton half buried in the ground: skull, neck bones, ribs, tail.
+        let fx = x0 + 600
+        p.px(fx - 46, -1, 92, 2, 0x6A5A3A, 0.6)
+        for k in 0..<7 { p.px(fx - 44 + CGFloat(k) * 4.2, 1 + CGFloat(k) * 0.5, 3, 1.4, 0xD8CCB0) }                   // tail
+        for k in 0..<6 {                                                                                          // ribs
+            let rx = fx - 14 + CGFloat(k) * 5
+            p.c.setStrokeColor(rgb(0xD8CCB0)); p.c.setLineWidth(1.1)
+            p.c.addArc(center: CGPoint(x: rx, y: p.groundY - 1), radius: 6 - abs(CGFloat(k) - 2.5) * 0.6, startAngle: .pi * 1.05, endAngle: .pi * 1.95, clockwise: false)
+            p.c.strokePath()
+        }
+        p.px(fx - 15, 6.5, 30, 1.4, 0xD8CCB0)                                                                    // spine
+        for k in 0..<6 { p.px(fx + 15 + CGFloat(k) * 3, 7 + CGFloat(k) * 1.8, 2.4, 1.6, 0xD8CCB0) }                // neck
+        p.px(fx + 32, 17, 7, 3.5, 0xD8CCB0); p.px(fx + 38, 17, 3, 2, 0xD8CCB0); p.px(fx + 34, 18.5, 1.6, 1.4, 0x3A2A20)   // skull
+        for (vx, vh) in [(-30.0, 3.0), (-6, 4), (24, 3)] as [(CGFloat, CGFloat)] { p.px(fx + vx, 0, 0.8, vh, 0x3F7A34); p.px(fx + vx + 1, 0, 0.8, vh - 1, 0x4E8E40) }
         // The temple: mossy stepped stone, a carved band on each tier, a small shrine on top with a slow golden
         // glow (brighter while Claude meditates), torches on the second tier.
         let tc = x0 + X[.temple]!, ts = shake(w, .temple)
@@ -670,7 +706,6 @@ extension Scenery {
         for (i, (bx, bw, bh)) in far.enumerated() {                    // brutalist slabs: setbacks, a light strip, few windows
             let x = x0 + bx
             p.px(x, 0, bw, bh, 0x1A1E2C, 0.85); p.px(x + 3, bh, bw - 6, 1.5, 0x1A1E2C, 0.85)
-            p.px(x + bw - 3, 2, 0.8, bh - 4, i % 2 == 0 ? 0x4FD8E8 : 0xE84FA8, 0.25)
             for j in 0..<Int(bw / 8) where (i + j) % 3 == 0 { p.px(x + 3 + CGFloat(j) * 8, bh - 5 - CGFloat((i * j) % 3) * 4, 4, 1, 0xE8C27A, 0.18) }
         }
         for (bx, by, bw, bh, c0, c1) in [(120.0, 12.0, 14.0, 8.0, 0xE84FA8, 0x8A4FE8), (775, 14, 16, 9, 0x4FD8E8, 0x4FE8A8)] as [(CGFloat, CGFloat, CGFloat, CGFloat, UInt32, UInt32)] {
@@ -682,7 +717,6 @@ extension Scenery {
         let bx = x0 + X[.tree]!, bd = shake(w, .tree, dur: 0.6)
         p.px(bx - 9 + bd, 0, 18, 16, 0x2A2E3A); p.px(bx - 7 + bd, 16, 14, 6, 0x2A2E3A); p.px(bx - 5 + bd, 22, 10, 3, 0x2A2E3A)
         p.px(bx - 10 + bd, 15.6, 20, 0.6, 0x3A3F4A); p.px(bx - 8 + bd, 21.6, 16, 0.6, 0x3A3F4A)
-        p.px(bx + bd - 0.4, 0, 0.8, 25, 0xE84FA8, 0.6 + 0.15 * CGFloat(sin(t * 1.5)))
         for (i, (wx, wy)) in [(-6.0, 12.0), (3, 12), (-6, 6), (3, 6), (-4, 18), (2, 18)].enumerated() {
             p.px(bx + CGFloat(wx) + bd, CGFloat(wy), 3, 2, Int(t * 0.2 + Double(i * 3)) % 5 == 0 ? 0xE8C27A : 0x15161E, 0.8)
         }
@@ -697,13 +731,12 @@ extension Scenery {
         }
         p.px(hx + 50, 11, 8, 5, 0x5A5E6A); p.px(hx + 51, 12, 6, 3, 0x3A3E48); p.px(hx + 6, 13, 7, 4, 0x5A5E6A)
         p.px(hx + 53, 13, 2, 1, Int(t * 8) % 2 == 0 ? 0x6E747A : 0x4A505E)
-        p.px(hx + 2, 0, 1.5, 27, 0xE84FA8, 0.55 + 0.15 * CGFloat(sin(t * 2)))
         p.c.setStrokeColor(rgb(0x15161E)); p.c.setLineWidth(0.6)
         p.c.move(to: CGPoint(x: hx + 60, y: p.groundY - 25)); p.c.addQuadCurve(to: CGPoint(x: hx + 86, y: p.groundY - 22), control: CGPoint(x: hx + 73, y: p.groundY - 17))
         p.c.strokePath()
         p.px(hx + 12 + hd, 0, 10, 13, w.doorOpen ? 0x0A0C12 : 0x5A5E6A); p.px(hx + 13 + hd, 12, 8, 0.6, 0x4FD8E8, 0.5)
         p.px(hx + 23.5, 6, 1.5, 2, Int(t * 2) % 2 == 0 ? 0x8FE8A8 : 0x3A5A40)
-        for wx in [hx + 30, hx + 44] { p.px(wx, 6, 10, 8, 0x15161E); p.px(wx + 1, 7, 8, 6, wx == hx + 30 ? 0xF2A33C : 0x1C2430, wx == hx + 30 ? 0.45 : 1) }
+        for wx in [hx + 30, hx + 44] { p.px(wx, 6, 10, 8, 0x15161E); p.px(wx + 1, 7, 8, 6, 0x1C2430) }
         homeState(p, hx, w, t, windows: [30, 44], chimney: (40, 27))
         for j in 0..<3 {
             let u = (t * 0.35 + Double(j) / 3).truncatingRemainder(dividingBy: 1)

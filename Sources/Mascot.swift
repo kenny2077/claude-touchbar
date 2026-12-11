@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, subRide, captain, meditate, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -79,7 +79,6 @@ enum Mood: String, CaseIterable {
         case .roverRide: return "Rover ride (moon)"
         case .moonJump: return "Moon jump (moon)"
         case .scanning: return "Scanning plants (sea)"
-        case .subRide: return "Submarine (sea)"
         case .captain: return "On the ship (pirate)"
         case .meditate: return "Meditating (jungle)"
         case .noodles: return "Noodles (city)"
@@ -117,7 +116,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .subRide, .captain, .meditate, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -1192,7 +1191,7 @@ enum Renderer {
         case .arcade:
             drawMascot(c, arcadePose(t))
 
-        case .visiting, .climbing, .reading, .roverRide, .subRide, .captain:   // only seen on the way in / out
+        case .visiting, .climbing, .reading, .roverRide, .captain:   // only seen on the way in / out
             drawMascot(c, standPose(t))
 
         case .waiting:

@@ -69,7 +69,7 @@ the planks.
 
 | What | When |
 |---|---|
-| Seasons | The four seasons cycle once a day, six hours each: 00-06 winter (snow, a snowman, bare tree), 06-12 spring (blossom), 12-18 summer, 18-24 autumn (orange leaves) |
+| Seasons | The four seasons cycle once a day, six hours each: 00-06 winter (snow, a snowman, bare tree), 06-12 spring (blossom), 12-18 summer, 18-24 autumn (orange leaves). Pick one season to keep under World > Season. |
 | Bird | Lands on the tree every few minutes; flies off when Claude comes near |
 | Cat | Now and then sleeps by the fire for a few minutes; tap it and it wags its tail |
 | Helpers | While subagents run, one or two small Claudes help with the same work, then leave |
@@ -79,17 +79,18 @@ the planks.
 Eight worlds take turns, one a week in a random order (each block of eight weeks shows all of them, never the
 same one twice in a row), or pick one in the menu bar under **World**. Each world has its own places, and Claude
 only does what makes sense there (no football on the moon, no fishing in the city). Only the riverside and the tea
-village turn through the seasons.
+village turn through the seasons: winter 0-6 h, spring 6-12 h, summer 12-18 h, autumn 18-24 h, or one season picked in
+the menu under **World > Season**.
 
 | World | Home | Tall thing | Water | Sleeping spot | Warm spot | Friend | Flyer | Ball | Claude wears |
 |---|---|---|---|---|---|---|---|---|---|
 | Riverside home | Cottage | Apple tree | River and bridge | Tent | Campfire | Cat | Swallow | Football | - |
 | Moon outpost | Hab module | A glass greenhouse room with grow lights and twelve kinds of crops | - | Hab module | - | - | Drone | - | A white spacesuit |
-| Under the sea | Sea base with a glass dome | Glowing tree coral | - | Sea base | - | - | Fish | - | - |
+| Under the sea | Ocean monument of prismarine with sea lanterns | Table corals on a rock, a brain coral | - | Ocean monument | - | - | Fish | - | - |
 | Pirate island | Beach hut | Palm tree | The sea, on the right third | Hammock between two palm trees | Beach fire | Crab | Parrot | Coconut | Bandana and an eye patch |
-| Tea village | Tea house | Big cherry tree, young cherry trees on the left | Koi pond, stone bridge | Pavilion in a bamboo grove | Tea brazier | Cat | Swallow | - | Straw hat |
-| Wild west | Two-storey clapboard house, porch, rocking chair | Windmill pump | - | Covered wagon | Campfire and coffee | - | Hawk | - | Cowboy hat |
-| Dino jungle | Hut on stilts with a leaf roof | Cycad | Swamp, log bridge | Hut | Campfire | - | Pterosaur | - | Explorer helmet |
+| Tea village | Tea house | Big cherry tree, young cherry trees on the left | Koi pond, stone bridge | Pavilion in a bamboo grove | A teapot on a brazier | Cat | Swallow | - | Straw hat |
+| Wild west | Two-storey clapboard house, porch, rocking chair | Railroad water tower | - | Covered wagon | Campfire and coffee | - | Hawk | - | Cowboy hat |
+| Dino jungle | Hut on stilts with a leaf roof | Cycad | - (a dinosaur skeleton half buried) | Hut | Campfire | - | Pterosaur | - | Explorer helmet |
 | Neon city | Concrete apartment with a neon strip | A slim neon tower | - | Capsule hotel | - | - | - | - | Visor |
 
 World specials:
@@ -97,9 +98,9 @@ World specials:
 | World | Specials |
 |---|---|
 | Moon outpost | Claude works the giant radio dish (now and then a signal comes in), drives the six-wheeled rover off its charging pad and back, does big slow moon jumps, and walks with a floaty bounce. Earth rises and sets; a ringed planet and a black hole's turning ring hang in the sky. The rocket lifts off every half hour or so and lands again. |
-| Under the sea | A deep-sea research feel: blue water, light from far above, marine snow, glowing sea grass and coral. Claude scans the glowing plants and takes the little yellow submarine out and back. Now and then a huge shadow passes far behind. |
-| Pirate island | The island takes the left two thirds, the sea and a pirate ship the right. Claude sits on deck in a bandana and an eye patch, and fishes from the beach. |
-| Wild west | Far mountains and pines, a windmill pump turning, a hitching rail and trough. |
+| Under the sea | Blue water with light from far above, marine snow, a faint creepvine forest. Creepvines with glowing seed clusters, table corals, a brain coral breathing bubbles, blue palms, a glowing pink hairy plant, and a giant violet jellyshroom with glowing spots. Claude scans the glowing plants. Now and then a huge shadow passes far behind. |
+| Pirate island | The island takes the left two thirds on a thin layer of sand that turns wet at the waterline; the sea and a pirate ship take the right. Claude sits on deck in a bandana and an eye patch, and fishes from the beach. |
+| Wild west | Far mountains and pines, a telegraph line along the back, a railroad water tower, a cattle skull by the trail, and now and then a tumbleweed rolling past. |
 | Dino jungle | Rainforest plants on the left. An old mossy temple with a glowing shrine and two torches; Claude stands before it and meditates, and the shrine glows brighter. |
 | Neon city | Claude eats takeout noodles outside its apartment, buys a can, plays the arcade cabinet and climbs the neon tower. Far off: hazy concrete towers and a huge stepped pyramid. Signs are colour fields only, no text. |
 

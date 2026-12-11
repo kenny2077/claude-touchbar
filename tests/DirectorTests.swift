@@ -692,9 +692,11 @@ func testWorldSpecials() {
     let (m, rover, _) = seen(.moon)
     check(m.contains(.listening) && rover && m.contains(.moonJump), "moon: radio dish, rover rides, moon jumps")
     check(!m.contains(.fishing) && !m.contains(.kicking) && !m.contains(.warming), "moon: no fishing, football or fire")
-    let (o, sub, _) = seen(.ocean)
-    check(o.contains(.scanning) && sub && !o.contains(.fishing) && !o.contains(.roasting) && !o.contains(.kicking),
-          "sea: scanning and submarine rides; no fishing, roasting or football")
+    let (o, _, _) = seen(.ocean)
+    check(o.contains(.scanning) && !o.contains(.fishing) && !o.contains(.roasting) && !o.contains(.kicking),
+          "sea: scanning; no fishing, roasting or football")
+    let (v, _, _) = seen(.village)
+    check(!v.contains(.roasting) && v.contains(.fishing), "village: fishing at the pond; no marshmallows at the teapot")
     let (pi, _, _) = seen(.pirate)
     check(pi.contains(.captain) && pi.contains(.fishing), "pirate: Claude sits on the ship, fishes from the shore")
     let (j, _, _) = seen(.jungle)
@@ -704,6 +706,10 @@ func testWorldSpecials() {
     let (c, _, _) = seen(.cyber)
     check(c.contains(.noodles) && c.contains(.vending) && c.contains(.arcade) && c.contains(.visiting) && !c.contains(.fishing),
           "city: noodles, vending machine, arcade, a home to visit; no fishing")
+    let fs = Director(seed: 1); fs.theme = .village; fs.fixedSeason = .spring; fs.clock(hour: 14)
+    check(fs.update(.idle, now: 0.1).world.season == .spring, "a season picked in the menu holds all day")
+    fs.fixedSeason = nil
+    check(fs.update(.idle, now: 0.2).world.season == season(hour: 14), "back to seasons through the day")
     let d = Director(seed: 1); d.theme = .moon; d.preview(.fishing, now: 0)
     check(d.update(.idle, now: 0.1).mood != .fishing, "a preview of something the world does not have is ignored")
 }

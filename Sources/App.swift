@@ -142,6 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
     private let diaryItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let worldMenu = NSMenu()
     private static let worldKey = "world"            // "auto" or a WorldTheme raw value
+    private static let seasonKey = "season"          // "auto" or a Season name
     private var workSeconds = 0.0, lastWorkSave = 0.0, lastFrame = 0.0, workDay = "", lastCalendar = -100.0
     private var lastPoll = 0.0
     private var hidden = false
@@ -328,14 +329,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
     }
     private func refreshWorldMenu() {
         let choice = UserDefaults.standard.string(forKey: Self.worldKey) ?? "auto"
+        let seasonChoice = UserDefaults.standard.string(forKey: Self.seasonKey) ?? "auto"
+        director.fixedSeason = Season.allCases.first { "\($0)" == seasonChoice }
         worldMenu.removeAllItems()
-        let auto = worldMenu.addItem(withTitle: "A new world every week", action: #selector(pickWorld(_:)), keyEquivalent: "")
-        auto.representedObject = "auto"; auto.target = self; auto.state = choice == "auto" ? .on : .off
-        worldMenu.addItem(.separator())
-        for th in WorldTheme.allCases {
-            let it = worldMenu.addItem(withTitle: th.title, action: #selector(pickWorld(_:)), keyEquivalent: "")
-            it.representedObject = th.rawValue; it.target = self; it.state = choice == th.rawValue ? .on : .off
+        func item(_ title: String, _ raw: String, _ on: Bool, _ action: Selector) {
+            let it = worldMenu.addItem(withTitle: title, action: action, keyEquivalent: "")
+            it.representedObject = raw; it.target = self; it.state = on ? .on : .off
         }
+        item("A new world every week", "auto", choice == "auto", #selector(pickWorld(_:)))
+        for (group, worlds) in [("Home and nearby", [WorldTheme.riverside, .village]),
+                                ("Adventures", [WorldTheme.pirate, .western, .jungle]),
+                                ("Far away", [WorldTheme.moon, .ocean, .cyber])] {
+            worldMenu.addItem(.separator()); worldMenu.addItem(.sectionHeader(title: group))
+            for th in worlds { item(th.title, th.rawValue, choice == th.rawValue, #selector(pickWorld(_:))) }
+        }
+        worldMenu.addItem(.separator()); worldMenu.addItem(.sectionHeader(title: "Season (Riverside, Tea village)"))
+        item("Through the day (6 hours each)", "auto", seasonChoice == "auto", #selector(pickSeason(_:)))
+        for (se, title) in [(Season.spring, "Spring (cherry blossom)"), (.summer, "Summer"), (.autumn, "Autumn"), (.winter, "Winter")] {
+            item(title, "\(se)", seasonChoice == "\(se)", #selector(pickSeason(_:)))
+        }
+    }
+    @objc private func pickSeason(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String else { return }
+        UserDefaults.standard.set(raw, forKey: Self.seasonKey)
+        refreshWorldMenu()
+        showBar()
     }
     @objc private func pickWorld(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String else { return }

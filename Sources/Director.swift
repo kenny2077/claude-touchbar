@@ -63,7 +63,7 @@ final class Director {
         (.roasting, 2), (.juggling, 1), (.reading, 2),   // reading: only at night
         (.leafPile, 2), (.snowball, 2), (.firecracker, 3), (.watching, 8),   // by season / holiday
         (.listening, 3), (.roverRide, 2), (.moonJump, 2),    // the moon
-        (.scanning, 3), (.subRide, 2),                       // under the sea
+        (.scanning, 3),                                      // under the sea
         (.captain, 3),                                       // the pirate island
         (.meditate, 3),                                      // the dino jungle
         (.noodles, 3), (.vending, 2), (.arcade, 2)]          // the neon city
@@ -144,9 +144,11 @@ final class Director {
     }
 
     /// The local hour drives the season (four per day) and the night.
+    /// A season picked in the menu; nil = the seasons turn through the day.
+    var fixedSeason: Season? { didSet { clock(hour: lastHour) } }
     func clock(hour: Int) {
         lastHour = hour
-        world.season = world.theme.hasSeasons ? season(hour: hour) : .summer
+        world.season = world.theme.hasSeasons ? (fixedSeason ?? season(hour: hour)) : .summer
         world.night = isNight(hour: hour)
     }
     private var lastHour = 12
@@ -229,7 +231,6 @@ final class Director {
         case .roverRide: return Plan(mood: m, prop: .garage, stand: World.fixedX[.garage]!, facing: nil, duration: .infinity)
         case .moonJump: return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: Self.moonJumpFor)
         case .scanning: return Plan(mood: m, prop: nil, stand: World.fixedX[.scanner]! - 28, facing: 1, duration: randomDuration(6, 9))
-        case .subRide: return Plan(mood: m, prop: .sub, stand: World.fixedX[.sub]!, facing: nil, duration: .infinity)
         case .captain: return Plan(mood: m, prop: .ship, stand: World.fixedX[.ship]! - 62, facing: nil, duration: randomDuration(15, 25))
         case .meditate: return Plan(mood: m, prop: nil, stand: World.fixedX[.temple]! - 38, facing: 1, duration: randomDuration(10, 16))
         case .noodles: return Plan(mood: m, prop: nil, stand: World.fixedX[.cottage]! + 40, facing: -1, duration: randomDuration(8, 12))
@@ -298,7 +299,6 @@ final class Director {
         case .roverRide: return World.has(.garage)
         case .moonJump: return world.theme == .moon
         case .scanning: return World.has(.scanner)
-        case .subRide: return World.has(.sub)
         case .captain: return World.has(.ship)
         case .meditate: return World.has(.temple)
         case .noodles: return world.theme == .cyber
@@ -645,7 +645,7 @@ final class Director {
             world.asleep = p.mood == .sleeping
             world.reading = p.mood == .reading
             world.peek = (p.mood != .sleeping && inside.truncatingRemainder(dividingBy: 4) > 3) || now < knockPeekUntil
-            if p.mood == .roverRide || p.mood == .subRide {    // drive / dive out over the open ground and back
+            if p.mood == .roverRide {                          // drive out over the open ground and back
                 world.peek = false
                 if rideTarget == nil { rideTarget = 360 + CGFloat(rng.unit()) * 160; rideBack = false }
                 if walk(to: rideBack ? World.fixedX[prop]! : rideTarget!, speed: 40, dt: dt) {

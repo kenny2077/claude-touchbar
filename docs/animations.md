@@ -88,7 +88,7 @@ the menu under **World > Season**.
 | Moon outpost | Hab module | A glass greenhouse room with grow lights and twelve kinds of crops | - | Hab module | - | - | Drone | - | A white spacesuit |
 | Under the sea | Ocean monument of prismarine with sea lanterns, its door in the middle | A coral head (staghorn, sea fan, tube sponges, brain coral) | - | Ocean monument | - | - | Fish | - | - |
 | Pirate island | Beach hut | Palm tree | The sea, on the right third (Claude fishes from the ship's bow) | Hammock between two palm trees | Beach fire | Crab | Parrot | Coconut | Bandana and a big eye patch |
-| Tea village | Tea house | Big cherry tree, young cherry trees on the left | Koi pond, stone bridge | Pavilion in a bamboo grove | A teapot on a brazier | - | Swallow | - | A black ninja hood with a red band |
+| Tea village | Tea house | Big cherry tree, young cherry trees on the left | Koi pond, stone bridge | Pavilion in a bamboo grove | A teapot on a brazier | - | Swallow | - | - |
 | Wild west | Two-storey clapboard house, porch, rocking chair | Railroad water tower | - | Covered wagon | Campfire and coffee | - | Hawk | - | Cowboy hat |
 | Dino jungle | Hut on stilts with a leaf roof | Cycad | - (a fossil lab: a culture vat with an egg inside, an analyzer) | Hut | Campfire | - | Pterosaur | - | Explorer helmet |
 | Neon city | Concrete apartment with a neon strip | A slim neon tower | - | Capsule hotel | - | - | - | - | Visor |

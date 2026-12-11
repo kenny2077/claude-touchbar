@@ -986,7 +986,7 @@ enum Renderer {
         case .moon: return .spaceHelmet
         case .ocean: return nil
         case .pirate: return .bandana
-        case .village: return .ninjaHood
+        case .village: return nil
         case .western: return .cowboyHat
         case .jungle: return .pithHelmet
         case .cyber: return .visor

@@ -162,20 +162,20 @@ extension Scenery {
         for i in 0..<14 { if Int(t * 1.5 + Double(i) * 3) % 5 != 0 { p.px(x0 + CGFloat(i) * 71 + 20, 18 + CGFloat((i * 7) % 11), 0.8, 0.8, 0xE8E8F0, 0.4) } }
         // A glass greenhouse room: a metal frame with glass panels, a flat roof with a light strip, grow lights
         // glowing inside, an airlock door at the end, over rows of corn, sunflowers, tomatoes, lettuce and carrots.
-        let gx = x0 + X[.tree]!, gd = shake(w, .tree, dur: 0.6), half: CGFloat = 45, top: CGFloat = 24
+        let gx = x0 + X[.tree]!, gd = shake(w, .tree, dur: 0.6), half: CGFloat = 70, top: CGFloat = 26
         p.px(gx - half - 2 + gd, 0, half * 2 + 4, 2, 0x6E747A)                                // base
         p.px(gx - half + gd, 2, half * 2, top - 2, 0x9FD8C8, 0.1)                            // glass
         p.px(gx - half + gd, 2, half * 2, 3, 0x3A2E24, 0.9)                                  // soil bed
-        for k in stride(from: -half, through: half, by: 15) { p.px(gx + k - 0.5 + gd, 2, 1, top - 2, 0xB8BEC6, 0.75) }   // mullions
+        for k in stride(from: -half, through: half, by: 14) { p.px(gx + k - 0.5 + gd, 2, 1, top - 2, 0xB8BEC6, 0.75) }   // mullions
         p.px(gx - half + gd, 13, half * 2, 0.5, 0xC9E0F0, 0.25)                              // transom
         p.px(gx - half - 2 + gd, top, half * 2 + 4, 1.6, 0xC9CED6); p.px(gx - half - 2 + gd, top + 1.6, half * 2 + 4, 0.5, 0x8A929C)
         p.px(gx - half + gd, top - 0.6, half * 2, 0.6, 0x4FD8E8, 0.45 + 0.1 * CGFloat(sin(t * 0.8)))   // roof light strip
-        for k in 0..<5 { p.px(gx - 38 + CGFloat(k) * 17 + gd, top - 3, 9, 1, 0xE88FD8, 0.55) }     // grow lights
+        for k in 0..<8 { p.px(gx - 62 + CGFloat(k) * 17.5 + gd, top - 3, 9, 1, 0xE88FD8, 0.55) }     // grow lights
         p.px(gx - half + gd, 3, half * 2, top - 5, 0xE88FD8, 0.04)                           // their pink glow
         p.px(gx - half - 6 + gd, 0, 6, 15, 0xB8BEC6); p.px(gx - half - 5 + gd, 1, 4, 12, 0x5E6670)      // airlock
         p.px(gx - half - 5 + gd, 10.5, 4, 0.6, 0x4FD8E8, 0.6); p.px(gx - half - 6 + gd, 15, 6, 1, 0x8A929C)
-        p.px(gx + 14 + gd, top + 2.1, 6, 2, 0xA7AFB8); p.px(gx + 15 + gd, top + 4, 0.6, 2, 0x9AA2AC)   // roof vent and antenna
-        let crops: [(CGFloat, Int)] = [(-38, 0), (-31, 0), (-24, 1), (-16, 2), (-9, 2), (-2, 3), (5, 3), (12, 1), (19, 4), (26, 4), (33, 2)]
+        p.px(gx + 30 + gd, top + 2.1, 8, 1.4, 0xA7AFB8)                                     // roof vent
+        let crops: [(CGFloat, Int)] = (0..<19).map { (-63 + CGFloat($0) * 7, [0, 0, 1, 2, 2, 3, 3, 1, 4, 4, 2, 0, 1, 3, 4, 2, 0, 3, 1][$0]) }
         for (i, (cx, kind)) in crops.enumerated() {
             let x = gx + cx + gd, sway = CGFloat(sin(t * 0.7 + Double(i))) * 0.3
             switch kind {
@@ -819,7 +819,7 @@ extension Scenery {
     /// The bird's role: a little drone, a fish, a parrot, a swallow, a hawk, a pterosaur or a neon drone.
     static func themedFlyer(_ p: Pen, _ treeX: CGFloat, _ w: WorldState, _ t: Double) {
         guard let b = w.bird else { return }
-        let perch = w.theme == .moon ? (treeX + 70, CGFloat(14)) : (treeX + 31, CGFloat(19))   // moon: beside the greenhouse
+        let perch = w.theme == .moon ? (treeX + 104, CGFloat(14)) : (treeX + 31, CGFloat(19))   // moon: beside the greenhouse
         var bx = perch.0, by = perch.1
         switch b.phase {
         case .flyIn: let k = CGFloat(power2Out(b.k)); bx = perch.0 - 120 * (1 - k); by = perch.1 + 9 * (1 - k) * (1 - k)

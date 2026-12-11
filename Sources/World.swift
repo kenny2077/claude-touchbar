@@ -46,7 +46,7 @@ enum World {
                                   .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .sub: 44, .ship: 70, .temple: 50,
                                   .vending: 18, .arcade: 24]
         switch layout {
-        case .moon: w[.tree] = 90
+        case .moon: w[.tree] = 140
         case .ocean: w[.cottage] = 80; w[.tree] = 30
         case .western: w[.tree] = 30; w[.cottage] = 70
         case .cyber: w[.tree] = 40; w[.tent] = 56

@@ -138,8 +138,16 @@ final class Director {
 
     /// The local hour drives the season (four per day) and the night.
     func clock(hour: Int) {
-        world.season = season(hour: hour)
+        lastHour = hour
+        world.season = world.theme.hasSeasons ? season(hour: hour) : .summer
         world.night = isNight(hour: hour)
+    }
+    private var lastHour = 12
+
+    /// The world Claude lives in this week (see WorldTheme).
+    var theme: WorldTheme {
+        get { world.theme }
+        set { world.theme = newValue; clock(hour: lastHour); if !newValue.hasSeasons { world.snowball = nil } }
     }
 
     /// Plays a reaction now, from its start (a new tap restarts it even mid-reaction).
@@ -240,8 +248,8 @@ final class Director {
     private func allowed(_ m: Mood) -> Bool {
         switch m {
         case .reading: return world.night
-        case .leafPile: return world.season == .autumn
-        case .snowball: return world.season == .winter
+        case .leafPile: return world.theme.hasSeasons && world.season == .autumn
+        case .snowball: return world.theme.hasSeasons && world.season == .winter
         case .firecracker: return world.holiday == .springFestival(firecrackers: true)
         case .watching: return world.holiday == .newYear
         case .kicking, .juggling: return !world.ballTaken

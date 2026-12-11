@@ -125,6 +125,10 @@ h2 { font-size: clamp(38px, 5vw, 68px); }
 
 
 .world .bar-flat { margin-top: 56px; }
+.world-list { list-style: none; margin: 56px 0 0; padding: 0; display: grid; gap: 22px; }
+.world-list li { display: grid; gap: 8px; }
+.world-list img { width: 100%; height: auto; aspect-ratio: 1004 / 30; image-rendering: pixelated; background: #000; border-radius: 10px; }
+.world-list span { font-family: "Silkscreen", monospace; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
 .pipeline { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; position: relative; }
 .oled { position: relative; background: var(--oled); border-radius: 14px; padding: 22px 22px 20px; margin-right: 28px; box-shadow: 0 0 0 1px #3c3d41; }
 .oled:last-child { margin-right: 0; }

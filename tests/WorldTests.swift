@@ -75,5 +75,16 @@ func testHolidays() {
           && nestStage(daysSinceStart: 7) == 0, "the nest's 7-day cycle")
 }
 
-func runWorldTests() { testHolidays(); testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testCampfireHitWidth()
+func testWeeklyWorlds() {
+    var repeats = 0
+    for block in 0..<30 {
+        let ws = (0..<8).map { weeklyTheme(week: block * 8 + $0) }
+        check(Set(ws).count == 8, "every 8 weeks show all 8 worlds (block \(block))")
+    }
+    for w in 0..<400 where weeklyTheme(week: w) == weeklyTheme(week: w + 1) { repeats += 1 }
+    check(repeats == 0, "never the same world two weeks in a row")
+    check((0..<16).map { weeklyTheme(week: $0) } != (0..<16).map { weeklyTheme(week: $0 + 8) }, "the order changes from block to block")
+}
+
+func runWorldTests() { testWeeklyWorlds(); testHolidays(); testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testCampfireHitWidth()
     testPropAtFixed(); testPropAtMovable(); testDoneHoldEight() }

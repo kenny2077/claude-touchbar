@@ -658,7 +658,23 @@ func testLongPressRiverFishes() {
     check(s.mood == .fishing, "a long press on the river sends Claude fishing")
 }
 
+func testWorldsKeepBehaviour() {
+    // Every world has the same places, so Claude's acts and the no-teleport rule hold everywhere.
+    for th in WorldTheme.allCases {
+        let d = Director(seed: 4); d.theme = th; d.clock(hour: 3)
+        var t = 0.0, last: CGFloat?, worst: CGFloat = 0, s = d.update(.idle, now: 0), acts = Set<Mood>()
+        while t < 600 {
+            t += 1.0 / 30; s = d.update(.idle, now: t); acts.insert(s.mood)
+            let drawn = s.x + (s.mood == .pacing ? s.facing * paceOffset(s.t) * 30 / 110 : 0)
+            if let l = last { worst = max(worst, abs(drawn - l)) }; last = drawn
+        }
+        check(worst <= 5 && acts.count >= 5, "\(th): acts play and nothing jumps (\(acts.count) moods, worst \(worst))")
+        if !th.hasSeasons { check(s.world.season == .summer && !acts.contains(.snowball), "\(th): no seasons") }
+    }
+}
+
 func runDirectorTests() {
+    testWorldsKeepBehaviour()
     testSeasonalActs(); testSnowballGrowsAndStays(); testBootBecomesFlowerPot(); testCatJoinsTheTentAndFollows()
     testSurprises(); testHelpersWaveGoodbye(); testLongPressRiverFishes()
     testReadingOnlyAtNight(); testTapFireWhileWarmingRoasts(); testFishingCatchesAndJournals(); testKeepyUppyHoldsThenDropsBall()

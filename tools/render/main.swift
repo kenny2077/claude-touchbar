@@ -71,6 +71,14 @@ more.append(snap(.reading, 1, x: World.fixedX[.tent]!) { $0.inside = .tent; $0.r
 var hw = snap(.typing, 1.2, x: 540); hw.helpers = 2; hw.helpersWaving = true; more.append(hw)
 more.append(snap(.fishing, 2, x: World.fishX) { $0.fish = .goldenCarp; $0.fishT = 1.2 })
 rows.insert(contentsOf: more, at: 0)
+var worlds: [Snapshot] = []
+for th in WorldTheme.allCases {
+    worlds.append(snap(.idle, 1.3, x: 540) { $0.theme = th; $0.cat = Cat(x: World.catX, phase: .sleep); $0.bird = Bird(phase: .perched, k: 2); $0.ballX = 140 })
+    worlds.append(snap(.fishing, 2, x: World.fishX) { $0.theme = th; $0.inside = .cottage; $0.lit = true; $0.peek = true; $0.reading = false })
+    worlds.append(snap(.warming, 1, x: World.fixedX[.campfire]! - 36) { $0.theme = th; $0.fireBright = true; $0.inside = nil })
+    worlds.append(snap(.reading, 1, x: World.fixedX[.tent]!) { $0.theme = th; $0.inside = .tent; $0.reading = true })
+}
+rows.insert(contentsOf: worlds, at: 0)
 
 // Thinking variants and the campfire's flame frames
 for t in [0.5, 2.0, 3.0] { rows.append(snap(.pacing, t, x: 700)) }

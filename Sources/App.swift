@@ -140,6 +140,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
     private let journalMenu = NSMenu()
     private static let journalKey = "fishJournal", bootKey = "bootPot", startKey = "firstDay", diaryKey = "diary"
     private let diaryItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let worldMenu = NSMenu()
+    private static let worldKey = "world"            // "auto" or a WorldTheme raw value
     private var workSeconds = 0.0, lastWorkSave = 0.0, lastFrame = 0.0, workDay = "", lastCalendar = -100.0
     private var lastPoll = 0.0
     private var hidden = false
@@ -198,6 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
             let date = Date()
             director.clock(hour: Calendar.current.component(.hour, from: date))
             director.calendar(holiday: holiday(date), nest: nestStage(daysSinceStart: daysSinceStart(date)))
+            director.theme = currentTheme(date)
         }
     }
 
@@ -275,6 +278,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
             }
         }
         menu.setSubmenu(previewMenu, for: menu.addItem(withTitle: "Preview", action: nil, keyEquivalent: ""))
+        menu.setSubmenu(worldMenu, for: menu.addItem(withTitle: "World", action: nil, keyEquivalent: ""))
+        refreshWorldMenu()
         menu.setSubmenu(journalMenu, for: menu.addItem(withTitle: "Fish journal", action: nil, keyEquivalent: ""))
         refreshJournal()
         menu.addItem(.separator())
@@ -312,6 +317,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         let first = ud.object(forKey: Self.startKey) as? Date ?? date
         return Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: first),
                                                to: Calendar.current.startOfDay(for: date)).day ?? 0
+    }
+
+    /// The world: picked in the menu, or "auto" = a new one every week in a random order.
+    private func currentTheme(_ date: Date) -> WorldTheme {
+        let choice = UserDefaults.standard.string(forKey: Self.worldKey) ?? "auto"
+        if let t = WorldTheme(rawValue: choice) { return t }
+        let c = Calendar(identifier: .iso8601).dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
+        return weeklyTheme(week: (c.yearForWeekOfYear ?? 2026) * 53 + (c.weekOfYear ?? 1))
+    }
+    private func refreshWorldMenu() {
+        let choice = UserDefaults.standard.string(forKey: Self.worldKey) ?? "auto"
+        worldMenu.removeAllItems()
+        let auto = worldMenu.addItem(withTitle: "A new world every week", action: #selector(pickWorld(_:)), keyEquivalent: "")
+        auto.representedObject = "auto"; auto.target = self; auto.state = choice == "auto" ? .on : .off
+        worldMenu.addItem(.separator())
+        for th in WorldTheme.allCases {
+            let it = worldMenu.addItem(withTitle: th.title, action: #selector(pickWorld(_:)), keyEquivalent: "")
+            it.representedObject = th.rawValue; it.target = self; it.state = choice == th.rawValue ? .on : .off
+        }
+    }
+    @objc private func pickWorld(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String else { return }
+        UserDefaults.standard.set(raw, forKey: Self.worldKey)
+        director.theme = currentTheme(Date())
+        refreshWorldMenu()
+        showBar()
     }
 
     /// Fish journal: counts per kind, kept in this Mac's user defaults.

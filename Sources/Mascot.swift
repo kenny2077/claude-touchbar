@@ -894,11 +894,25 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost }
+enum Costume { case santaHat, ghost, spaceHelmet, diveHelmet, bandana, strawHat, cowboyHat, pithHelmet, visor }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
     static var costume: Costume?
+    static var fruit: UInt32 = 0xC8463D
+    /// What Claude wears in each world.
+    static func themeCostume(_ t: WorldTheme) -> Costume? {
+        switch t {
+        case .riverside: return nil
+        case .moon: return .spaceHelmet
+        case .ocean: return .diveHelmet
+        case .pirate: return .bandana
+        case .village: return .strawHat
+        case .western: return .cowboyHat
+        case .jungle: return .pithHelmet
+        case .cyber: return .visor
+        }
+    }
     private static let playMoods: Set<Mood> = Set(Mood.groups.filter { ["Idle", "World", "Seasons & surprises", "Touch"].contains($0.0) }
                                                     .flatMap(\.1))
 
@@ -920,6 +934,34 @@ enum Renderer {
                 c.fill(CGRect(x: G.eyeX[0] + p.eyeDX, y: G.eyeY + p.eyeDY, width: G.eyeSize, height: G.eyeSize * max(0.15, p.blink)))
                 c.fill(CGRect(x: G.eyeX[1] + p.eyeDX, y: G.eyeY + p.eyeDY, width: G.eyeSize, height: G.eyeSize * max(0.15, p.blink)))
             }
+        case .spaceHelmet:                                  // a glass bubble around the head, with a shine
+            c.setStrokeColor(rgb(0xC9E0F0).copy(alpha: 0.7)!); c.setLineWidth(3)
+            c.strokeEllipse(in: CGRect(x: -2, y: -16, width: 111, height: 64))
+            c.setFillColor(rgb(0xF4F1EA).copy(alpha: 0.6)!); c.fill(CGRect(x: 14, y: -10, width: 10, height: 4))
+            c.setFillColor(rgb(0xA7AFB8)); c.fill(CGRect(x: 4, y: 44, width: 99, height: 5))
+        case .diveHelmet:                                   // a brass helmet with a round window
+            c.setFillColor(rgb(0xB8863A)); c.fill(CGRect(x: 6, y: -12, width: 95, height: 12)); c.fill(CGRect(x: 6, y: 34, width: 95, height: 8))
+            c.fill(CGRect(x: 6, y: -12, width: 10, height: 54)); c.fill(CGRect(x: 91, y: -12, width: 10, height: 54))
+            c.setStrokeColor(rgb(0x8A5A2A)); c.setLineWidth(3); c.stroke(CGRect(x: 14, y: 4, width: 79, height: 28))
+            c.setFillColor(rgb(0x9FD8F0).copy(alpha: 0.25)!); c.fill(CGRect(x: 15, y: 5, width: 77, height: 26))
+        case .bandana:                                      // a red bandana knotted at the back
+            c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 9, y: -6, width: 89, height: 10))
+            c.setFillColor(rgb(0xF4F1EA)); for k in 0..<5 { c.fill(CGRect(x: 18 + CGFloat(k) * 16, y: -3, width: 4, height: 3)) }
+            c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 0, y: -4, width: 10, height: 6)); c.fill(CGRect(x: -6, y: 0, width: 8, height: 8))
+        case .strawHat:                                     // a wide conical straw hat
+            c.setFillColor(rgb(0xD9B86A))
+            c.beginPath(); c.move(to: CGPoint(x: -10, y: 0)); c.addLine(to: CGPoint(x: 117, y: 0)); c.addLine(to: CGPoint(x: 53.5, y: -20)); c.closePath(); c.fillPath()
+            c.setFillColor(rgb(0xB8964A)); c.fill(CGRect(x: -10, y: -2, width: 127, height: 2))
+        case .cowboyHat:                                    // a brown cowboy hat
+            c.setFillColor(rgb(0x7A5230)); c.fill(CGRect(x: -6, y: -4, width: 119, height: 5)); c.fill(CGRect(x: 24, y: -20, width: 59, height: 17))
+            c.fill(CGRect(x: -8, y: -8, width: 8, height: 5)); c.fill(CGRect(x: 107, y: -8, width: 8, height: 5))
+            c.setFillColor(rgb(0x4A3020)); c.fill(CGRect(x: 24, y: -7, width: 59, height: 3))
+        case .pithHelmet:                                   // an explorer's helmet
+            c.setFillColor(rgb(0xC9B48A)); c.fill(CGRect(x: 0, y: -3, width: 107, height: 4)); c.fill(CGRect(x: 18, y: -18, width: 71, height: 16))
+            c.fill(CGRect(x: 30, y: -21, width: 47, height: 4)); c.setFillColor(rgb(0x8A7A5A)); c.fill(CGRect(x: 18, y: -6, width: 71, height: 3))
+        case .visor:                                        // a cyan visor across the eyes
+            c.setFillColor(rgb(0x15161E)); c.fill(CGRect(x: 8, y: 9, width: 91, height: 17))
+            c.setFillColor(rgb(0x4FD8E8).copy(alpha: 0.85)!); c.fill(CGRect(x: 12, y: 13, width: 83, height: 5))
         case nil: break
         }
     }
@@ -929,7 +971,8 @@ enum Renderer {
     static func draw(_ c: CGContext, bounds: CGRect, snap: Snapshot, scenery: Bool = true, mascot: Bool = true) {
         let sc = Scene(mood: snap.mood, t: snap.t, world: snap.world)
         costume = snap.world.holiday == .christmas ? .santaHat
-            : snap.world.holiday == .halloween && playMoods.contains(snap.mood) ? .ghost : nil
+            : snap.world.holiday == .halloween && playMoods.contains(snap.mood) ? .ghost : themeCostume(snap.world.theme)
+        fruit = Scenery.fruitColor(snap.world.theme)
         defer { costume = nil }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
@@ -1319,7 +1362,7 @@ enum Renderer {
     /// The apple in Claude's hand, getting smaller with every bite (3 s).
     private static func drawApple(_ c: CGContext, _ t: Double) {
         let s = CGFloat(14 * max(0.2, 1 - t / 3))
-        c.setFillColor(rgb(0xC8463D))
+        c.setFillColor(rgb(fruit))
         c.fill(CGRect(x: 104 - s / 2, y: 30 - s / 2, width: s, height: s))
         c.setFillColor(rgb(0x5A3E2A))
         c.fill(CGRect(x: 103, y: 30 - s / 2 - 4, width: 2, height: 4))

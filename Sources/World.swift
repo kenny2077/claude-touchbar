@@ -45,6 +45,44 @@ enum World {
     }
 }
 
+/// The worlds Claude lives in, one a week in a random order (or picked in the menu). Every world has the same
+/// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
+/// drawn its own way, so Claude's behaviour works the same everywhere.
+enum WorldTheme: String, CaseIterable {
+    case riverside, moon, ocean, pirate, village, western, jungle, cyber
+    var title: String {
+        switch self {
+        case .riverside: return "Riverside home"
+        case .moon: return "Moon outpost"
+        case .ocean: return "Under the sea"
+        case .pirate: return "Pirate island"
+        case .village: return "Tea village"
+        case .western: return "Wild west"
+        case .jungle: return "Dino jungle"
+        case .cyber: return "Neon city"
+        }
+    }
+    /// Only these worlds turn through the four seasons; the others keep one look.
+    var hasSeasons: Bool { self == .riverside || self == .village }
+}
+
+/// The world for a week: each block of 8 weeks is a fresh shuffle of all worlds, and a new block never starts
+/// with the world the last one ended on.
+func weeklyTheme(week: Int) -> WorldTheme {
+    func order(_ cycle: Int) -> [WorldTheme] {
+        var all = WorldTheme.allCases, state = UInt64(bitPattern: Int64(cycle)) &* 0x9E37_79B9_7F4A_7C15 &+ 0x2545_F491
+        for i in stride(from: all.count - 1, to: 0, by: -1) {
+            state ^= state >> 12; state ^= state << 25; state ^= state >> 27
+            all.swapAt(i, Int((state &* 0x2545_F491_4F6C_DD1D) >> 33) % (i + 1))
+        }
+        return all
+    }
+    let n = WorldTheme.allCases.count, cycle = Int((Double(week) / Double(n)).rounded(.down)), i = ((week % n) + n) % n
+    var o = order(cycle)
+    if o.first == order(cycle - 1).last { o.swapAt(0, 1) }
+    return o[i]
+}
+
 /// Owner: the four seasons cycle once per real day, six hours each (local clock).
 enum Season: Int, CaseIterable { case winter, spring, summer, autumn }
 func season(hour: Int) -> Season { Season(rawValue: ((hour % 24 + 24) % 24) / 6)! }
@@ -150,6 +188,7 @@ struct Bird: Equatable {
 
 /// Everything about the world that changes over time; carried in `Snapshot` for the renderer.
 struct WorldState: Equatable {
+    var theme = WorldTheme.riverside
     var ballX: CGFloat = 140            // on the football field left of the tree
     var ballV: CGFloat = 0
     var ballSpin: CGFloat = 0
@@ -187,7 +226,7 @@ struct Hop: Equatable { var prop: Prop; var k: Double; var entering: Bool }
 // MARK: - Drawing (stage points; a 2-pt pixel grid measured up from the ground)
 
 enum Scenery {
-    private struct Pen {
+    struct Pen {
         let c: CGContext
         let groundY: CGFloat
         func px(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ hex: UInt32, _ a: CGFloat = 1) {
@@ -209,14 +248,7 @@ enum Scenery {
     static func drawBack(_ c: CGContext, bounds: CGRect, groundY: CGFloat, world w: WorldState, t: Double) {
         let p = Pen(c: c, groundY: groundY)
         let x0 = bounds.minX
-        p.px(x0, -1, bounds.width, 1, 0x788C5D, 0.35)                      // ground line
-        if w.inside != .hedge { bush(p, x0 + World.fixedX[.hedge]! - 16, w, .hedge) }
-        if w.season == .winter { snowman(p, x0 + World.snowmanX) }
-        if let sb = w.snowball, w.season == .winter { p.px(x0 + sb.x - sb.y / 2, 0, sb.y, sb.y, snow, 0.6); p.px(x0 + sb.x - sb.y / 2 - 0.5, sb.y * 0.2, sb.y + 1, sb.y * 0.6, snow, 0.6) }
-        tree(p, x0 + World.fixedX[.tree]! - 17, w, t)
-        if w.season == .spring, let n = w.nest { nest(p, x0 + World.fixedX[.tree]! - 17, n, t) }
-        bird(p, x0 + World.fixedX[.tree]! - 17, w, t)
-        cottage(p, x0 + World.fixedX[.cottage]! - 32, w, t)
+        if w.theme == .riverside { riversideBack(p, x0, w, t) } else { themedBack(p, x0, w, t) }
         if w.bootPot { bootPot(p, x0 + World.potX, w.bootPotT) }
         switch w.holiday {
         case .christmas: xmasTree(p, x0 + World.xmasX, t)
@@ -224,38 +256,60 @@ enum Scenery {
         case .springFestival: lanterns(p, x0 + World.fixedX[.cottage]! - 32, t)
         default: break
         }
-        river(p, x0 + World.fixedX[.river]!, w, t)
-        tent(p, x0 + World.fixedX[.tent]!, w, t)
-        campfire(p, x0 + World.fixedX[.campfire]!, w, t)
-        if let cat = w.cat { self.cat(p, x0 + cat.x, cat, t, tentX: x0 + World.fixedX[.tent]!) }
-        if !w.ballHeld && !w.ballTaken { ball(p, x0 + w.ballX - 3.5, w, lift: ufoLift(w)) }
+        if w.theme == .riverside {
+            bird(p, x0 + World.fixedX[.tree]! - 17, w, t)
+            if let cat = w.cat { self.cat(p, x0 + cat.x, cat, t, tentX: x0 + World.fixedX[.tent]!) }
+        } else {
+            themedFlyer(p, x0 + World.fixedX[.tree]! - 17, w, t)
+            if let cat = w.cat { themedCritter(p, x0 + cat.x, cat, w.theme, t, doorX: x0 + World.fixedX[.tent]! - 11) }
+        }
+        if !w.ballHeld && !w.ballTaken {
+            if w.theme == .riverside { ball(p, x0 + w.ballX - 3.5, w, lift: ufoLift(w)) } else { themedBall(p, x0 + w.ballX - 3.5, w, lift: ufoLift(w)) }
+        }
         if let sn = w.snack {                                                  // a marshmallow piece arcs to the cat
             let k = CGFloat(min(1, sn.t / 0.8))
             p.px(x0 + sn.from + (sn.to - sn.from) * k, 14 * 4 * k * (1 - k) + 4, 2, 2, 0xF4F1EA)
         }
-        if let a = w.apple { p.px(x0 + a.x - 1.5, a.y, 3, 3, 0xC8463D) }
+        if let a = w.apple { p.px(x0 + a.x - 1.5, a.y, 3, 3, fruitColor(w.theme)) }
+    }
+
+    /// The riverside world (the first one): hedge, apple tree, cottage, river and bridge, tent, campfire.
+    static func riversideBack(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
+        p.px(x0, -1, 1004, 1, 0x788C5D, 0.35)                              // ground line
+        if w.inside != .hedge { bush(p, x0 + World.fixedX[.hedge]! - 16, w, .hedge) }
+        if w.season == .winter { snowman(p, x0 + World.snowmanX) }
+        if let sb = w.snowball, w.season == .winter { p.px(x0 + sb.x - sb.y / 2, 0, sb.y, sb.y, snow, 0.6); p.px(x0 + sb.x - sb.y / 2 - 0.5, sb.y * 0.2, sb.y + 1, sb.y * 0.6, snow, 0.6) }
+        tree(p, x0 + World.fixedX[.tree]! - 17, w, t)
+        if w.season == .spring, let n = w.nest { nest(p, x0 + World.fixedX[.tree]! - 17, n, t) }
+        cottage(p, x0 + World.fixedX[.cottage]! - 32, w, t)
+        river(p, x0 + World.fixedX[.river]!, w, t)
+        tent(p, x0 + World.fixedX[.tent]!, w, t)
+        campfire(p, x0 + World.fixedX[.campfire]!, w, t)
     }
 
     /// Layers in front of Claude (Claude hiding behind the bush).
     static func drawFront(_ c: CGContext, bounds: CGRect, groundY: CGFloat, world w: WorldState, t: Double) {
         let p = Pen(c: c, groundY: groundY)
-        if w.inside == .hedge { bush(p, bounds.minX + World.fixedX[.hedge]! - 16, w, .hedge) }
+        if w.inside == .hedge {
+            if w.theme == .riverside { bush(p, bounds.minX + World.fixedX[.hedge]! - 16, w, .hedge) }
+            else { themedHide(p, bounds.minX + World.fixedX[.hedge]!, w, t) }
+        }
         if let s = w.surprise { surprise(p, bounds.minX, s, w, t) }   // in the sky, in front of Claude
-        weather(p, bounds, w, t)
+        if w.theme.hasSeasons { weather(p, bounds, w, t) } else { themedWeather(p, bounds, w, t) }
     }
 
     /// A little shake that dies down over `dur` seconds after a tap.
-    private static func shake(_ w: WorldState, _ prop: Prop, dur: Double = 0.5) -> CGFloat {
+    static func shake(_ w: WorldState, _ prop: Prop, dur: Double = 0.5) -> CGFloat {
         guard let r = w.reactions[prop], r < dur else { return 0 }
         return CGFloat(sin(r * 40) * 1.5 * (1 - r / dur))
     }
 
-    private static func face(_ p: Pen, _ x: CGFloat, _ y: CGFloat, w: CGFloat = 10, h: CGFloat = 5) {
+    static func face(_ p: Pen, _ x: CGFloat, _ y: CGFloat, w: CGFloat = 10, h: CGFloat = 5) {
         p.px(x, y, w, h, claude)
         p.px(x + w * 0.15, y + h * 0.3, 1.8, 2, eye); p.px(x + w * 0.62, y + h * 0.3, 1.8, 2, eye)
     }
 
-    private static func cottage(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
+    static func cottage(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
         if w.inside == .cottage && (w.lit || w.asleep) {
             for i in 0..<3 {   // puffs drift up and to the right, staying under the top edge
                 let u = (t * 0.6 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
@@ -293,7 +347,7 @@ enum Scenery {
         if w.inside == .cottage && w.peek { face(p, x + 31, 7, w: 8, h: 5) }
     }
 
-    private static func tree(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
+    static func tree(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
         p.px(x + 14, 0, 6, 13, 0x5A3E2A); p.px(x + 15, 0, 2, 13, 0x6B4B33)
         let dx = shake(w, .tree, dur: 0.6)
         let canopy: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [(0, 11, 34, 8), (3, 19, 28, 5), (8, 24, 18, 4),
@@ -337,7 +391,7 @@ enum Scenery {
     }
 
     /// One leaf or petal at a time drifting from the canopy down to the ground (6 s cycle, 3 s falling).
-    private static func drift(_ p: Pen, _ x: CGFloat, _ t: Double, _ col: UInt32) {
+    static func drift(_ p: Pen, _ x: CGFloat, _ t: Double, _ col: UInt32) {
         let u = t.truncatingRemainder(dividingBy: 6) / 3
         guard u < 1 else { return }
         p.px(x + CGFloat(u * 18 + sin(u * 9) * 3), 14 * CGFloat(1 - u), 2, 1.5, col, 0.9)
@@ -345,7 +399,7 @@ enum Scenery {
 
     static let snow: UInt32 = 0xD8DEE6, snowA: CGFloat = 0.55     // dim, so static snow is safe for the OLED
 
-    private static func snowman(_ p: Pen, _ x: CGFloat) {
+    static func snowman(_ p: Pen, _ x: CGFloat) {
         p.px(x - 5, 0, 10, 7, snow, 0.6); p.px(x - 4, 7, 8, 1, snow, 0.6)
         p.px(x - 3.5, 8, 7, 6, snow, 0.6)
         p.px(x - 1.5, 10.5, 1, 1, 0x2A2420); p.px(x + 0.5, 10.5, 1, 1, 0x2A2420); p.px(x + 1, 9.5, 2, 0.8, 0xE8863D)
@@ -354,7 +408,7 @@ enum Scenery {
     }
 
     /// Falling snow (winter): a few slow flakes over the whole bar, dim.
-    private static func weather(_ p: Pen, _ b: CGRect, _ w: WorldState, _ t: Double) {
+    static func weather(_ p: Pen, _ b: CGRect, _ w: WorldState, _ t: Double) {
         if w.holiday == .newYear { fireworks(p, b, t) }
         if w.season == .summer {                                       // fireflies over the river and the camp
             for i in 0..<6 {
@@ -373,7 +427,7 @@ enum Scenery {
     }
 
     /// The bird on the tree: flies in from the left, perches on the canopy's right shoulder, flies off up and right.
-    private static func bird(_ p: Pen, _ treeX: CGFloat, _ w: WorldState, _ t: Double) {
+    static func bird(_ p: Pen, _ treeX: CGFloat, _ w: WorldState, _ t: Double) {
         guard let b = w.bird else { return }
         let perch = (treeX + 31, CGFloat(19))
         var bx = perch.0, by = perch.1, flap = false
@@ -398,7 +452,7 @@ enum Scenery {
     }
 
     /// The cat: walks, curls up by the fire (breathing), wags its tail when tapped; in the tent only its tail shows.
-    private static func cat(_ p: Pen, _ x: CGFloat, _ cat: Cat, _ t: Double, tentX: CGFloat) {
+    static func cat(_ p: Pen, _ x: CGFloat, _ cat: Cat, _ t: Double, tentX: CGFloat) {
         let fur: UInt32 = 0x8A8278, dark: UInt32 = 0x5E5852
         let wag = cat.wag.map { $0 < 1.2 ? CGFloat(sin($0 * 14)) * 2 : 0 } ?? 0
         switch cat.phase {
@@ -423,7 +477,7 @@ enum Scenery {
     }
 
     /// The spring nest on the left of the canopy: twigs, then two eggs, then two chicks begging.
-    private static func nest(_ p: Pen, _ x: CGFloat, _ stage: Int, _ t: Double) {
+    static func nest(_ p: Pen, _ x: CGFloat, _ stage: Int, _ t: Double) {
         if stage >= 1 {
             for (i, ex) in [x + 6, x + 9].enumerated() {
                 if stage == 1 { p.px(ex, 20.5, 2, 2, 0xBFE0EA) }
@@ -438,7 +492,7 @@ enum Scenery {
     }
 
     /// The old boot from the river, by the door, with a flower growing in (over 8 s after it is put down).
-    private static func bootPot(_ p: Pen, _ x: CGFloat, _ age: Double) {
+    static func bootPot(_ p: Pen, _ x: CGFloat, _ age: Double) {
         p.px(x - 3, 0, 4, 6, 0x5A3E2A); p.px(x - 3, 0, 7, 2.5, 0x5A3E2A); p.px(x - 3, 5, 4, 1, 0x3A281C)
         let g = CGFloat(min(1, age / 8))
         p.px(x - 1.5, 6, 0.8, 5 * g, 0x4E7D3A)
@@ -447,7 +501,7 @@ enum Scenery {
     }
 
     /// Christmas: a little tree with lights that take turns (no pixel stays lit for long) and a star.
-    private static func xmasTree(_ p: Pen, _ x: CGFloat, _ t: Double) {
+    static func xmasTree(_ p: Pen, _ x: CGFloat, _ t: Double) {
         p.px(x - 1, 0, 2, 3, 0x5A3E2A)
         for (i, hw) in [7, 5.5, 4, 2.5].enumerated() { p.px(x - hw, 3 + CGFloat(i) * 3.5, hw * 2, 4, i % 2 == 0 ? 0x2F5A2E : 0x356634) }
         p.px(x - 1, 17, 2, 2, 0xF2C14E, 0.8)
@@ -458,14 +512,14 @@ enum Scenery {
     }
 
     /// Halloween: a carved pumpkin with a flickering face.
-    private static func pumpkin(_ p: Pen, _ x: CGFloat, _ t: Double) {
+    static func pumpkin(_ p: Pen, _ x: CGFloat, _ t: Double) {
         p.px(x - 4, 0, 8, 6, 0xD9742B); p.px(x - 5, 1, 10, 4, 0xD9742B); p.px(x - 0.5, 6, 1.5, 1.5, 0x4E7D3A)
         let f = 0.6 + 0.3 * CGFloat(abs(sin(t * 9)))
         p.px(x - 3, 3.5, 1.5, 1.2, 0xF7D06B, f); p.px(x + 1.5, 3.5, 1.5, 1.2, 0xF7D06B, f); p.px(x - 2, 1.5, 4, 1, 0xF7D06B, f)
     }
 
     /// Spring Festival: two red lanterns under the eaves, swaying a little.
-    private static func lanterns(_ p: Pen, _ x: CGFloat, _ t: Double) {
+    static func lanterns(_ p: Pen, _ x: CGFloat, _ t: Double) {
         for (i, lx) in [x + 2, x + 60].enumerated() {
             let sw = CGFloat(sin(t * 1.5 + Double(i))) * 0.6
             p.px(lx + sw, 14, 0.6, 2, 0x5A3E2A)
@@ -475,7 +529,7 @@ enum Scenery {
     }
 
     /// New Year: fireworks over the river, one burst every 2.2 s at changing spots and colours.
-    private static func fireworks(_ p: Pen, _ b: CGRect, _ t: Double) {
+    static func fireworks(_ p: Pen, _ b: CGRect, _ t: Double) {
         let n = Int(t / 2.2), u = t / 2.2 - Double(n)
         let cx = b.minX + 560 + CGFloat((n * 97) % 200), cy: CGFloat = 18 + CGFloat((n * 31) % 7)
         let col: UInt32 = [0xE8665C, 0xF2C14E, 0x6FB7E8, 0xB28BE0, 0x8FD18F][n % 5]
@@ -499,7 +553,7 @@ enum Scenery {
         }
     }
 
-    private static func surprise(_ p: Pen, _ x0: CGFloat, _ s: Surprise, _ w: WorldState, _ t: Double) {
+    static func surprise(_ p: Pen, _ x0: CGFloat, _ s: Surprise, _ w: WorldState, _ t: Double) {
         let x = x0 + s.x
         switch s.kind {
         case .star:                                                         // a shooting star with a fading tail
@@ -534,7 +588,7 @@ enum Scenery {
 
     /// Campfire: stones, two logs crossed in an X with their ends sticking out, a tapering flame with a hot golden
     /// base (4 silhouette frames at 3 fps, only the tip sways a little) and a spark now and then.
-    private static func campfire(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
+    static func campfire(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
         let bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1.0
         let a: CGFloat = bright ? 1 : dimFlameAlpha
         p.px(cx - 16, -1, 32, 1.5, 0xE8663D, bright ? 0.35 : 0.2)                    // ember glow on the ground
@@ -565,7 +619,7 @@ enum Scenery {
     }
 
     /// The river, with a plank bridge on posts across it (the deck height matches World.lift).
-    private static func river(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
+    static func river(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
         let half = World.width[.river]! / 2, x = cx - half, wd = half * 2
         p.px(x - 4, 0, wd + 8, 3, 0x24476A); p.px(x, 0.3, wd, 2.7, 0x2E6A9E)              // water, banks slope in
         for i in 0..<5 {                                                                 // drifting glints
@@ -591,7 +645,7 @@ enum Scenery {
 
     /// A ridge tent in three-quarter view: the front triangle with its door flaps tied back around a dark doorway,
     /// the long side of the roof running back to the right, the ridge pole poking out and a guy rope at each end.
-    private static func tent(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
+    static func tent(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
         let x = cx + shake(w, .tent), h: CGFloat = 19
         let fl = x - 25, fr = x + 3, apex = (fl + fr) / 2                   // front triangle
         let back = (apex + 20, h - 1), br = x + 25                          // ridge runs back and to the right
@@ -629,7 +683,7 @@ enum Scenery {
         }
     }
 
-    private static func bush(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ which: Prop) {
+    static func bush(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ which: Prop) {
         let dx = shake(w, which)
         p.px(x + dx, 0, 32, 12, 0x2F4A2C); p.px(x + 2 + dx, 12, 28, 5, 0x2F4A2C); p.px(x + 6 + dx, 17, 20, 4, 0x2F4A2C)
         p.px(x + 4 + dx, 10, 8, 4, 0x3F5F38); p.px(x + 18 + dx, 14, 8, 4, 0x3F5F38); p.px(x + 10 + dx, 6, 6, 3, 0x3F5F38)
@@ -637,7 +691,7 @@ enum Scenery {
     }
 
     /// A black-and-white football, 7 x 6 pt: white with black patches that roll by as the ball spins.
-    private static func ball(_ p: Pen, _ x: CGFloat, _ w: WorldState, lift: CGFloat = 0) {
+    static func ball(_ p: Pen, _ x: CGFloat, _ w: WorldState, lift: CGFloat = 0) {
         let bounce = min(4, abs(w.ballV) / 60) * CGFloat(abs(sin(Double(w.ballSpin) / 6))) + World.lift(w.ballX) + lift
         p.px(x + 1.5, bounce, 4, 6, 0xF2F0EA); p.px(x, bounce + 1.5, 7, 3, 0xF2F0EA)
         let roll = (w.ballSpin / 4).truncatingRemainder(dividingBy: 6), r = roll < 0 ? roll + 6 : roll

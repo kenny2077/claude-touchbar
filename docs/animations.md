@@ -74,6 +74,23 @@ the planks.
 | Cat | Now and then sleeps by the fire for a few minutes; tap it and it wags its tail |
 | Helpers | While subagents run, one or two small Claudes help with the same work, then leave |
 
+## Worlds
+
+Eight worlds take turns, one a week in a random order (each block of eight weeks shows all of them, never the
+same one twice in a row), or pick one in the menu bar under **World**. Every world has the same places in the same
+spots, so Claude plays the same way everywhere; only the riverside and the tea village turn through the seasons.
+
+| World | Home | Tall thing | Water | Sleeping spot | Warm spot | Friend | Flyer | Ball | Claude wears |
+|---|---|---|---|---|---|---|---|---|---|
+| Riverside home | Cottage | Apple tree | River and bridge | Tent | Campfire | Cat | Swallow | Football | - |
+| Moon outpost | Landing pod | Antenna mast | Ice lake, catwalk | Sleep capsule | Heater | Rover | Drone | Moon rock | Space helmet |
+| Under the sea | Sunken ship | Kelp | Trench, rock arch | Giant clam | Hot vent | Crab | Fish | Bubble | Diving helmet |
+| Pirate island | Beach hut | Palm tree | Sea, pier | Hammock | Beach fire | Crab | Parrot | Coconut | Bandana |
+| Tea village | Tea house | Blossom tree | Koi pond, stone bridge | Pavilion | Tea brazier | Cat | Swallow | Temari ball | Straw hat |
+| Wild west | Timber cabin | Saguaro | Creek, boardwalk | Covered wagon | Campfire and coffee | Dog | Hawk | Tumbleweed | Cowboy hat |
+| Dino jungle | Stump house | Cycad | Swamp, log bridge | Giant egg shell | Campfire | Baby dinosaur | Pterosaur | Fruit | Explorer helmet |
+| Neon city | Noodle kiosk | Neon sign | Canal, grate bridge | Capsule pod | Barrel fire | Robot cat | Drone | Neon ball | Visor |
+
 ## Special days and surprises
 
 | What | When |

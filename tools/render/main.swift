@@ -48,6 +48,30 @@ extra.append(snap(.idle, 1, x: 540) { $0.cat = Cat(x: 985, phase: .walkIn); $0.b
 var h1 = snap(.typing, 1.2, x: 540); h1.helpers = 2; extra.append(h1)
 var h2 = snap(.searching, 1.2, x: 700, facing: -1); h2.helpers = 1.5; extra.append(h2)
 rows.insert(contentsOf: extra, at: 0)
+var more: [Snapshot] = []
+more.append(snap(.typing, 1, x: 540) { $0.holiday = .christmas })
+more.append(snap(.idle, 1, x: 540) { $0.holiday = .halloween })
+for t in [0.8, 2.0, 2.6, 4.6] { more.append(snap(.firecracker, t, x: 420) { $0.holiday = .springFestival(firecrackers: true) }) }
+more.append(snap(.watching, 1.1, x: 540) { $0.holiday = .newYear })
+for n in 0...2 { more.append(snap(.idle, 1, x: 540) { $0.season = .spring; $0.nest = n; $0.bird = Bird(phase: .perched, k: 1) }) }
+more.append(snap(.bootDown, 0.3, x: World.potX - 14) { $0.bootPot = true; $0.bootPotT = 1 })
+more.append(snap(.placeBoot, 0.3, x: 400) { $0.bootPot = false })
+more.append(snap(.idle, 1, x: 540) { $0.bootPot = true; $0.bootPotT = 20 })
+for t in [1.5, 3.3, 3.8, 4.4, 5.2] { more.append(snap(.leafPile, t, x: 480) { $0.season = .autumn }) }
+more.append(snap(.snowball, 0.4, x: 440) { $0.season = .winter; $0.snowball = CGPoint(x: 452, y: 6) })
+more.append(snap(.wishing, 1.2, x: 540) { $0.surprise = Surprise(kind: .star, t: 0.5) })
+more.append(snap(.reaching, 0.35, x: 540) { $0.surprise = Surprise(kind: .balloon, t: 14) })
+more.append(snap(.roaming, 0.3, x: 540, facing: -1) { $0.surprise = Surprise(kind: .plane, t: 4.5) })
+for (k, u) in [(Surprise.Kind.ufoTake, 1.0), (.ufoTake, 3.0), (.ufoTake, 5.0), (.ufoReturn, 2.8)] {
+    more.append(snap(.idle, 1, x: 700) { $0.surprise = Surprise(kind: k, t: u, at: 140); $0.ballTaken = k == .ufoTake && u > 4 })
+}
+more.append(snap(.roasting, 6.4, x: World.fixedX[.campfire]! - 36) { $0.fireBright = true; $0.cat = Cat(x: World.catX, phase: .sleep); $0.snack = Snack(from: 890, to: 960, t: 0.4) })
+more.append(snap(.roaming, 0.3, x: 500) { $0.cat = Cat(x: 484, phase: .follow, dir: 1) })
+more.append(snap(.reading, 1, x: World.fixedX[.tent]!) { $0.inside = .tent; $0.reading = true; $0.cat = Cat(x: 784, phase: .inTent) })
+var hw = snap(.typing, 1.2, x: 540); hw.helpers = 2; hw.helpersWaving = true; more.append(hw)
+more.append(snap(.fishing, 2, x: World.fishX) { $0.fish = .goldenCarp; $0.fishT = 1.2 })
+rows.insert(contentsOf: more, at: 0)
+
 // Thinking variants and the campfire's flame frames
 for t in [0.5, 2.0, 3.0] { rows.append(snap(.pacing, t, x: 700)) }
 for t in [0.0, 0.125, 0.25, 0.375] { rows.append(snap(.idle, t, x: 540)) }

@@ -59,5 +59,21 @@ func testSeasonsAndNight() {
     check(counts[.minnow] == 40 && counts[.goldenCarp] == 1 && Fish.weights.reduce(0, +) == 100, "fish weights")
 }
 
-func runWorldTests() { testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testCampfireHitWidth()
+func testHolidays() {
+    var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+    func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ mi: Int = 0) -> Date {
+        cal.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: mi))!
+    }
+    check(holiday(at(2026, 12, 24, 10), cal) == .christmas && holiday(at(2026, 12, 25, 22), cal) == .christmas, "Christmas")
+    check(holiday(at(2026, 12, 31, 23, 45), cal) == .newYear && holiday(at(2027, 1, 1, 0, 10), cal) == .newYear
+          && holiday(at(2026, 12, 31, 22), cal) == nil, "New Year's midnight only")
+    check(holiday(at(2026, 10, 31, 12), cal) == .halloween, "Halloween")
+    check(holiday(at(2027, 2, 6, 12), cal) == .springFestival(firecrackers: true)
+          && holiday(at(2027, 2, 15, 12), cal) == .springFestival(firecrackers: false), "Spring Festival 2027 (Feb 6)")
+    check(holiday(at(2026, 12, 11, 18), cal) == .fridayNight && holiday(at(2026, 12, 11, 10), cal) == nil, "Friday evening")
+    check(nestStage(daysSinceStart: 0) == 0 && nestStage(daysSinceStart: 2) == 1 && nestStage(daysSinceStart: 5) == 2
+          && nestStage(daysSinceStart: 7) == 0, "the nest's 7-day cycle")
+}
+
+func runWorldTests() { testHolidays(); testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testCampfireHitWidth()
     testPropAtFixed(); testPropAtMovable(); testDoneHoldEight() }

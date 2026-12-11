@@ -371,9 +371,10 @@ extension Renderer {
             p.rArm.rot = -12 - 10 * up
             p.eyeDX = 4; p.eyeDY = 2 - 6 * up
             if u > 0.6 && u < 2.2 { p.bodyDY = -2 * CGFloat(abs(sin(u * 6))) }   // a little happy bounce
+            if f == .goldenCarp && u > 0.6 && u < 2.3 { p.eyes = .happy }   // the rarest catch: sunglasses on
             if u < 2.3 { fishAt = CGPoint(x: 156 + CGFloat(sin(u * 9)) * 2 * up, y: end + 8) }
             else {                                                         // let go: falls back into the river
-                let k = CGFloat(seg(u, 2.3, 2.7))
+                let k = f == .boot && !w.bootPot ? 0 : CGFloat(seg(u, 2.3, 2.7))   // the first boot is kept
                 fishAt = k < 1 ? CGPoint(x: 156, y: end + 8 + (water - end) * k) : nil
                 if k >= 1 {                                                // splash rings
                     let r = CGFloat(seg(u, 2.7, 3.2))

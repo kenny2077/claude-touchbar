@@ -569,8 +569,8 @@ func testHelpersFollowSubagents() {
     let d = Director(seed: 1)
     check(run(d, .working(.edit), 0, 2, agents: 2).helpers == 2, "two subagents: two helpers")
     check(run(d, .working(.edit), 2, 4, agents: 5).helpers == 2, "at most two")
-    check(run(d, .working(.edit), 4, 6, agents: 0).helpers == 0, "they leave when the subagents finish")
-    check(run(d, .idle, 6, 8, agents: 3).helpers == 0, "no helpers when idle")
+    check(run(d, .working(.edit), 4, 7.5, agents: 0).helpers == 0, "they leave when the subagents finish")
+    check(run(d, .idle, 7.5, 11, agents: 3).helpers == 0, "no helpers when idle")
 }
 func testWinterTreeDropsSnowNotApples() {
     let (d, t0) = parkedIdle()
@@ -579,7 +579,88 @@ func testWinterTreeDropsSnowNotApples() {
     check(d.update(.idle, now: t0 + 0.1).world.apple == nil, "no apple in winter")
 }
 
+func testSeasonalActs() {
+    func does(_ m: Mood, hour: Int, holiday h: Holiday? = nil) -> Bool {
+        for seed in UInt64(1)...10 {
+            let d = Director(seed: seed); d.clock(hour: hour); d.calendar(holiday: h, nest: nil)
+            var t = 0.0
+            while t < 500 { t += 0.1; if d.update(.idle, now: t).mood == m { return true } }
+        }
+        return false
+    }
+    check(does(.leafPile, hour: 20) && !does(.leafPile, hour: 14), "leaf piles only in autumn")
+    check(does(.snowball, hour: 2) && !does(.snowball, hour: 8), "snowballs only in winter")
+    check(does(.firecracker, hour: 12, holiday: .springFestival(firecrackers: true)) && !does(.firecracker, hour: 12), "firecrackers at the Spring Festival")
+    check(does(.watching, hour: 23, holiday: .newYear), "fireworks watching at New Year")
+}
+func testSnowballGrowsAndStays() {
+    let d = Director(seed: 3); d.clock(hour: 2)
+    var t = 0.0, s = d.update(.idle, now: 0), rolled = false
+    while t < 900 { t += 0.1; s = d.update(.idle, now: t); if s.mood == .snowball { rolled = true }; if rolled && s.mood != .snowball && s.mood != .roaming { break } }
+    check(rolled && (s.world.snowball?.y ?? 0) >= 8, "Claude rolls a snowball that grows (\(s.world.snowball?.y ?? 0) pt)")
+}
+func testBootBecomesFlowerPot() {
+    let d = Director(seed: 1); var placed = false
+    d.fishRoll = { 97 }; d.onBootPot = { placed = true }
+    var t = 0.0, s = d.update(.idle, now: 0), sawCarry = false
+    while t < 1800 && !placed { t += 0.1; s = d.update(.idle, now: t); if s.mood == .placeBoot { sawCarry = true } }
+    check(placed && sawCarry && s.world.bootPot, "the first old boot is carried to the door and becomes a flower pot")
+    var again = 0; d.onBootPot = { again += 1 }
+    while t < 3600 { t += 0.1; _ = d.update(.idle, now: t) }
+    check(again == 0, "only once")
+}
+func testCatJoinsTheTentAndFollows() {
+    let d = Director(seed: 5); d.clock(hour: 22)
+    var t = 0.0, s = d.update(.idle, now: 0)
+    while t < 1800 && s.world.cat?.phase != .sleep { t += 0.1; s = d.update(.idle, now: t) }
+    guard s.world.cat?.phase == .sleep else { return check(false, "no cat") }
+    d.preview(.reading, now: t)
+    for _ in 0..<100 { t += 0.1; s = d.update(.idle, now: t) }
+    check(s.world.cat?.phase == .inTent, "when Claude reads in the tent, the cat goes in too")
+    var followed = false
+    for seed in UInt64(1)...30 {
+        let e = Director(seed: seed); var u = 0.0
+        while u < 2400 { u += 0.1; if e.update(.idle, now: u).world.cat?.phase == .follow { followed = true; break } }
+        if followed { break }
+    }
+    check(followed, "sometimes the cat follows Claude around")
+}
+func testSurprises() {
+    let d = Director(seed: 7); d.clock(hour: 23)
+    var t = 0.0, kinds = Set<String>(), wished = false, reached = false, took = false, back = false
+    while t < 5 * 3600 {
+        t += 0.1
+        if Int(t * 10) % 3000 == 0 { d.longPress(x: 500, now: t) }   // someone is around: Claude does not go to bed
+        let s = d.update(.idle, now: t)
+        if let k = s.world.surprise?.kind { kinds.insert("\(k)") }
+        if s.mood == .wishing { wished = true }
+        if s.mood == .reaching { reached = true }
+        if s.world.ballTaken { took = true }
+        if took && !s.world.ballTaken { back = true }
+    }
+    check(kinds.contains("star") && kinds.contains("balloon") && kinds.contains("plane"), "stars, balloons and planes go by (\(kinds))")
+    check(wished || reached, "Claude reacts to a surprise")
+    check(!took || back, "a UFO always brings the ball back")
+}
+func testHelpersWaveGoodbye() {
+    let d = Director(seed: 1)
+    _ = run(d, .working(.edit), 0, 2, agents: 2)
+    let w = run(d, .working(.edit), 2, 2.6, agents: 0)
+    check(w.helpersWaving && w.helpers == 2, "leaving helpers wave first")
+    check(run(d, .working(.edit), 2.6, 5, agents: 0).helpers == 0, "then fade away")
+}
+func testLongPressRiverFishes() {
+    let (d, t0) = parkedIdle()
+    d.dragEnded(now: t0)
+    d.longPress(x: World.fixedX[.river]!, now: t0)
+    var t = t0, s = d.update(.idle, now: t)
+    while t < t0 + 20 && s.mood != .fishing { t += 0.1; s = d.update(.idle, now: t) }
+    check(s.mood == .fishing, "a long press on the river sends Claude fishing")
+}
+
 func runDirectorTests() {
+    testSeasonalActs(); testSnowballGrowsAndStays(); testBootBecomesFlowerPot(); testCatJoinsTheTentAndFollows()
+    testSurprises(); testHelpersWaveGoodbye(); testLongPressRiverFishes()
     testReadingOnlyAtNight(); testTapFireWhileWarmingRoasts(); testFishingCatchesAndJournals(); testKeepyUppyHoldsThenDropsBall()
     testCatVisitsAndWags(); testBirdFliesOffWhenClaudeComes(); testHelpersFollowSubagents(); testWinterTreeDropsSnowNotApples()
     testThrownBallIsChased(); testEatenAppleLeavesTheGround()

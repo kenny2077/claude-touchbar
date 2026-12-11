@@ -28,9 +28,21 @@ func framesPerSecond(screensAsleep: Bool, visible: Bool, idle: Bool, touchedAgo:
     return idle && touchedAgo > 2 ? 30 : 60
 }
 
-/// Fish journal lines for the menu: every kind, caught ones with their count, the rest as "???".
+/// Fish journal lines for the menu: every kind, caught ones with their count, the rest as "???"; a trophy on top
+/// once all seven are caught.
 func journalLines(_ counts: [String: Int]) -> [String] {
-    Fish.allCases.map { f in counts[f.name].map { "\(f.name)  ×\($0)" } ?? "???" }
+    let lines = Fish.allCases.map { f in counts[f.name].map { "\(f.name)  ×\($0)" } ?? "???" }
+    return Fish.allCases.allSatisfy({ counts[$0.name] != nil }) ? ["🏆 All seven caught!"] + lines : lines
+}
+
+/// The daily diary line in the menu (text lives in the menu, never on the bar).
+func diaryLine(fish: Int, marshmallows: Int, workSeconds: Double) -> String {
+    var parts: [String] = []
+    if fish > 0 { parts.append("\(fish) fish") }
+    if marshmallows > 0 { parts.append("\(marshmallows) marshmallow\(marshmallows == 1 ? "" : "s")") }
+    let m = Int(workSeconds / 60)
+    if m > 0 { parts.append(m >= 60 ? "\(m / 60) h \(m % 60) min at work" : "\(m) min at work") }
+    return parts.isEmpty ? "Today: a quiet day so far" : "Today: " + parts.joined(separator: " · ")
 }
 
 // MARK: - The stage view (1004 x 30 pt, the whole Touch Bar)
@@ -40,6 +52,8 @@ final class StageView: NSView {
     var snap = Snapshot(mood: .idle, t: 0, x: 502, facing: 1)
     var shift: CGFloat = 0                 // burn-in drift; touches are reported in stage points without it
     var onTouch: (() -> Void)?             // any finger on the bar
+    var onLongPress: ((CGFloat) -> Void)?  // held still for 0.5 s
+    private var longPressed = false
     var onTap: ((CGFloat) -> Void)?
     var onDrag: ((CGFloat) -> Void)?
     var onDragBegan: ((CGFloat) -> Void)?
@@ -72,8 +86,14 @@ final class StageView: NSView {
     override func touchesBegan(with e: NSEvent) {
         guard tracked == nil, let t = e.touches(matching: .began, in: self).first else { return }
         tracked = t.identity
-        start = (stageX(t), CACurrentMediaTime()); dragging = false
+        start = (stageX(t), CACurrentMediaTime()); dragging = false; longPressed = false
         onTouch?()
+        let id = t.identity, x = stageX(t)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, let tr = self.tracked, tr.isEqual(id), !self.dragging else { return }
+            self.longPressed = true
+            self.onLongPress?(x)
+        }
     }
     override func touchesMoved(with e: NSEvent) {
         guard let t = trackedTouch(e, .moved), let s = start else { return }
@@ -85,7 +105,7 @@ final class StageView: NSView {
     }
     override func touchesEnded(with e: NSEvent) {
         guard let t = trackedTouch(e, .ended), let s = start else { return }
-        if dragging { onDragEnd?(velocity()) } else if CACurrentMediaTime() - s.time < 0.3 { onTap?(stageX(t)) }
+        if dragging { onDragEnd?(velocity()) } else if !longPressed && CACurrentMediaTime() - s.time < 0.3 { onTap?(stageX(t)) }
         reset()
     }
     override func touchesCancelled(with e: NSEvent) {
@@ -103,7 +123,7 @@ final class StageView: NSView {
 
 // MARK: - App
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NSMenuDelegate {
     let trayId = NSTouchBarItem.Identifier("com.claudetouchbar.tray")
     let mainId = NSTouchBarItem.Identifier("com.claudetouchbar.stage")
     let store = SessionStore()
@@ -118,7 +138,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     private var stateSince: Double?
     private var agents = 0
     private let journalMenu = NSMenu()
-    private static let journalKey = "fishJournal"
+    private static let journalKey = "fishJournal", bootKey = "bootPot", startKey = "firstDay", diaryKey = "diary"
+    private let diaryItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private var workSeconds = 0.0, lastWorkSave = 0.0, lastFrame = 0.0, workDay = "", lastCalendar = -100.0
     private var lastPoll = 0.0
     private var hidden = false
     private var screensAsleep = false
@@ -151,7 +173,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         PrivateTouchBar.addSystemTrayItem(tray)
         PrivateTouchBar.setControlStripPresence(trayId, true)
 
-        director.onCatch = { [weak self] f in self?.record(f) }
+        director.onCatch = { [weak self] f in self?.record(f); self?.bumpDiary("fish") }
+        director.onMarshmallow = { [weak self] in self?.bumpDiary("marshmallows") }
+        director.onBootPot = { UserDefaults.standard.set(true, forKey: Self.bootKey) }
+        director.bootPot = UserDefaults.standard.bool(forKey: Self.bootKey)
+        view.onLongPress = { [weak self] x in self?.director.longPress(x: x, now: CACurrentMediaTime()) }
+        workSeconds = diary()["work"] as? Double ?? 0; workDay = diary()["date"] as? String ?? ""
         setupMenuBar()
         poll(now: CACurrentMediaTime())
         showBar()
@@ -166,12 +193,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         paneId = r.paneId
         stateSince = r.since
         agents = r.agents
-        director.clock(hour: Calendar.current.component(.hour, from: Date()))
+        if now - lastCalendar >= 30 {                // the clock, the special day and the nest: twice a minute is plenty
+            lastCalendar = now
+            let date = Date()
+            director.clock(hour: Calendar.current.component(.hour, from: date))
+            director.calendar(holiday: holiday(date), nest: nestStage(daysSinceStart: daysSinceStart(date)))
+        }
     }
 
     private func frame() {
         let now = CACurrentMediaTime()
-        if screensAsleep { return }                // nothing is shown; the director catches up on wake
+        if screensAsleep { lastFrame = now; return }   // nothing is shown; the director catches up on wake
+        if activity != .idle { workSeconds += min(1, now - lastFrame) }
+        lastFrame = now
+        if now - lastWorkSave > 30 { lastWorkSave = now; saveWork() }
         if now - lastPoll >= 0.4 { poll(now: now) }
         checkScreenshot(now)
         let fps = framesPerSecond(screensAsleep: screensAsleep, visible: !hidden && !steppedAside,
@@ -224,6 +259,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = Self.menuIcon()
         let menu = NSMenu()
+        menu.delegate = self
+        menu.addItem(diaryItem)
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Show on Touch Bar", action: #selector(showBar), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Hide from Touch Bar", action: #selector(hideBar), keyEquivalent: "").target = self
         menu.addItem(.separator())
@@ -242,6 +280,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Claude Touchbar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
+    }
+
+    /// The diary for today (resets at local midnight): fish, marshmallows, seconds at work.
+    private func diary() -> [String: Any] {
+        let today = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withFullDate])
+        let d = UserDefaults.standard.dictionary(forKey: Self.diaryKey) ?? [:]
+        return d["date"] as? String == today ? d : ["date": today]
+    }
+    private func bumpDiary(_ key: String) {
+        var d = diary(); d[key] = (d[key] as? Int ?? 0) + 1
+        UserDefaults.standard.set(d, forKey: Self.diaryKey)
+    }
+    private func saveWork() {
+        var d = diary()
+        let day = d["date"] as? String ?? ""
+        if day != workDay { workDay = day; workSeconds = d["work"] as? Double ?? 0 }   // a new day began
+        d["work"] = workSeconds
+        UserDefaults.standard.set(d, forKey: Self.diaryKey)
+    }
+    func menuWillOpen(_ menu: NSMenu) {
+        saveWork()
+        let d = diary()
+        diaryItem.title = diaryLine(fish: d["fish"] as? Int ?? 0, marshmallows: d["marshmallows"] as? Int ?? 0,
+                                    workSeconds: d["work"] as? Double ?? 0)
+    }
+    /// Whole days since the app first ran on this Mac (drives the spring nest).
+    private func daysSinceStart(_ date: Date) -> Int {
+        let ud = UserDefaults.standard
+        if ud.object(forKey: Self.startKey) == nil { ud.set(date, forKey: Self.startKey) }
+        let first = ud.object(forKey: Self.startKey) as? Date ?? date
+        return Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: first),
+                                               to: Calendar.current.startOfDay(for: date)).day ?? 0
     }
 
     /// Fish journal: counts per kind, kept in this Mac's user defaults.

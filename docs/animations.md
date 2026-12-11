@@ -74,6 +74,26 @@ the planks.
 | Cat | Now and then sleeps by the fire for a few minutes; tap it and it wags its tail |
 | Helpers | While subagents run, one or two small Claudes help with the same work, then leave |
 
+## Special days and surprises
+
+| What | When |
+|---|---|
+| Christmas | Dec 24-25: a little tree with twinkling lights by the cottage; Claude wears a red hat |
+| New Year | Dec 31 23:30 - Jan 1 00:30: fireworks over the river; Claude watches |
+| Spring Festival | First 15 days of the Chinese year: red lanterns under the eaves; firecrackers on days 1-3 |
+| Halloween | Oct 31: a pumpkin by the cottage; Claude plays in a ghost sheet |
+| Friday evening | 17:00-24:00: long sunglasses dances by the fire |
+| Spring nest | A 7-day cycle: the bird builds a nest, then eggs, then chicks |
+| Old boot | The first boot Claude fishes out goes by the door as a flower pot |
+| Cat friend | Sometimes follows Claude, chases a passing ball, gets a piece of marshmallow, joins Claude in the tent |
+| Autumn / winter | Claude sweeps a leaf pile and jumps in; rolls a snowball that grows |
+| Shooting star | At night: Claude makes a wish |
+| Balloon, paper plane | Claude jumps for the balloon, runs after the plane |
+| UFO | Very rarely takes the ball and brings it back a minute or two later |
+| Long press on the river | Claude goes fishing at once |
+
+The menu bar shows today's diary (fish, marshmallows, time at work) and the Fish journal, with a trophy at 7/7.
+
 ## Touch
 
 A tap on Claude plays one of these, never the same twice in a row. Four quick taps always spin Claude round.

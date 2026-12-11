@@ -20,6 +20,8 @@ enum Mood: String, CaseIterable {
     case petted, stretching, yawning, roaming, hiding
     // World acts (environment objects)
     case visiting, climbing, warming, kicking, eating, roasting, juggling, reading
+    // Seasons, holidays and surprises
+    case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -63,6 +65,14 @@ enum Mood: String, CaseIterable {
         case .roasting: return "Roasting a marshmallow"
         case .juggling: return "Keepy-uppy"
         case .reading: return "Reading in the tent"
+        case .leafPile: return "Leaf pile"
+        case .snowball: return "Rolling a snowball"
+        case .placeBoot: return "Carrying the boot"
+        case .bootDown: return "Boot flower pot"
+        case .wishing: return "Making a wish"
+        case .reaching: return "Jumping for a balloon"
+        case .watching: return "Watching fireworks"
+        case .firecracker: return "Firecrackers"
         case .pacing: return "Pacing"
         case .giggle: return "Giggle"
         case .hopHop: return "Hop hop"
@@ -94,6 +104,7 @@ enum Mood: String, CaseIterable {
         ("Status", [.waiting, .done, .oops, .denied, .broken]),
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
+        ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -583,6 +594,81 @@ private func jugglePose(_ t: Double) -> Pose {
     return p
 }
 
+/// Autumn leaf pile (6 s): sweep side to side, crouch, jump in, sit in the leaves.
+private func leafPose(_ t: Double) -> Pose {
+    var p = Pose()
+    if t < 3 {
+        let sw = CGFloat(sin(t * 5))
+        p.bodyRot = 3 * sw; p.lArm.rot = 30 + 25 * sw; p.rArm.rot = -30 + 25 * sw; p.eyeDX = 2 * sw; p.eyeDY = 3
+    } else if t < 3.5 {
+        let k = CGFloat(seg(t, 3, 3.5)); p.bodyDY = 6 * k; p.legSY = [1 - 0.15 * k, 1 - 0.15 * k, 1 - 0.15 * k, 1 - 0.15 * k]
+    } else if t < 4.1 {
+        let k = seg(t, 3.5, 4.1); p.gx = CGFloat(34 * k); p.gy = -CGFloat(sin(k * .pi) * 18) + CGFloat(k) * 12
+        p.lArm.rot = 80; p.rArm.rot = -80
+    } else {
+        p.gx = 34; p.gy = 12; p.clipGround = true; blink(&p, t); p.lArm.rot = 50; p.rArm.rot = -50
+    }
+    return p
+}
+
+/// Winter: pushing the snowball along (walking with both arms forward).
+private func pushPose(_ t: Double) -> Pose {
+    var p = walkPose(t)
+    p.rArmReach = 6; p.rArm.rot = -6; p.eyeDX = 3; p.eyeDY = 2; p.bodyRot = 3
+    return p
+}
+
+/// Setting the old boot down by the door: crouch, hand down, stand up pleased.
+private func bootDownPose(_ t: Double) -> Pose {
+    var p = Pose()
+    let k = CGFloat(sin(min(1, t / 0.9) * .pi))
+    p.bodyDY = 8 * k; p.rArm.rot = 40 * k; p.eyeDX = 3; p.eyeDY = 3 * k
+    if t > 1 { blink(&p, t) }
+    return p
+}
+
+/// A shooting star: look up, hands together, eyes closed for a wish.
+private func wishPose(_ t: Double) -> Pose {
+    var p = Pose()
+    breathe(&p, t)
+    let k = CGFloat(power2Out(seg(t, 0, 0.4)) * (1 - seg(t, 2.0, 2.4)))
+    p.lArm.rot = 70 * k; p.rArm.rot = -70 * k; p.lArm.dx = 14 * k; p.rArm.dx = -14 * k
+    p.eyeDY = -3 * k
+    p.blink = t > 0.6 && t < 2.0 ? 0.12 : 1
+    return p
+}
+
+/// A balloon floats by: a jump with one arm up, just missing it.
+private func reachPose(_ t: Double) -> Pose {
+    var p = Pose()
+    let k = CGFloat(sin(min(1, t / 0.7) * .pi))
+    p.gy = -16 * k; p.rArm.rot = -110 * CGFloat(min(1, t / 0.2)) * (1 - CGFloat(seg(t, 0.75, 1))); p.eyeDY = -4; p.eyeDX = 2
+    p.legRot = [6 * k, -6 * k, 6 * k, -6 * k]
+    return p
+}
+
+/// New Year: looking up at the fireworks, swaying, a little hop now and then.
+private func watchPose(_ t: Double) -> Pose {
+    var p = Pose()
+    breathe(&p, t)
+    p.eyeDY = -4; p.eyeDX = CGFloat(sin(t * 0.8)) * 3; p.bodyRot = CGFloat(sin(t * 1.6)) * 2
+    let u = fmod(t, 4.4)
+    if u > 3.9 { p.gy = -CGFloat(sin((u - 3.9) / 0.5 * .pi)) * 8; p.lArm.rot = 60; p.rArm.rot = -60 }
+    return p
+}
+
+/// Spring Festival firecrackers (5 s): crouch to light the fuse, step back and cover the ears while they pop, cheer.
+private func firecrackerPose(_ t: Double) -> Pose {
+    var p = Pose()
+    if t < 1 { let k = CGFloat(sin(t * .pi)); p.bodyDY = 8 * k; p.rArm.rot = 35 * k; p.eyeDY = 3 }
+    else if t < 4.3 {
+        let k = CGFloat(power2Out(seg(t, 1, 1.3))); p.gx = -14 * k
+        p.lArm.rot = 120 * k; p.rArm.rot = -120 * k; p.lArm.dy = -6 * k; p.rArm.dy = -6 * k
+        p.blink = t > 1.4 && Int(t * 6) % 3 == 0 ? 0.2 : 1; p.bodyDY = CGFloat(abs(sin(t * 9))) * 1.5
+    } else { p.gx = -14; p.gy = -CGFloat(sin(seg(t, 4.3, 4.8) * .pi)) * 10; p.lArm.rot = 70; p.rArm.rot = -70 }
+    return p
+}
+
 /// Eating an apple: little chewing bobs, eyes on the apple, a blink now and then.
 private func eatPose(_ t: Double) -> Pose {
     var p = Pose()
@@ -808,11 +894,43 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
+enum Costume { case santaHat, ghost }
+
 enum Renderer {
+    /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
+    static var costume: Costume?
+    private static let playMoods: Set<Mood> = Set(Mood.groups.filter { ["Idle", "World", "Seasons & surprises", "Touch"].contains($0.0) }
+                                                    .flatMap(\.1))
+
+    private static func drawCostume(_ c: CGContext, _ p: Pose) {
+        switch costume {
+        case .santaHat:
+            c.setFillColor(rgb(0xC8302A))
+            c.beginPath(); c.move(to: CGPoint(x: 34, y: -1)); c.addLine(to: CGPoint(x: 80, y: -1))
+            c.addLine(to: CGPoint(x: 70, y: -17)); c.closePath(); c.fillPath()
+            c.setFillColor(rgb(0xF4F1EA))
+            c.fill(CGRect(x: 30, y: -3, width: 54, height: 6)); c.fill(CGRect(x: 69, y: -21, width: 7, height: 7))
+        case .ghost:
+            c.setFillColor(rgb(0xEDEAE4))
+            c.fill(CGRect(x: 4, y: -8, width: 99, height: 66))
+            c.fill(CGRect(x: 10, y: -14, width: 87, height: 8))
+            for i in 0..<4 { c.fill(CGRect(x: 4 + CGFloat(i) * 26, y: 58, width: 20, height: 8)) }   // ragged hem
+            if !p.back {
+                c.setFillColor(C.eye)
+                c.fill(CGRect(x: G.eyeX[0] + p.eyeDX, y: G.eyeY + p.eyeDY, width: G.eyeSize, height: G.eyeSize * max(0.15, p.blink)))
+                c.fill(CGRect(x: G.eyeX[1] + p.eyeDX, y: G.eyeY + p.eyeDY, width: G.eyeSize, height: G.eyeSize * max(0.15, p.blink)))
+            }
+        case nil: break
+        }
+    }
+
     /// Draws the scene into `bounds` of a flipped view.
     /// Draws the stage into `bounds` of a flipped view: scenery, then Claude at `snap.x` facing `snap.facing`.
     static func draw(_ c: CGContext, bounds: CGRect, snap: Snapshot, scenery: Bool = true, mascot: Bool = true) {
         let sc = Scene(mood: snap.mood, t: snap.t, world: snap.world)
+        costume = snap.world.holiday == .christmas ? .santaHat
+            : snap.world.holiday == .halloween && playMoods.contains(snap.mood) ? .ghost : nil
+        defer { costume = nil }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
         let s0 = bounds.height / G.viewUnits
@@ -892,6 +1010,32 @@ enum Renderer {
         case .juggling:
             drawMascot(c, jugglePose(t))
             drawJuggledBall(c, t)
+
+        case .leafPile:
+            drawLeaves(c, t)
+            drawMascot(c, leafPose(t))
+
+        case .snowball:
+            drawMascot(c, pushPose(t))
+
+        case .placeBoot:
+            drawMascot(c, walkPose(t), prop: drawBoot)
+
+        case .bootDown:
+            drawMascot(c, bootDownPose(t), prop: t < 0.5 ? drawBoot : nil)
+
+        case .wishing:
+            drawMascot(c, wishPose(t))
+
+        case .reaching:
+            drawMascot(c, reachPose(t))
+
+        case .watching:
+            drawMascot(c, watchPose(t))
+
+        case .firecracker:
+            drawFirecrackers(c, t)
+            drawMascot(c, firecrackerPose(t))
 
         case .visiting, .climbing, .reading:   // only seen on the way in / out
             drawMascot(c, standPose(t))
@@ -1000,6 +1144,7 @@ enum Renderer {
         }
         c.fill(G.body)
         drawEyes(c, p)
+        drawCostume(c, p)
         bodyProp?(c)
         if let prop {
             c.saveGState(); applyArm(c, p.rArm, pivot: G.rPivot); prop(c); c.restoreGState()
@@ -1068,6 +1213,48 @@ enum Renderer {
         }
     }
 
+    /// The old boot, held in the hand.
+    private static func drawBoot(_ c: CGContext) {
+        c.setFillColor(rgb(0x5A3E2A)); c.fill(CGRect(x: 104, y: 30, width: 12, height: 18)); c.fill(CGRect(x: 104, y: 42, width: 22, height: 6))
+        c.setFillColor(rgb(0x3A281C)); c.fill(CGRect(x: 104, y: 46, width: 22, height: 2))
+    }
+
+    /// Leaves swept into a pile in front of Claude (growing), bursting up when Claude jumps in.
+    private static func drawLeaves(_ c: CGContext, _ t: Double) {
+        let cols: [UInt32] = [0xD9862E, 0xB8562A, 0xE8A23D, 0x9A4A22]
+        let grow = CGFloat(min(1, t / 3)), burst = seg(t, 4.0, 4.9)
+        for i in 0..<22 {
+            var lx = 136 + CGFloat((i * 37) % 60) - 30, ly = G.ground - 6 - CGFloat((i * 13) % 14) * grow
+            if t < 3 { lx += CGFloat(1 - grow) * CGFloat(i % 2 == 0 ? -40 : 40) }            // swept in from both sides
+            if burst > 0 && burst < 1 {
+                let a = Double(i) / 16 * .pi
+                lx += CGFloat(cos(a) * 50 * burst); ly -= CGFloat(sin(a) * 60 * burst - 70 * burst * burst)
+            }
+            c.setFillColor(rgb(cols[i % 4])); c.fill(CGRect(x: lx, y: ly, width: 10, height: 7))
+        }
+    }
+
+    /// A string of firecrackers on the ground in front: the fuse sparks, then the crackers pop one by one.
+    private static func drawFirecrackers(_ c: CGContext, _ t: Double) {
+        for i in 0..<6 {
+            let cx: CGFloat = 130 + CGFloat(i) * 8, popAt = 1.3 + Double(i) * 0.5
+            if t < popAt {
+                c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: cx, y: G.ground - 10, width: 5, height: 10))
+                c.setFillColor(rgb(0xF2C14E)); c.fill(CGRect(x: cx, y: G.ground - 11, width: 5, height: 1.5))
+            } else if t < popAt + 0.35 {
+                let k = CGFloat((t - popAt) / 0.35)
+                for j in 0..<6 {
+                    let a = Double(j) / 6 * 2 * .pi
+                    c.setFillColor((j % 2 == 0 ? C.gold : C.red).copy(alpha: 1 - k) ?? C.gold)
+                    c.fill(CGRect(x: cx + 2 + CGFloat(cos(a)) * 14 * k, y: G.ground - 8 + CGFloat(sin(a)) * 12 * k, width: 4, height: 4))
+                }
+            }
+        }
+        if t > 0.6 && t < 1.3 {                                       // the fuse burning toward the first cracker
+            c.setFillColor(C.gold); c.fill(CGRect(x: 120 + CGFloat(t - 0.6) * 12, y: G.ground - 5, width: 3, height: 3))
+        }
+    }
+
     /// Blowing the burning marshmallow out: three puff lines from Claude's face toward it (4.2...5.0 s).
     private static func drawBlow(_ c: CGContext, _ t: Double) {
         guard t > 4.2 && t < 5.0 else { return }
@@ -1123,7 +1310,8 @@ enum Renderer {
             if snap.facing < 0 { c.translateBy(x: hx, y: 0); c.scaleBy(x: -1, y: 1); c.translateBy(x: -hx, y: 0) }
             c.translateBy(x: hx - G.body.midX * s * k, y: groundScreen - G.ground * s * k)
             c.scaleBy(x: s * k, y: s * k)
-            drawStage(c, Scene(mood: sc.mood, t: sc.t + 0.37 * Double(i + 1)))
+            if snap.helpersWaving { drawMascot(c, reactionPose(.cheer, 0.3 + 0.1 * sin(sc.t * 9))) }   // high-five and wave
+            else { drawStage(c, Scene(mood: sc.mood, t: sc.t + 0.37 * Double(i + 1))) }
             c.restoreGState()
         }
     }

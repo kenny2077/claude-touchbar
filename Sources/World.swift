@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 // MARK: - The world Claude lives in when there is no work: layout, state and drawing
 
@@ -14,6 +15,9 @@ enum World {
     static let doorX: CGFloat = 330                       // the cottage door, on its left side
     static let snowmanX: CGFloat = 215                    // winter only, between the football field and the tree
     static let catX: CGFloat = 960                        // where the cat sleeps, right of the fire
+    static let xmasX: CGFloat = 395                       // Christmas tree, right of the cottage
+    static let pumpkinX: CGFloat = 300                    // Halloween, between the tree and the cottage
+    static let potX: CGFloat = 316                        // the boot flower pot, left of the door
     static var fishX: CGFloat { fixedX[.river]! - 16 }    // Claude fishes from the left third of the bridge
     static let hidingPlaces: [Prop] = [.cottage, .tree, .hedge, .tent]
     static let minX: CGFloat = 20, maxX: CGFloat = 984
@@ -82,13 +86,60 @@ enum Fish: Int, CaseIterable {
     }
 }
 
-/// A cat that now and then comes to sleep by the fire.
+/// Special days. Spring Festival is day 1-15 of the first Chinese month (firecrackers on days 1-3).
+enum Holiday: Equatable { case christmas, newYear, springFestival(firecrackers: Bool), halloween, fridayNight }
+func holiday(_ d: Date, _ cal: Calendar = .current) -> Holiday? {
+    let c = cal.dateComponents([.month, .day, .hour, .minute, .weekday], from: d)
+    let (m, day, h, min) = (c.month!, c.day!, c.hour!, c.minute!)
+    if (m == 12 && day == 31 && h * 60 + min >= 23 * 60 + 30) || (m == 1 && day == 1 && h == 0 && min < 30) { return .newYear }
+    if m == 12 && (day == 24 || day == 25) { return .christmas }
+    if m == 10 && day == 31 { return .halloween }
+    var chinese = Calendar(identifier: .chinese); chinese.timeZone = cal.timeZone
+    let lunar = chinese.dateComponents([.month, .day], from: d)
+    if lunar.month == 1 && !(lunar.isLeapMonth ?? false), let ld = lunar.day, ld <= 15 { return .springFestival(firecrackers: ld <= 3) }
+    if c.weekday == 6 && h >= 17 { return .fridayNight }
+    return nil
+}
+
+/// The spring nest over real days (a 7-day cycle from the first day the app ran): 0 building, 1 eggs, 2 chicks.
+func nestStage(daysSinceStart d: Int) -> Int { [0, 0, 1, 1, 2, 2, 2][((d % 7) + 7) % 7] }
+
+/// Rare surprises crossing the bar. Positions are a function of time, shared by the director and the renderer.
+struct Surprise: Equatable {
+    enum Kind: Equatable { case star, balloon, plane, ufoTake, ufoReturn }
+    var kind: Kind
+    var t: Double = 0               // seconds since it began
+    var at: CGFloat = 0             // UFO: the ball's spot
+    var length: Double {
+        switch kind {
+        case .star: return 1.4
+        case .balloon: return 26
+        case .plane: return 9.5
+        case .ufoTake, .ufoReturn: return 6
+        }
+    }
+    /// Stage x of a balloon (drifting right) or a paper plane (flying left).
+    var x: CGFloat {
+        switch kind {
+        case .balloon: return -20 + 40 * CGFloat(t)
+        case .plane: return 1030 - 115 * CGFloat(t)
+        case .star: return 760 - 260 * CGFloat(t / 1.4)
+        case .ufoTake, .ufoReturn: return at
+        }
+    }
+}
+
+/// A cat that now and then comes to sleep by the fire, and is Claude's friend.
 struct Cat: Equatable {
-    enum Phase: Equatable { case walkIn, sleep, walkOut }
+    enum Phase: Equatable { case walkIn, sleep, walkOut, follow, chase, toTent, inTent }
     var x: CGFloat
     var phase: Phase
     var wag: Double? = nil        // seconds since a tap made it wag its tail
+    var dir: CGFloat = -1         // which way it walks
 }
+
+/// A marshmallow piece tossed from Claude to the cat.
+struct Snack: Equatable { var from: CGFloat; var to: CGFloat; var t: Double }
 
 /// A small bird that lands on the tree and flies off when Claude comes near.
 struct Bird: Equatable {
@@ -120,6 +171,14 @@ struct WorldState: Equatable {
     var fishT = 0.0                // seconds since the catch came out of the water
     var cat: Cat?
     var bird: Bird?
+    var holiday: Holiday?
+    var nest: Int?                 // spring nest stage (0 building, 1 eggs, 2 chicks); drawn in spring only
+    var bootPot = false            // the old boot by the door, with a flower in it
+    var bootPotT = 99.0            // seconds since it was put there (the flower grows in)
+    var snowball: CGPoint?         // winter: x and size (pt) of the snowball Claude rolled
+    var surprise: Surprise?
+    var ballTaken = false          // the UFO has the ball
+    var snack: Snack?
 }
 
 /// A 0.35 s hop into or out of an object (k runs 0...1).
@@ -136,8 +195,8 @@ enum Scenery {
             c.fill(CGRect(x: x, y: groundY - y - h, width: w, height: h + (y == 0 ? 1 : 0)))   // base reaches below the line
         }
         /// A filled polygon; points are (x, height above the ground).
-        func poly(_ pts: [(CGFloat, CGFloat)], _ hex: UInt32) {
-            c.setFillColor(rgb(hex))
+        func poly(_ pts: [(CGFloat, CGFloat)], _ hex: UInt32, _ a: CGFloat = 1) {
+            c.setFillColor(a < 1 ? rgb(hex).copy(alpha: a)! : rgb(hex))
             c.addLines(between: pts.map { CGPoint(x: $0.0, y: groundY - $0.1 + ($0.1 == 0 ? 1 : 0)) })
             c.closePath(); c.fillPath()
         }
@@ -153,14 +212,27 @@ enum Scenery {
         p.px(x0, -1, bounds.width, 1, 0x788C5D, 0.35)                      // ground line
         if w.inside != .hedge { bush(p, x0 + World.fixedX[.hedge]! - 16, w, .hedge) }
         if w.season == .winter { snowman(p, x0 + World.snowmanX) }
+        if let sb = w.snowball, w.season == .winter { p.px(x0 + sb.x - sb.y / 2, 0, sb.y, sb.y, snow, 0.6); p.px(x0 + sb.x - sb.y / 2 - 0.5, sb.y * 0.2, sb.y + 1, sb.y * 0.6, snow, 0.6) }
         tree(p, x0 + World.fixedX[.tree]! - 17, w, t)
+        if w.season == .spring, let n = w.nest { nest(p, x0 + World.fixedX[.tree]! - 17, n, t) }
         bird(p, x0 + World.fixedX[.tree]! - 17, w, t)
         cottage(p, x0 + World.fixedX[.cottage]! - 32, w, t)
+        if w.bootPot { bootPot(p, x0 + World.potX, w.bootPotT) }
+        switch w.holiday {
+        case .christmas: xmasTree(p, x0 + World.xmasX, t)
+        case .halloween: pumpkin(p, x0 + World.pumpkinX, t)
+        case .springFestival: lanterns(p, x0 + World.fixedX[.cottage]! - 32, t)
+        default: break
+        }
         river(p, x0 + World.fixedX[.river]!, w, t)
         tent(p, x0 + World.fixedX[.tent]!, w, t)
         campfire(p, x0 + World.fixedX[.campfire]!, w, t)
-        if let cat = w.cat { self.cat(p, x0 + cat.x, cat, t) }
-        if !w.ballHeld { ball(p, x0 + w.ballX - 3.5, w) }
+        if let cat = w.cat { self.cat(p, x0 + cat.x, cat, t, tentX: x0 + World.fixedX[.tent]!) }
+        if !w.ballHeld && !w.ballTaken { ball(p, x0 + w.ballX - 3.5, w, lift: ufoLift(w)) }
+        if let sn = w.snack {                                                  // a marshmallow piece arcs to the cat
+            let k = CGFloat(min(1, sn.t / 0.8))
+            p.px(x0 + sn.from + (sn.to - sn.from) * k, 14 * 4 * k * (1 - k) + 4, 2, 2, 0xF4F1EA)
+        }
         if let a = w.apple { p.px(x0 + a.x - 1.5, a.y, 3, 3, 0xC8463D) }
     }
 
@@ -168,6 +240,7 @@ enum Scenery {
     static func drawFront(_ c: CGContext, bounds: CGRect, groundY: CGFloat, world w: WorldState, t: Double) {
         let p = Pen(c: c, groundY: groundY)
         if w.inside == .hedge { bush(p, bounds.minX + World.fixedX[.hedge]! - 16, w, .hedge) }
+        if let s = w.surprise { surprise(p, bounds.minX, s, w, t) }   // in the sky, in front of Claude
         weather(p, bounds, w, t)
     }
 
@@ -282,6 +355,15 @@ enum Scenery {
 
     /// Falling snow (winter): a few slow flakes over the whole bar, dim.
     private static func weather(_ p: Pen, _ b: CGRect, _ w: WorldState, _ t: Double) {
+        if w.holiday == .newYear { fireworks(p, b, t) }
+        if w.season == .summer {                                       // fireflies over the river and the camp
+            for i in 0..<6 {
+                let fx = 600 + CGFloat(i) * 52 + CGFloat(sin(t * 0.7 + Double(i) * 2)) * 14
+                let fy = 6 + CGFloat(i % 3) * 5 + CGFloat(sin(t * 1.3 + Double(i))) * 3
+                let a = CGFloat(max(0, sin(t * 2.1 + Double(i) * 1.7)))
+                p.px(b.minX + fx, fy, 1.2, 1.2, 0xE8F27A, 0.85 * a); p.px(b.minX + fx - 0.6, fy - 0.6, 2.4, 2.4, 0xE8F27A, 0.18 * a)
+            }
+        }
         guard w.season == .winter else { return }
         for i in 0..<14 {
             let fx = (CGFloat(i) * 71.3 + CGFloat(t * (6 + Double(i % 3)))).truncatingRemainder(dividingBy: b.width)
@@ -308,33 +390,135 @@ enum Scenery {
         let up = flap && Int(t * 12) % 2 == 0
         p.px(bx, by, 4, 2.5, 0x6A5A4A); p.px(bx + 3, by + 1.5, 2, 2, 0x6A5A4A)            // body, head
         p.px(bx + 5, by + 2, 1, 0.8, 0xE8A23D)                                           // beak
+        if w.season == .spring && w.nest == 0 && b.phase != .flyAway { p.px(bx + 5.5, by + 1.6, 4, 0.6, 0x7A5A3C) }   // a twig
         p.px(bx + 4, by + 2.5, 0.8, 0.8, 0x1A1410)                                       // eye
         p.px(bx - 1.5, by + 0.5, 2, 1, 0x5A4A3A)                                         // tail
         p.px(bx + 0.5, by + (up ? 2.5 : 0.5), 2.5, up ? 2 : 1.2, 0x8A7A68)               // wing
         if b.phase == .perched { p.px(bx + 1, by - 1, 0.6, 1, 0xE8A23D); p.px(bx + 2.5, by - 1, 0.6, 1, 0xE8A23D) }
     }
 
-    /// The cat: walks in, curls up by the fire (breathing), walks out; a tap wags its tail.
-    private static func cat(_ p: Pen, _ x: CGFloat, _ cat: Cat, _ t: Double) {
+    /// The cat: walks, curls up by the fire (breathing), wags its tail when tapped; in the tent only its tail shows.
+    private static func cat(_ p: Pen, _ x: CGFloat, _ cat: Cat, _ t: Double, tentX: CGFloat) {
         let fur: UInt32 = 0x8A8278, dark: UInt32 = 0x5E5852
-        if cat.phase == .sleep {
+        let wag = cat.wag.map { $0 < 1.2 ? CGFloat(sin($0 * 14)) * 2 : 0 } ?? 0
+        switch cat.phase {
+        case .inTent:                                                       // a tail out of the doorway
+            p.px(tentX - 6, 0.5 + max(0, wag), 4, 1.2, fur); p.px(tentX - 7, 1, 1.5, 2 + max(0, wag), fur)
+        case .sleep:
             let br = CGFloat(sin(t * 2.2)) * 0.3
             p.px(x - 6, 0, 12, 4 + br, fur); p.px(x - 5, 4 + br, 10, 1, fur)             // curled body
             p.px(x - 2, 1, 1.2, 3, dark); p.px(x + 1.5, 1, 1.2, 3, dark)                  // stripes
             p.px(x + 4, 0, 4, 4, fur); p.px(x + 4.5, 4, 1, 1, fur); p.px(x + 6.5, 4, 1, 1, fur)   // head, ears
             p.px(x + 5, 2, 2.5, 0.6, dark)                                                // closed eyes
-            let wag = cat.wag.map { $0 < 1.2 ? CGFloat(sin($0 * 14)) * 2 : 0 } ?? 0
             p.px(x - 9, 0.5 + max(0, wag), 4, 1.2, fur); p.px(x - 10, 1 + max(0, wag) * 1.5, 1.5, 1.5, fur)   // tail
-        } else {
-            let step = Int(t * 8) % 2 == 0
-            let dir: CGFloat = cat.phase == .walkIn ? -1 : 1                              // walks left in, right out
+        default:
+            let step = Int(t * 8) % 2 == 0, dir = cat.dir
             p.px(x - 5, 3, 10, 3.5, fur)
             for (i, lx) in [x - 4, x - 1.5, x + 1.5, x + 4].enumerated() { p.px(lx - 0.5, (i % 2 == 0) == step ? 0.6 : 0, 1.2, 3, fur) }
             let hx = dir < 0 ? x - 8 : x + 4
             p.px(hx, 5, 4, 3.5, fur); p.px(hx + 0.5, 8.5, 1, 1, fur); p.px(hx + 2.5, 8.5, 1, 1, fur)
             p.px(hx + (dir < 0 ? 0.8 : 2.2), 6.5, 0.8, 0.8, 0x2A2420)
-            let tx = dir < 0 ? x + 5 : x - 6
-            p.px(tx, 6, 1.2, 4, fur)
+            p.px(dir < 0 ? x + 5 : x - 6, 6 + max(0, wag) * 0.5, 1.2, 4, fur)
+        }
+    }
+
+    /// The spring nest on the left of the canopy: twigs, then two eggs, then two chicks begging.
+    private static func nest(_ p: Pen, _ x: CGFloat, _ stage: Int, _ t: Double) {
+        if stage >= 1 {
+            for (i, ex) in [x + 6, x + 9].enumerated() {
+                if stage == 1 { p.px(ex, 20.5, 2, 2, 0xBFE0EA) }
+                else {                                                      // chicks: heads up, beaks open in turn
+                    let up = CGFloat(Int(t * 3 + Double(i)) % 2) * 0.8
+                    p.px(ex, 20.5 + up, 2.2, 2.2, 0x9A8A70); p.px(ex + 0.6, 22.7 + up, 1, 0.8, 0xE8A23D)
+                }
+            }
+        }
+        p.px(x + 4, 19, 9, 2, 0x6B4B33); p.px(x + 5, 18.5, 7, 0.8, 0x5A3E2A)   // the cup of twigs
+        if stage == 0 { p.px(x + 12, 20.5, 3, 0.6, 0x7A5A3C) }                  // still a stray twig
+    }
+
+    /// The old boot from the river, by the door, with a flower growing in (over 8 s after it is put down).
+    private static func bootPot(_ p: Pen, _ x: CGFloat, _ age: Double) {
+        p.px(x - 3, 0, 4, 6, 0x5A3E2A); p.px(x - 3, 0, 7, 2.5, 0x5A3E2A); p.px(x - 3, 5, 4, 1, 0x3A281C)
+        let g = CGFloat(min(1, age / 8))
+        p.px(x - 1.5, 6, 0.8, 5 * g, 0x4E7D3A)
+        if g > 0.6 { p.px(x - 2.5, 6 + 5 * g, 3, 2, 0xE88FA6); p.px(x - 1.5, 6.5 + 5 * g, 1, 1, 0xF2C14E) }
+        if g > 0.3 { p.px(x - 0.5, 8, 2, 1, 0x5E9A45) }
+    }
+
+    /// Christmas: a little tree with lights that take turns (no pixel stays lit for long) and a star.
+    private static func xmasTree(_ p: Pen, _ x: CGFloat, _ t: Double) {
+        p.px(x - 1, 0, 2, 3, 0x5A3E2A)
+        for (i, hw) in [7, 5.5, 4, 2.5].enumerated() { p.px(x - hw, 3 + CGFloat(i) * 3.5, hw * 2, 4, i % 2 == 0 ? 0x2F5A2E : 0x356634) }
+        p.px(x - 1, 17, 2, 2, 0xF2C14E, 0.8)
+        let lights: [(CGFloat, CGFloat)] = [(-5, 4), (3, 5), (-2, 8), (4, 9), (-3, 12), (1, 14), (5, 4.5), (-1, 6)]
+        let cols: [UInt32] = [0xE8665C, 0xF2C14E, 0x6FB7E8, 0x8FD18F]
+        let step = Int(t * 2.5)
+        for (i, l) in lights.enumerated() where (i + step) % 3 != 0 { p.px(x + l.0, l.1, 1.2, 1.2, cols[(i + step) % cols.count], 0.9) }
+    }
+
+    /// Halloween: a carved pumpkin with a flickering face.
+    private static func pumpkin(_ p: Pen, _ x: CGFloat, _ t: Double) {
+        p.px(x - 4, 0, 8, 6, 0xD9742B); p.px(x - 5, 1, 10, 4, 0xD9742B); p.px(x - 0.5, 6, 1.5, 1.5, 0x4E7D3A)
+        let f = 0.6 + 0.3 * CGFloat(abs(sin(t * 9)))
+        p.px(x - 3, 3.5, 1.5, 1.2, 0xF7D06B, f); p.px(x + 1.5, 3.5, 1.5, 1.2, 0xF7D06B, f); p.px(x - 2, 1.5, 4, 1, 0xF7D06B, f)
+    }
+
+    /// Spring Festival: two red lanterns under the eaves, swaying a little.
+    private static func lanterns(_ p: Pen, _ x: CGFloat, _ t: Double) {
+        for (i, lx) in [x + 2, x + 60].enumerated() {
+            let sw = CGFloat(sin(t * 1.5 + Double(i))) * 0.6
+            p.px(lx + sw, 14, 0.6, 2, 0x5A3E2A)
+            p.px(lx - 2 + sw, 10, 5, 4, 0xC8302A); p.px(lx - 1.5 + sw, 10.5, 4, 3, 0xE8463D, 0.8)
+            p.px(lx - 0.5 + sw, 8, 1, 2, 0xF2C14E)
+        }
+    }
+
+    /// New Year: fireworks over the river, one burst every 2.2 s at changing spots and colours.
+    private static func fireworks(_ p: Pen, _ b: CGRect, _ t: Double) {
+        let n = Int(t / 2.2), u = t / 2.2 - Double(n)
+        let cx = b.minX + 560 + CGFloat((n * 97) % 200), cy: CGFloat = 18 + CGFloat((n * 31) % 7)
+        let col: UInt32 = [0xE8665C, 0xF2C14E, 0x6FB7E8, 0xB28BE0, 0x8FD18F][n % 5]
+        if u < 0.3 { p.px(cx, cy * CGFloat(u / 0.3), 1, 2, 0xF7D06B, 0.8) }
+        else {
+            let k = CGFloat((u - 0.3) / 0.7), r = 2 + 9 * k
+            for j in 0..<10 {
+                let a = Double(j) / 10 * 2 * .pi
+                p.px(cx + r * CGFloat(cos(a)), cy + r * CGFloat(sin(a)) * 0.7 - 2 * k * k, 1.2, 1.2, col, 1 - k)
+            }
+        }
+    }
+
+    /// How high the UFO's beam has lifted the ball (0 when no UFO).
+    static func ufoLift(_ w: WorldState) -> CGFloat {
+        guard let s = w.surprise else { return 0 }
+        switch s.kind {
+        case .ufoTake: return CGFloat(seg(s.t, 2, 4)) * 20
+        case .ufoReturn: return 20 * CGFloat(1 - seg(s.t, 2, 3.5))
+        default: return 0
+        }
+    }
+
+    private static func surprise(_ p: Pen, _ x0: CGFloat, _ s: Surprise, _ w: WorldState, _ t: Double) {
+        let x = x0 + s.x
+        switch s.kind {
+        case .star:                                                         // a shooting star with a fading tail
+            let k = CGFloat(s.t / s.length), y = 28 - 8 * k
+            for j in 0..<6 { p.px(x + CGFloat(j) * 4, y + CGFloat(j) * 0.9, 2, 1, 0xF4F1EA, (1 - k) * (1 - CGFloat(j) / 6)) }
+        case .balloon:
+            let y = 23 + CGFloat(sin(s.t * 1.3))   // floats just above Claude
+            p.px(x - 2.5, y, 5, 6, 0xD8403A); p.px(x - 2, y + 0.5, 4, 5, 0xE8564C); p.px(x - 1, y + 4, 1.2, 1.2, 0xF4A8A0)
+            for j in 0..<5 { p.px(x + CGFloat(sin(s.t * 3 + Double(j))) * 0.6, y - 1 - CGFloat(j) * 1.3, 0.6, 1.3, 0xC9C4BD, 0.8) }
+        case .plane:
+            let y = 19 + CGFloat(sin(s.t * 2.2)) * 3
+            p.poly([(x, y), (x + 8, y + 2.5), (x + 8, y - 0.5)], 0xF4F1EA)
+            p.poly([(x + 2, y + 0.3), (x + 8, y - 0.5), (x + 6, y - 2)], 0xC9C4BD)
+        case .ufoTake, .ufoReturn:
+            let down = s.kind == .ufoTake ? CGFloat(seg(s.t, 0, 2) - seg(s.t, 4, 6)) : CGFloat(seg(s.t, 0, 2) - seg(s.t, 3.5, 5.5))
+            let y = 40 - 14 * down, beamOn = (s.kind == .ufoTake && s.t > 1.8 && s.t < 4.2) || (s.kind == .ufoReturn && s.t > 1.8 && s.t < 3.7)
+            if beamOn { p.poly([(x - 2, y - 1), (x + 2, y - 1), (x + 6, 0), (x - 6, 0)], 0x9FE89A, 0.3) }
+            p.px(x - 7, y, 14, 2, 0x8A9096); p.px(x - 4, y + 2, 8, 2, 0x6FB7E8, 0.8); p.px(x - 9, y + 0.5, 18, 1, 0x6E747A)
+            for j in 0..<3 { p.px(x - 6 + CGFloat(j) * 5, y - 0.5, 1.5, 1, [0xF2C14E, 0xE8665C, 0x8FD18F][(j + Int(t * 4)) % 3]) }
         }
     }
 
@@ -453,8 +637,8 @@ enum Scenery {
     }
 
     /// A black-and-white football, 7 x 6 pt: white with black patches that roll by as the ball spins.
-    private static func ball(_ p: Pen, _ x: CGFloat, _ w: WorldState) {
-        let bounce = min(4, abs(w.ballV) / 60) * CGFloat(abs(sin(Double(w.ballSpin) / 6))) + World.lift(w.ballX)
+    private static func ball(_ p: Pen, _ x: CGFloat, _ w: WorldState, lift: CGFloat = 0) {
+        let bounce = min(4, abs(w.ballV) / 60) * CGFloat(abs(sin(Double(w.ballSpin) / 6))) + World.lift(w.ballX) + lift
         p.px(x + 1.5, bounce, 4, 6, 0xF2F0EA); p.px(x, bounce + 1.5, 7, 3, 0xF2F0EA)
         let roll = (w.ballSpin / 4).truncatingRemainder(dividingBy: 6), r = roll < 0 ? roll + 6 : roll
         for (px, py) in [(0.5, 3), (3.5, 1.5), (2, 0), (5, 3.5)] as [(CGFloat, CGFloat)] {

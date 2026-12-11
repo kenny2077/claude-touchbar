@@ -7,7 +7,7 @@ func testJumpURLFallback() {
     check(ottyURL(paneId: "a/b?c") == nil, "unsafe pane id -> nil")
 }
 
-func runAppTests() { testJumpURLFallback(); testStepAsideOnlyForActiveScreenshotUI(); testBurnInShift(); testFrameRate(); testJournalLines() }
+func runAppTests() { testJumpURLFallback(); testStepAsideOnlyForActiveScreenshotUI(); testBurnInShift(); testFrameRate(); testJournalLines(); testDiaryLine() }
 
 func testBurnInShift() {
     // OLED care: the whole world drifts a point at a time, never more than 2 pt, every few minutes.
@@ -37,4 +37,12 @@ func testJournalLines() {
     let lines = journalLines(["Minnow": 3, "Koi": 1])
     check(lines.count == Fish.allCases.count && lines[0] == "Minnow  ×3" && lines[4] == "Koi  ×1" && lines[1] == "???",
           "journal: every kind listed, unknown as ??? (\(lines))")
+}
+
+func testDiaryLine() {
+    check(diaryLine(fish: 0, marshmallows: 0, workSeconds: 30) == "Today: a quiet day so far", "quiet day")
+    check(diaryLine(fish: 3, marshmallows: 1, workSeconds: 7500) == "Today: 3 fish · 1 marshmallow · 2 h 5 min at work", "busy day")
+    var all: [String: Int] = [:]
+    for f in Fish.allCases { all[f.name] = 1 }
+    check(journalLines(all).first == "🏆 All seven caught!", "a trophy once all seven are caught")
 }

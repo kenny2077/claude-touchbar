@@ -68,7 +68,8 @@ final class Director {
         (.meditate, 3),                                      // the dino jungle
         (.noodles, 3), (.vending, 2), (.arcade, 2)]          // the neon city
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
-    static let minX = World.minX, maxX = World.maxX
+    static let minX = World.minX
+    static var maxX: CGFloat { World.maxX }
     static let sleepAfter = 600.0, petFor = 2.5, previewFor = 12.0, hideFor = 60.0, minShow = 1.0, wobbleFor = 0.5
     static let hopFor = 0.35
     static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2, leafFor = 6.0, bootFor = 1.6, firecrackerFor = 5.0
@@ -231,7 +232,7 @@ final class Director {
         case .roverRide: return Plan(mood: m, prop: .garage, stand: World.fixedX[.garage]!, facing: nil, duration: .infinity)
         case .moonJump: return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: Self.moonJumpFor)
         case .scanning: return Plan(mood: m, prop: nil, stand: World.fixedX[.scanner]! - 28, facing: 1, duration: randomDuration(6, 9))
-        case .captain: return Plan(mood: m, prop: .ship, stand: World.fixedX[.ship]! - 62, facing: nil, duration: randomDuration(15, 25))
+        case .captain: return Plan(mood: m, prop: nil, stand: World.fixedX[.ship]! - 14, facing: 1, duration: randomDuration(15, 25))
         case .meditate: return Plan(mood: m, prop: nil, stand: World.fixedX[.temple]! - 38, facing: 1, duration: randomDuration(10, 16))
         case .noodles: return Plan(mood: m, prop: nil, stand: World.fixedX[.cottage]! + 40, facing: -1, duration: randomDuration(8, 12))
         case .vending: return Plan(mood: m, prop: nil, stand: World.fixedX[.vending]! - 18, facing: 1, duration: Self.vendFor)

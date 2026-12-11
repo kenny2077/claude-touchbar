@@ -6,7 +6,7 @@ import Foundation
 enum Prop: Int, CaseIterable {
     case cottage, tree, river, campfire, ball, tent, hedge
     case dish, garage, rocket            // the moon
-    case scanner, shroom                 // under the sea
+    case scanner, reef                   // under the sea
     case ship                            // the pirate island
     case temple                          // the dino jungle
     case vending, arcade                 // the neon city
@@ -22,12 +22,12 @@ enum World {
     static var layout = WorldTheme.riverside
     private static let layouts: [WorldTheme: [Prop: CGFloat]] = [
         .riverside: [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915],
-        .pirate: [.hedge: 40, .tree: 165, .cottage: 300, .tent: 500, .campfire: 610, .ship: 770],
+        .pirate: [.hedge: 40, .tree: 165, .cottage: 300, .tent: 500, .campfire: 610, .ship: 722],
         .village: [.hedge: 40, .tree: 160, .cottage: 300, .river: 600, .tent: 790, .campfire: 915],
         .western: [.tree: 70, .cottage: 300, .tent: 780, .campfire: 910],
         .jungle: [.hedge: 40, .tree: 170, .cottage: 320, .temple: 790, .campfire: 920],
         .moon: [.tree: 120, .cottage: 290, .dish: 610, .garage: 750, .rocket: 890],
-        .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .shroom: 800],
+        .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .reef: 810],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -43,7 +43,7 @@ enum World {
     static var hasFire: Bool { [.riverside, .pirate, .western, .jungle].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
-                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .shroom: 50, .ship: 70, .temple: 50,
+                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50,
                                   .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140
@@ -60,9 +60,11 @@ enum World {
     static var xmasX: CGFloat { fixedX[.cottage]! + 50 }  // Christmas tree, right of the home
     static var pumpkinX: CGFloat { fixedX[.cottage]! - 45 }   // Halloween, left of the home
     static var potX: CGFloat { fixedX[.cottage]! - 29 }   // the boot flower pot, left of the door
-    static var fishX: CGFloat { layout == .pirate ? 662 : fixedX[.river]! - 16 }   // the bridge's left third; on the island, the beach
+    static var fishX: CGFloat { layout == .pirate ? fixedX[.ship]! + 14 : fixedX[.river]! - 16 }   // the bridge's left third; on the island, the ship's bow
     static var hidingPlaces: [Prop] { [.cottage, .tree, .hedge, .tent].filter { fixedX[$0] != nil } }
-    static let minX: CGFloat = 20, maxX: CGFloat = 984
+    static let minX: CGFloat = 20
+    /// The right end Claude may walk to: on the island, the end of the ship's deck (the rest is open sea).
+    static var maxX: CGFloat { layout == .pirate ? fixedX[.ship]! + 22 : 984 }
     static let ballSlop: CGFloat = 10
 
     static func centre(_ p: Prop, _ w: WorldState) -> CGFloat {
@@ -72,7 +74,14 @@ enum World {
     /// The bridge deck (pt above the ground) under a Claude standing at `x`: flat over the river, gentle ramps at
     /// each end, so walking across lifts Claude onto the planks instead of through the water.
     static let deck: CGFloat = 4
+    /// How high the ship's deck sits, and the gangplank up to it from the beach.
+    static let shipDeck: CGFloat = 4
     static func lift(_ x: CGFloat) -> CGFloat {
+        if let s = fixedX[.ship] {
+            let d = x - (s - 34)
+            if d >= 0 { return shipDeck }
+            return d <= -12 ? 0 : shipDeck * (1 + d / 12)
+        }
         guard let c = fixedX[.river] else { return 0 }
         let flat = width[.river]! / 2 + 4, ramp: CGFloat = 12
         let d = abs(x - c)
@@ -349,6 +358,7 @@ enum Scenery {
             if w.theme == .riverside { bush(p, bounds.minX + World.fixedX[.hedge]! - 16, w, .hedge) }
             else { themedHide(p, bounds.minX + World.fixedX[.hedge]!, w, t) }
         }
+        if w.theme == .pirate { shipHull(p, bounds.minX + World.fixedX[.ship]!, w, t) }   // hides Claude's feet on deck
         if let s = w.surprise { surprise(p, bounds.minX, s, w, t) }   // in the sky, in front of Claude
         if w.theme.hasSeasons { weather(p, bounds, w, t) } else { themedWeather(p, bounds, w, t) }
     }

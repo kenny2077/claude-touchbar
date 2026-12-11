@@ -85,18 +85,14 @@ extension Scenery {
         switch w.theme {
         case .riverside: break
         case .moon, .western: break                                    // these worlds have no hiding spot on the left
-        case .ocean:                                                   // creepvines: tall swaying vines, glowing seed clusters
-            for (i, bx) in ([-12, -5, 2, 9] as [CGFloat]).enumerated() {
-                let h = CGFloat([22, 26, 20, 24][i])
+        case .ocean:                                                   // a kelp bed: tall golden fronds with little gas bladders
+            for (i, bx) in ([-13, -7, -1, 5, 11] as [CGFloat]).enumerated() {
+                let h = CGFloat([24, 28, 22, 27, 20][i])
                 for k in 0..<Int(h / 2) {
-                    let sway = CGFloat(sin(t * 0.8 + Double(k) * 0.35 + Double(i))) * CGFloat(k) * 0.16
-                    p.px(cx + bx + sway + dx, CGFloat(k) * 2, 1.8, 2.2, k % 2 == 0 ? 0x4A6A2E : 0x5A7A34)
-                    if k % 3 == 1 { p.px(cx + bx + sway + dx + (k % 2 == 0 ? 1.8 : -2.4), CGFloat(k) * 2, 2.4, 1.2, 0x6E8A3A) }
-                    if k % 4 == 2 {
-                        let g = 0.6 + 0.35 * CGFloat(sin(t * 1.2 + Double(k + i * 3)))
-                        p.px(cx + bx + sway + dx + 1.4, CGFloat(k) * 2 + 0.4, 1.6, 1.6, 0xF2D84A, g)
-                        p.px(cx + bx + sway + dx + 0.6, CGFloat(k) * 2 - 0.4, 3.2, 3.2, 0xF2D84A, g * 0.15)
-                    }
+                    let sway = CGFloat(sin(t * 0.7 + Double(k) * 0.3 + Double(i))) * CGFloat(k) * 0.15
+                    p.px(cx + bx + sway + dx, CGFloat(k) * 2, 1.2, 2.2, 0x8A7A2A)
+                    if k % 2 == 1 { p.px(cx + bx + sway + dx + (k % 4 == 1 ? 1.2 : -2.8), CGFloat(k) * 2 - 0.4, 2.8, 1.6, i % 2 == 0 ? 0xB89A3A : 0xA8903A) }
+                    if k % 4 == 3 { p.px(cx + bx + sway + dx + 0.2, CGFloat(k) * 2 + 1, 1.2, 1.2, 0xD8C25A) }
                 }
             }
         case .pirate:                                                  // a treasure chest
@@ -309,53 +305,63 @@ extension Scenery {
 
     private static func ocean(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
         let X = World.fixedX
-        p.px(x0, -2, 1004, 33, 0x082440); p.px(x0, 14, 1004, 17, 0x0B3256, 0.7); p.px(x0, 24, 1004, 7, 0x10406A, 0.5)
-        for i in 0..<5 {                                                // light from far above
-            let lx = x0 + CGFloat(i) * 220 + CGFloat(sin(t / 9 + Double(i))) * 30
-            p.poly([(lx, 30), (lx + 8, 30), (lx + 22, 6), (lx + 16, 6)], 0x6FB7E8, 0.05)
+        // Water: deep blue below, warming to turquoise near the surface, rippling light at the top.
+        let bands: [UInt32] = [0x0A3460, 0x0C3E6E, 0x0F4A7C, 0x13578A, 0x186698, 0x1E76A6, 0x2686B2]
+        for (i, c) in bands.enumerated() { p.px(x0, -2 + CGFloat(i) * 4.7, 1004, 4.8, c) }
+        for i in 0..<44 {                                               // caustics near the surface
+            let cx = x0 + CGFloat(i) * 23 + CGFloat(sin(t * 0.7 + Double(i) * 1.7)) * 5
+            p.px(cx, 27.5 + CGFloat(sin(t * 1.1 + Double(i))) * 1.2, 6 + CGFloat(i % 3) * 2, 0.6, 0xBFF0FF, 0.22)
         }
-        for (rx, rw, rh) in [(90.0, 80.0, 5.0), (430, 120, 7), (900, 110, 6)] as [(CGFloat, CGFloat, CGFloat)] {   // far rocks
-            p.poly([(x0 + rx, 0), (x0 + rx + rw, 0), (x0 + rx + rw * 0.7, rh), (x0 + rx + rw * 0.3, rh * 0.8)], 0x0E3A4A, 0.7)
+        for i in 0..<6 {                                                // light falling in
+            let lx = x0 + CGFloat(i) * 180 + 40 + CGFloat(sin(t / 9 + Double(i))) * 25
+            p.poly([(lx, 30), (lx + 10, 30), (lx + 26, 2), (lx + 18, 2)], 0x9FE0FF, 0.05)
         }
-        if let s = w.surprise, s.kind == .whale {                     // a leviathan's shadow, far behind
-            let lx = x0 + s.x, und = CGFloat(sin(s.t * 0.8)) * 1.5
-            p.c.setFillColor(rgb(0x163E5A).copy(alpha: 0.35)!)
-            p.c.fillEllipse(in: CGRect(x: lx - 55, y: p.groundY - 27 - und, width: 110, height: 9))
-            p.poly([(lx + 50, 22 + und), (lx + 74, 28 + und), (lx + 70, 16 + und)], 0x163E5A, 0.35)
-            for k in 0..<4 { p.px(lx - 30 + CGFloat(k) * 14, 20 + und, 6, 0.8, 0x4FD8E8, 0.12) }
+        if let s = w.surprise, s.kind == .whale {                     // a whale shark gliding by, far behind
+            let lx = x0 + s.x, und = CGFloat(sin(s.t * 0.8)) * 1.2
+            p.c.setFillColor(rgb(0x1A4A70).copy(alpha: 0.55)!)
+            p.c.fillEllipse(in: CGRect(x: lx - 40, y: p.groundY - 26 - und, width: 80, height: 8))
+            p.poly([(lx + 36, 22 + und), (lx + 54, 28 + und), (lx + 52, 16 + und)], 0x1A4A70, 0.55)
+            p.poly([(lx - 4, 25 + und), (lx + 6, 25 + und), (lx + 4, 29 + und)], 0x1A4A70, 0.55)
+            for k in 0..<10 { p.px(lx - 30 + CGFloat(k) * 6.5, 21.5 + und + CGFloat(k % 2) * 1.5, 1, 1, 0xBFE0F0, 0.35) }
         }
-        p.px(x0, -1, 1004, 2, 0x8A8A6A, 0.55)                          // the sea floor
-        for i in 0..<9 {                                                // far creepvine forest, faint
-            let fx = x0 + 60 + CGFloat(i) * 112
-            for k in 0..<9 { p.px(fx + CGFloat(sin(t * 0.5 + Double(k) * 0.4 + Double(i))) * CGFloat(k) * 0.2, CGFloat(k) * 2.6, 1.4, 2.6, 0x1E4A3A, 0.5) }
+        for (rx, rw, rh) in [(60.0, 120.0, 7.0), (380, 160, 9), (560, 120, 6), (880, 130, 8)] as [(CGFloat, CGFloat, CGFloat)] {   // far reef
+            let x = x0 + rx
+            p.c.setFillColor(rgb(0x145A78).copy(alpha: 0.8)!); p.c.fillEllipse(in: CGRect(x: x, y: p.groundY - rh, width: rw, height: rh * 2))
+            for k in 0..<Int(rw / 14) { p.px(x + 6 + CGFloat(k) * 14, rh * 0.6 + CGFloat(k % 3), 1.4, 3, 0x1E6A88, 0.8) }
+        }
+        // Fish: a silver school weaving across, a few reef fish here and there.
+        let sch = (t * 9).truncatingRemainder(dividingBy: 1300) - 150
+        for k in 0..<16 {
+            let fx = x0 + CGFloat(sch) + CGFloat((k * 37) % 60) + CGFloat(sin(t * 1.4 + Double(k))) * 2
+            let fy = 18 + CGFloat((k * 13) % 7) + CGFloat(sin(t * 0.9 + Double(k) * 0.5)) * 1.2
+            p.px(fx, fy, 2.4, 1, 0xD8EEF8, 0.85); p.px(fx - 1, fy + 0.1, 1, 0.8, 0xA8C8D8, 0.85)
+        }
+        for (k, f) in ([(120.0, 12.0, 5.0, 0xF2D23A, 0xF2D23A), (470, 9, -4, 0x3A7AE8, 0xF2D23A), (700, 14, 6, 0xF27A2A, 0xF4F1EA),
+                                           (930, 11, -5, 0xF2D23A, 0xF2D23A), (560, 20, 3.5, 0xE84F8A, 0x8A4FE8)] as [(CGFloat, CGFloat, Double, UInt32, UInt32)]).enumerated() {
+            let (bx, by, sp, c1, c2) = f
+            let fx = x0 + bx + CGFloat(sin(t / abs(sp) * 0.6 + Double(k))) * 40, dir: CGFloat = cos(t / abs(sp) * 0.6 + Double(k)) * sp > 0 ? 1 : -1
+            let fy = by + CGFloat(sin(t * 1.3 + Double(k))) * 1.2
+            p.px(fx - 2, fy, 4, 2.4, c1); p.px(fx - 0.4, fy, 0.8, 2.4, c2); p.px(fx - dir * 3, fy + 0.4, 1.4, 1.6, c1)
+            p.px(fx + dir * 1.2 - 0.3, fy + 1.4, 0.6, 0.6, 0x1A1410)
+        }
+        // The sand: pale, with ripples, starfish and shells.
+        p.px(x0, -2, 1004, 3.4, 0xE4D2A0); p.px(x0, 1, 1004, 0.4, 0xF2E4BC)
+        for i in 0..<50 { p.px(x0 + CGFloat((i * 47) % 1000), 0.3, 3, 0.4, 0xC9B482) }
+        for (sx, c) in [(255.0, 0xE8663D), (545, 0xF2A33C), (905, 0xE84F6A)] as [(CGFloat, UInt32)] {
+            let x = x0 + sx
+            p.px(x - 2.2, 1, 4.4, 1, c); p.px(x - 0.5, 1, 1, 2.6, c); p.px(x - 1.6, 1.6, 0.8, 0.8, c); p.px(x + 0.8, 1.6, 0.8, 0.8, c)
         }
         if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
-        // Tall: table corals stacked on a rock, a brain coral at the foot breathing out bubbles.
+        // Tall: a coral head: a rock crowned with orange staghorn, a purple sea fan, yellow tube sponges, a brain coral.
         let tx = x0 + X[.tree]!, dx = shake(w, .tree, dur: 0.6)
-        p.poly([(tx - 9 + dx, 0), (tx + 9 + dx, 0), (tx + 5 + dx, 17), (tx - 3 + dx, 19)], 0x3A4A5A)
-        p.px(tx - 2 + dx, 4, 3, 2, 0x2E3A48); p.px(tx + 2 + dx, 11, 2, 2, 0x2E3A48)
-        for (i, (cx, cy, r, col)) in [(-8.0, 7.0, 7.0, 0xD8503A), (7, 11, 7.5, 0x8A4AC8), (-6, 15, 6, 0x4A9AD8), (4, 19, 8, 0xD8503A)].enumerated() {
-            let c0 = CGFloat(cx), y0 = CGFloat(cy), rr = CGFloat(r)
-            p.px(tx + c0 - rr + dx, y0, rr * 2, 1.8, UInt32(col)); p.px(tx + c0 - rr + 1 + dx, y0 + 1.8, rr * 2 - 2, 0.6, UInt32(col), 0.6)
-            for k in 0..<Int(rr) { p.px(tx + c0 - rr + 1 + CGFloat(k) * 2 + dx, y0 - 0.6, 0.8, 0.6, UInt32(col), 0.5 + 0.3 * CGFloat(sin(t + Double(i + k)))) }
-        }
-        let bcx = tx + 13
-        p.c.setFillColor(rgb(0xC86A9A)); p.c.fillEllipse(in: CGRect(x: bcx - 5, y: p.groundY - 7, width: 10, height: 7))
-        for k in 0..<3 { p.px(bcx - 3.5 + CGFloat(k) * 2.5, 1.5 + CGFloat(k % 2), 2, 0.6, 0x8A3A6A) }
-        let bu = (t * 0.5).truncatingRemainder(dividingBy: 1)
-        p.px(bcx - 0.5 + CGFloat(sin(t * 3)) * 0.8, 7 + CGFloat(bu) * 14, 1.4, 1.4, 0xBFE0F0, 0.7 * (1 - CGFloat(bu)))
+        coralHead(p, tx + dx, t, scale: 1)
         if w.inside == .tree && w.peek { face(p, tx - 4 + dx, 20, w: 8, h: 4) }
-        // Blue palms and a glowing pink hairy plant on the open floor (low, so Claude walks in front).
-        for (bx, k) in [(215.0, 0), (238, 1), (420, 2), (520, 0), (700, 1)] as [(CGFloat, Int)] {
-            let x = x0 + bx, sw = CGFloat(sin(t * 0.9 + Double(bx))) * 0.5
-            if k == 2 {
-                for j in 0..<7 { let a = Double(j) / 6 * .pi; p.px(x + CGFloat(cos(a)) * 4 + sw, CGFloat(sin(a)) * 4.5, 0.8, 1.6, 0xF27AC8, 0.75 + 0.2 * CGFloat(sin(t * 1.5 + Double(j)))) }
-                p.px(x - 2, 0, 4, 2.5, 0xC84A9A)
-            } else {
-                p.px(x - 0.4, 0, 0.8, 5 + CGFloat(k) * 2, 0x2A5A8A)
-                for j in 0..<4 { p.px(x + (j % 2 == 0 ? -4 : 0.4) + sw, 3 + CGFloat(j) * 1.4 + CGFloat(k) * 2, 3.6, 0.9, 0x4FA8E8) }
-            }
+        // An anemone with a clownfish on the open sand (low, Claude walks in front of it).
+        anemone(p, x0 + 455, t, shy: abs(w.claudeX - 455) < 40)
+        for (gx, h) in [(205.0, 5.0), (222, 7), (590, 6), (712, 5)] as [(CGFloat, CGFloat)] {    // sea grass
+            for k in 0..<3 { p.px(x0 + gx + CGFloat(k) * 1.6 + CGFloat(sin(t + Double(k) + Double(gx))) * 0.5, 1, 0.7, h - CGFloat(k), 0x3F8A5A) }
         }
+        p.px(x0 + 385, 1, 3, 2, 0x2A1A30); for k in 0..<6 { let a = Double(k) / 5 * .pi; p.px(x0 + 386.5 + CGFloat(cos(a)) * 2.6, 2 + CGFloat(sin(a)) * 2.6, 0.5, 0.5, 0x3A2A40) }   // sea urchin
         // Home: an ocean monument of prismarine: a wide base, wings, a stepped centre, sea lanterns glowing.
         let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
         let prism = UInt32(0x4E9A8E), dark = UInt32(0x2E6058), brick = UInt32(0x5FAEA0), lantern = UInt32(0xD8F6EE)
@@ -379,21 +385,58 @@ extension Scenery {
             p.c.setFillColor(rgb(0x6FF2E0).copy(alpha: min(1, g) * 0.15)!); p.c.fillEllipse(in: CGRect(x: sc + bx - 4, y: p.groundY - h - 5.5, width: 9, height: 9))
         }
         p.px(sc + 14, 0, 1, 10, 0x9AA2AC); p.px(sc + 13, 10, 3, 2, 0xC9CED6); p.px(sc + 13.8, 12, 1.4, 1.2, Int(t * 2) % 2 == 0 ? 0x4FD8E8 : 0x1E4A5A)
-        // A giant jellyshroom: a pale stalk, a wide violet cap with glowing spots, tendrils drifting below.
-        let jc = x0 + X[.shroom]!, js = shake(w, .shroom), breathe = CGFloat(sin(t * 0.6)) * 0.6
-        p.px(jc - 2.5 + js, 0, 5, 17, 0xC8B8D8); p.px(jc - 1 + js, 0, 1.2, 17, 0xE0D4EA)
-        p.px(jc - 4 + js, 0, 8, 2, 0xA898C0)
-        p.c.setFillColor(rgb(0x7A4AB8)); p.c.fillEllipse(in: CGRect(x: jc - 24 + js, y: p.groundY - 27 - breathe, width: 48, height: 16 + breathe))
-        p.px(jc - 24 + js, 16, 48, 3, 0x000000, 0)                    // (cap underside sits at y 17-19)
-        p.c.setFillColor(rgb(0x5A3A98)); p.c.fillEllipse(in: CGRect(x: jc - 22 + js, y: p.groundY - 20, width: 44, height: 5))
-        for (k, (sx, sy)) in [(-14.0, 22.0), (-5, 24.5), (6, 23.5), (15, 21), (0, 21)].enumerated() {
-            let g = 0.55 + 0.35 * CGFloat(sin(t * 1.3 + Double(k) * 1.4))
-            p.px(jc + CGFloat(sx) - 1 + js, CGFloat(sy), 2.4, 1.6, 0xF2B8F8, g)
+        // The reef: a big coral outcrop full of colour.
+        let rc = x0 + X[.reef]!, rs = shake(w, .reef)
+        p.c.setFillColor(rgb(0x4A5A6A)); p.c.fillEllipse(in: CGRect(x: rc - 30 + rs, y: p.groundY - 9, width: 60, height: 18))
+        p.c.setFillColor(rgb(0x5A6A7A)); p.c.fillEllipse(in: CGRect(x: rc - 18 + rs, y: p.groundY - 14, width: 34, height: 14))
+        coralHead(p, rc - 12 + rs, t, scale: 0.8)
+        for k in 0..<5 {                                                // table coral on the right
+            p.px(rc + 8 + rs, 9 + CGFloat(k) * 0.4, 18 - CGFloat(k) * 2, 1.2, k % 2 == 0 ? 0x3AB89A : 0x2E9A80)
         }
-        for k in 0..<7 {
-            let tx2 = jc - 18 + CGFloat(k) * 6 + js, len = 3 + CGFloat(k % 3) * 1.5
-            for j in 0..<Int(len) { p.px(tx2 + CGFloat(sin(t * 1.4 + Double(j) * 0.6 + Double(k))) * 0.6, 16 - CGFloat(j), 0.6, 1, 0xC88AF2, 0.6) }
+        p.px(rc + 15 + rs, 5, 1.4, 4, 0x2E9A80)
+        anemone(p, rc + 18 + rs, t + 1, shy: abs(w.claudeX - (rc - x0 + 18)) < 30)
+        for (k, (bx, by)) in [(-24.0, 4.0), (-4, 11.5), (24, 4)].enumerated() {                    // little colourful bits
+            p.px(rc + bx + rs, by, 2.4, 2.4, [0xE84F8A, 0xF2D23A, 0x8A4FE8][k]); p.px(rc + bx + 0.6 + rs, by + 2.4, 1.2, 1, 0xF4F1EA, 0.6)
         }
+        p.px(rc - 26 + rs, 2, 3, 1, 0xE8663D); p.px(rc - 25 + rs, 1, 1, 3, 0xE8663D)                                  // a starfish on the rock
+    }
+
+    /// A coral head: orange staghorn branches, a purple sea fan, yellow tube sponges, a pink brain coral, on rock.
+    private static func coralHead(_ p: Pen, _ x: CGFloat, _ t: Double, scale k: CGFloat) {
+        p.poly([(x - 12 * k, 0), (x + 12 * k, 0), (x + 8 * k, 8 * k), (x - 8 * k, 9 * k)], 0x4A5A6A)
+        p.px(x - 6 * k, 3 * k, 3, 1.6, 0x3A4A58); p.px(x + 3 * k, 6 * k, 2.4, 1.4, 0x3A4A58)
+        // the sea fan: a lattice of purple lines
+        let fx = x - 7 * k, sw = CGFloat(sin(t * 0.8)) * 0.6
+        for a in stride(from: -60.0, through: 60.0, by: 15.0) {
+            let r = a * .pi / 180
+            p.c.setStrokeColor(rgb(0xA05AD8).copy(alpha: 0.9)!); p.c.setLineWidth(0.6)
+            p.c.move(to: CGPoint(x: fx, y: p.groundY - 8 * k)); p.c.addLine(to: CGPoint(x: fx + CGFloat(sin(r)) * 10 * k + sw, y: p.groundY - 8 * k - CGFloat(cos(r)) * 14 * k)); p.c.strokePath()
+        }
+        for h in [12.0, 17, 21] as [CGFloat] { p.px(fx - h * 0.45 * k + sw, h * k, h * 0.9 * k, 0.5, 0xA05AD8, 0.7) }
+        // staghorn: forked orange branches
+        let sx = x + 5 * k
+        for (bx, h, lean) in [(0.0, 15.0, -0.3), (3, 19, 0.2), (6, 13, 0.5)] as [(CGFloat, CGFloat, CGFloat)] {
+            for j in 0..<Int(h * k / 1.5) { p.px(sx + bx * k + lean * CGFloat(j), 8 * k + CGFloat(j) * 1.5, 1.6, 1.6, 0xF2803A) }
+            let tipX = sx + bx * k + lean * CGFloat(Int(h * k / 1.5)), tipY = 8 * k + CGFloat(Int(h * k / 1.5)) * 1.5
+            p.px(tipX - 2, tipY - 3, 1.4, 3, 0xF2803A); p.px(tipX + 1.4, tipY - 2, 1.4, 2.4, 0xF2803A); p.px(tipX, tipY, 1.6, 1, 0xF7B07A)
+        }
+        // tube sponges and a brain coral at the foot
+        for (bx, h) in [(-13.0, 6.0), (-11, 8), (-9, 5)] as [(CGFloat, CGFloat)] {
+            p.px(x + bx * k, 0, 1.8, h * k, 0xE8C23D); p.px(x + bx * k + 0.4, h * k - 0.6, 1, 0.6, 0x8A6A2A)
+        }
+        p.c.setFillColor(rgb(0xD87AAA)); p.c.fillEllipse(in: CGRect(x: x + 9 * k, y: p.groundY - 6 * k, width: 9 * k, height: 6 * k))
+        for j in 0..<3 { p.px(x + 10 * k + CGFloat(j) * 2.4 * k, 2 * k + CGFloat(j % 2), 1.6, 0.5, 0xA84A7A) }
+    }
+
+    /// A pink anemone, tentacles swaying, with a clownfish that ducks in when Claude comes close.
+    private static func anemone(_ p: Pen, _ x: CGFloat, _ t: Double, shy: Bool) {
+        p.px(x - 4, 0, 8, 2.5, 0xB84A7A)
+        for k in 0..<9 {
+            let a = Double(k) / 8 * .pi, sw = CGFloat(sin(t * 1.6 + Double(k))) * 0.6
+            for j in 0..<3 { p.px(x + CGFloat(-cos(a)) * (2 + CGFloat(j) * 1.6) + sw * CGFloat(j) * 0.5, 2.4 + CGFloat(sin(a)) * CGFloat(j) * 1.5 + CGFloat(j), 1, 1.2, j == 2 ? 0xF7B8D8 : 0xE87AB0) }
+        }
+        let fy: CGFloat = shy ? 3.5 : 8 + CGFloat(sin(t * 1.5)) * 1.2, fx = x + (shy ? 0 : CGFloat(sin(t * 0.8)) * 5)
+        p.px(fx - 2, fy, 4, 2.2, 0xF27A2A); p.px(fx - 0.6, fy, 0.8, 2.2, 0xF4F1EA); p.px(fx + 1.2, fy, 0.5, 2.2, 0xF4F1EA); p.px(fx - 3.2, fy + 0.4, 1.4, 1.4, 0xF27A2A)
     }
 
     // MARK: Pirate island: the island on the left two thirds, the sea on the right with a pirate ship.
@@ -431,24 +474,31 @@ extension Scenery {
         sleepState(p, sc - 4, w, t, top: 12, faceY: 7)
         // Warm spot: a beach campfire.
         campfire(p, x0 + X[.campfire]!, w, t)
-        // The pirate ship at anchor, rocking on the waves; Claude sits on deck in a bandana and an eye patch.
-        let sx = x0 + X[.ship]!, rock = CGFloat(sin(t * 1.1)) * 0.7, sh = shake(w, .ship)
-        p.poly([(sx - 34 + sh, 7 + rock), (sx + 34 + sh, 7 - rock), (sx + 26 + sh, 1), (sx - 28 + sh, 1)], 0x6A4422)
-        p.px(sx - 30 + sh, 6.2, 64, 1.2, 0x8A5A2A); p.px(sx - 28 + sh, 3.5, 56, 0.8, 0xC9A25A)
-        p.px(sx + 26 + sh, 7 - rock, 8, 4, 0x6A4422); p.px(sx - 34 + sh, 7 + rock, 6, 3, 0x6A4422)    // raised stern and bow
-        for k in 0..<4 { p.px(sx - 22 + CGFloat(k) * 12 + sh, 4.2, 2.2, 1.6, 0x2A1A10) }              // gun ports
-        p.px(sx + 6 + sh, 7, 1.4, 22, 0x5A3E2A); p.px(sx - 2 + sh, 26, 16, 0.8, 0x5A3E2A)               // mast and yard
+        // The pirate ship moored at the shore, rocking gently; a gangplank up from the beach. Its hull is drawn in
+        // front of Claude (shipHull), so on deck only Claude's feet are hidden.
+        let sx = x0 + X[.ship]!, sh = shake(w, .ship)
+        p.poly([(sx - 47, 0.5), (sx - 45, 0.5), (sx - 33, World.shipDeck + 0.6), (sx - 35, World.shipDeck + 0.6)], 0x8A6A44)   // gangplank
+        p.px(sx - 30 + sh, World.shipDeck - 0.5, 62, 1, 0x7A5230)                                                           // the deck
+        p.px(sx + 6 + sh, 7, 1.6, 22, 0x5A3E2A); p.px(sx - 4 + sh, 26, 20, 0.9, 0x5A3E2A); p.px(sx - 2 + sh, 14, 16, 0.7, 0x5A3E2A)   // mast and yards
         let billow = CGFloat(sin(t * 0.9)) * 0.8
-        p.poly([(sx - 1 + sh, 25.5), (sx + 14 + sh, 25.5), (sx + 15 + sh + billow, 12), (sx - 2 + sh + billow, 12)], 0xE8DCC0)
-        p.px(sx + 7 + sh, 29, 6, 3, 0x1A1410)                                                     // the flag
-        p.px(sx + 9 + sh, 30.2, 1.6, 1.2, 0xF4F1EA); p.px(sx + 8.5 + sh, 29.6, 2.6, 0.4, 0xF4F1EA)
-        if w.inside == .ship {                                                                    // the captain
-            let cx = sx - 16 + sh
-            p.px(cx - 8, 7, 16, 12, claude)
-            p.px(cx - 5, 13, 2, 2.5, eye); p.px(cx + 2, 12.4, 3.2, 3.2, 0x1A1410)               // one eye, one patch
-            p.px(cx - 8, 13.6, 16, 0.6, 0x1A1410, 0.8)
-            p.px(cx - 8, 18, 16, 2.5, 0xC8302A); p.px(cx - 10, 17, 3, 2, 0xC8302A)                // bandana
-        }
+        p.poly([(sx - 3 + sh, 25.5), (sx + 15 + sh, 25.5), (sx + 16 + sh + billow, 14.5), (sx - 4 + sh + billow, 14.5)], 0xE8DCC0)
+        p.px(sx - 3 + sh + billow * 0.5, 19.5, 19, 0.5, 0xC9BCA0)
+        p.px(sx + 7.5 + sh, 29, 7, 3.5, 0x1A1410)                                                                       // the flag
+        p.px(sx + 10 + sh, 30.4, 1.8, 1.4, 0xF4F1EA); p.px(sx + 9.4 + sh, 29.8, 3, 0.4, 0xF4F1EA)
+        p.c.setStrokeColor(rgb(0x5A3E2A).copy(alpha: 0.7)!); p.c.setLineWidth(0.4)                                      // rigging
+        p.c.move(to: CGPoint(x: sx + 6.8 + sh, y: p.groundY - 28)); p.c.addLine(to: CGPoint(x: sx + 34 + sh, y: p.groundY - 9)); p.c.strokePath()
+        p.c.move(to: CGPoint(x: sx + 6.8 + sh, y: p.groundY - 28)); p.c.addLine(to: CGPoint(x: sx - 30 + sh, y: p.groundY - 9)); p.c.strokePath()
+    }
+
+    /// The ship's hull: drawn in front of Claude.
+    static func shipHull(_ p: Pen, _ sx: CGFloat, _ w: WorldState, _ t: Double) {
+        let rock = CGFloat(sin(t * 1.1)) * 0.5, sh = shake(w, .ship)
+        p.poly([(sx - 34 + sh, 8 + rock), (sx + 34 + sh, 8 - rock), (sx + 27 + sh, 0.5), (sx - 28 + sh, 0.5)], 0x6A4422)
+        p.px(sx - 32 + sh, 7, 66, 1.2, 0x8A5A2A); p.px(sx - 29 + sh, 4, 58, 0.8, 0xC9A25A); p.px(sx - 28 + sh, 1.6, 55, 0.6, 0x4A2E16)
+        p.px(sx + 27 + sh, 8 - rock, 8, 4, 0x6A4422); p.px(sx + 27 + sh, 11.5 - rock, 8, 0.8, 0x8A5A2A)       // raised stern
+        p.px(sx - 36 + sh, 8 + rock, 6, 2.5, 0x6A4422); p.poly([(sx - 36 + sh, 10 + rock), (sx - 44 + sh, 14 + rock), (sx - 36 + sh, 9 + rock)], 0x5A3E2A)   // bow and bowsprit
+        for k in 0..<4 { p.px(sx - 20 + CGFloat(k) * 12 + sh, 5, 2.4, 1.6, 0x2A1A10) }                         // gun ports
+        p.px(sx + 30 + sh, 9.5 - rock, 2, 1.5, 0xF2C14E, 0.5 + 0.3 * CGFloat(sin(t * 2)))                         // stern lantern
     }
 
     /// A palm tree leaning by `lean` (trunk segments drift sideways as they rise).
@@ -556,15 +606,26 @@ extension Scenery {
         p.poly([(wx - 10 + dx, 25), (wx + 10 + dx, 25), (wx + dx, 29)], 0x5A4A42)
         p.px(wx + 9 + dx, 16, 4, 1, 0x3A3A3A); p.px(wx + 12 + dx, 13, 1, 3, 0x3A3A3A)
         if w.inside == .tree && w.peek { face(p, wx - 4 + dx, 26, w: 8, h: 3) }
-        // A cattle skull by the trail, and now and then a tumbleweed rolling past.
+        // A cattle skull by the trail: long curved horns, dark eye holes.
         let sk = x0 + 640
-        p.px(sk - 2, 0, 4, 2.5, 0xE8E0D0); p.px(sk - 1.5, 2.5, 3, 1.5, 0xE8E0D0); p.px(sk - 1.2, 1.4, 0.8, 0.8, 0x3A2A20); p.px(sk + 0.4, 1.4, 0.8, 0.8, 0x3A2A20)
-        p.px(sk - 5, 3.2, 3, 0.8, 0xE8E0D0); p.px(sk + 2, 3.2, 3, 0.8, 0xE8E0D0); p.px(sk - 5.5, 4, 1, 1, 0xE8E0D0); p.px(sk + 4.5, 4, 1, 1, 0xE8E0D0)
-        let tw = (t / 70).truncatingRemainder(dividingBy: 1)
-        if tw < 0.45 {
-            let rx = x0 - 20 + CGFloat(tw / 0.45) * 1050, ry = 3 + CGFloat(abs(sin(t * 3))) * 2.5
-            p.c.setStrokeColor(rgb(0x9A7A4A)); p.c.setLineWidth(0.6)
-            for k in 0..<3 { p.c.strokeEllipse(in: CGRect(x: rx - 3 + CGFloat(k) * 0.6, y: p.groundY - ry - 3 + CGFloat(k % 2) * 0.6, width: 6 - CGFloat(k), height: 6 - CGFloat(k))) }
+        p.px(sk - 3.5, 0, 7, 4.5, 0xE8E0D0); p.px(sk - 2.5, 4.5, 5, 2.5, 0xE8E0D0); p.px(sk - 1.5, 0, 3, 1, 0xC9BFAE)
+        p.px(sk - 2.6, 2.4, 1.6, 1.6, 0x3A2A20); p.px(sk + 1, 2.4, 1.6, 1.6, 0x3A2A20); p.px(sk - 0.8, 0.4, 0.6, 0.8, 0x3A2A20); p.px(sk + 0.3, 0.4, 0.6, 0.8, 0x3A2A20)
+        p.px(sk - 9, 5.5, 6.5, 1.4, 0xE8E0D0); p.px(sk + 2.5, 5.5, 6.5, 1.4, 0xE8E0D0)
+        p.px(sk - 10.5, 6.6, 1.6, 2.2, 0xE8E0D0); p.px(sk + 8.9, 6.6, 1.6, 2.2, 0xE8E0D0); p.px(sk - 11, 8.6, 1.2, 1.2, 0xD8CCB8); p.px(sk + 9.8, 8.6, 1.2, 1.2, 0xD8CCB8)
+        // A gunsmith's rack by the house: two rifles, a hat and a gun belt hung on pegs.
+        let gr = x0 + 392
+        p.px(gr - 9, 0, 1.4, 14, 0x5A3A20); p.px(gr + 8, 0, 1.4, 14, 0x5A3A20); p.px(gr - 10, 13, 20, 1.4, 0x6A4A2A); p.px(gr - 9, 2, 18, 1, 0x6A4A2A)
+        for rx in [gr - 5, gr + 1] {
+            p.px(rx, 3, 1.6, 4, 0x7A4A22); p.px(rx + 0.4, 7, 0.9, 6.5, 0x3A3A40); p.px(rx - 0.4, 3, 2.2, 1.2, 0x7A4A22)
+        }
+        p.px(gr + 4.5, 6, 3, 5, 0x6A4228); for k in 0..<3 { p.px(gr + 5, 6.8 + CGFloat(k) * 1.4, 2, 0.6, 0xC9A25A) }   // gun belt with cartridges
+        p.px(gr - 8.5, 14.4, 6, 1, 0x4A3020); p.px(gr - 7.5, 15.4, 4, 1.6, 0x4A3020)                                    // a hat on top
+        // A wanted-poster board: blank sketches pinned up (no words).
+        let wb = x0 + 500
+        p.px(wb - 1, 0, 1.2, 10, 0x5A3A20); p.px(wb + 12, 0, 1.2, 10, 0x5A3A20); p.px(wb - 2, 9, 16, 9, 0x6A4A2A); p.px(wb - 2.5, 17.6, 17, 1.2, 0x4A3020)
+        for (i, (px2, py)) in [(0.0, 10.5), (5.5, 11.5), (9, 10)].enumerated() {
+            p.px(wb + px2, py, 4.2, 5.5, i == 1 ? 0xD8C8A0 : 0xE8DCC0)
+            p.px(wb + px2 + 1.2, py + 2.6, 1.8, 1.8, 0x6A5A4A); p.px(wb + px2 + 0.8, py + 1.2, 2.6, 0.9, 0x6A5A4A); p.px(wb + px2 + 1.8, py + 4.8, 0.6, 0.6, 0xB8302A)
         }
         // Home: a two-storey clapboard house with a porch, a rocking chair, a lantern and a stone chimney.
         let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
@@ -651,20 +712,30 @@ extension Scenery {
         }
         homeState(p, hx, w, t, windows: [30, 44], wy: 8, chimney: (40, 27))
         for (fx, col) in [(hx + 4.0, 0xE8668C), (hx + 60, 0xF2C14E), (hx + 26, 0xE8663D)] as [(CGFloat, UInt32)] { p.px(fx, 6, 2, 2, col) }
-        // A long-necked dinosaur skeleton half buried in the ground: skull, neck bones, ribs, tail.
-        let fx = x0 + 600
-        p.px(fx - 46, -1, 92, 2, 0x6A5A3A, 0.6)
-        for k in 0..<7 { p.px(fx - 44 + CGFloat(k) * 4.2, 1 + CGFloat(k) * 0.5, 3, 1.4, 0xD8CCB0) }                   // tail
-        for k in 0..<6 {                                                                                          // ribs
-            let rx = fx - 14 + CGFloat(k) * 5
-            p.c.setStrokeColor(rgb(0xD8CCB0)); p.c.setLineWidth(1.1)
-            p.c.addArc(center: CGPoint(x: rx, y: p.groundY - 1), radius: 6 - abs(CGFloat(k) - 2.5) * 0.6, startAngle: .pi * 1.05, endAngle: .pi * 1.95, clockwise: false)
-            p.c.strokePath()
-        }
-        p.px(fx - 15, 6.5, 30, 1.4, 0xD8CCB0)                                                                    // spine
-        for k in 0..<6 { p.px(fx + 15 + CGFloat(k) * 3, 7 + CGFloat(k) * 1.8, 2.4, 1.6, 0xD8CCB0) }                // neck
-        p.px(fx + 32, 17, 7, 3.5, 0xD8CCB0); p.px(fx + 38, 17, 3, 2, 0xD8CCB0); p.px(fx + 34, 18.5, 1.6, 1.4, 0x3A2A20)   // skull
-        for (vx, vh) in [(-30.0, 3.0), (-6, 4), (24, 3)] as [(CGFloat, CGFloat)] { p.px(fx + vx, 0, 0.8, vh, 0x3F7A34); p.px(fx + vx + 1, 0, 0.8, vh - 1, 0x4E8E40) }
+        // Far behind the trees: a long-necked dinosaur grazing, its neck rising and dipping slowly.
+        let bx = x0 + 520 + CGFloat(sin(t / 40)) * 20, nk = CGFloat(sin(t / 6)) * 2
+        p.c.setFillColor(rgb(0x2E4A34).copy(alpha: 0.45)!); p.c.fillEllipse(in: CGRect(x: bx - 18, y: p.groundY - 14, width: 36, height: 12))
+        for k in 0..<4 { p.px(bx - 14 + CGFloat(k) * 8, 0, 3.5, 4, 0x2E4A34, 0.45) }
+        p.poly([(bx + 12, 9), (bx + 17, 7), (bx + 27, 22 + nk), (bx + 24, 24 + nk)], 0x2E4A34, 0.45)
+        p.px(bx + 23, 22.5 + nk, 7, 3.5, 0x2E4A34, 0.45)
+        p.poly([(bx - 16, 6), (bx - 18, 9), (bx - 36, 2)], 0x2E4A34, 0.45)
+        // A fossil lab in a clearing: a glass culture vat with a dino embryo, an analyzer, an egg in an incubator.
+        let lx = x0 + 600
+        p.px(lx - 30, 0, 14, 2, 0x5E6670); p.px(lx - 29, 2, 12, 15, 0x8FE8A8, 0.28)                                  // the vat
+        p.px(lx - 30, 2, 0.8, 15, 0xC9CED6); p.px(lx - 16.8, 2, 0.8, 15, 0xC9CED6); p.px(lx - 30, 17, 14, 2, 0x5E6670)
+        let fl = CGFloat(sin(t * 0.8)) * 0.6
+        p.c.setFillColor(rgb(0x5E8A4A)); p.c.fillEllipse(in: CGRect(x: lx - 26, y: p.groundY - 11 - fl, width: 6, height: 5))
+        p.px(lx - 21, 8.5 + fl, 3, 1.2, 0x5E8A4A); p.px(lx - 18.8, 9 + fl, 1.2, 1.2, 0x5E8A4A)
+        for j in 0..<3 { let u = (t * 0.5 + Double(j) / 3).truncatingRemainder(dividingBy: 1); p.px(lx - 27 + CGFloat(j) * 3.5, 2.5 + CGFloat(u) * 13, 0.9, 0.9, 0xDFFAE8, 0.7 * (1 - CGFloat(u))) }
+        p.px(lx - 12, 0, 12, 11, 0x6E747A); p.px(lx - 11, 4, 10, 6, 0x15181E)                                          // the analyzer
+        p.px(lx - 10, 5 + CGFloat(Int(t * 3) % 4), 8, 0.6, 0x8FE8A8, 0.8); p.px(lx - 10, 8, 3, 0.6, 0x8FE8A8, 0.5)
+        p.px(lx - 11, 1.5, 2, 1.2, Int(t * 2) % 2 == 0 ? 0xE8C23D : 0x5A4A2A); p.px(lx - 7, 1.5, 2, 1.2, 0x4FD8E8, 0.7); p.px(lx - 12, 11, 12, 1.2, 0x5E6670)
+        p.px(lx + 4, 0, 14, 2.5, 0x6A4A2A); for k in 0..<4 { p.px(lx + 4.5 + CGFloat(k) * 3.4, 2.5, 2.4, 1.2, 0x8A6A3A) }   // nest
+        let wob = Int(t * 4) % 10 == 0 ? 0.8 : 0 as CGFloat
+        p.c.setFillColor(rgb(0xE8DCC0)); p.c.fillEllipse(in: CGRect(x: lx + 7.5 + wob, y: p.groundY - 11, width: 7, height: 9))
+        p.px(lx + 9 + wob, 5, 1.4, 1.2, 0x7A9A5A); p.px(lx + 11.5 + wob, 7.5, 1.2, 1, 0x7A9A5A); p.px(lx + 10 + wob, 9, 1, 0.8, 0x7A9A5A)
+        p.px(lx + 10, 18, 1, 4, 0x5E6670); p.px(lx + 7, 16.5, 7, 1.6, 0x5E6670); p.px(lx + 8, 15.8, 5, 0.8, 0xF2A33C, 0.8)   // heat lamp
+        p.px(lx + 8.5, 14.6, 4, 1.2, 0xF2A33C, 0.35 + 0.15 * CGFloat(sin(t * 2)))                                 // its warm glow
         // The temple: mossy stepped stone, a carved band on each tier, a small shrine on top with a slow golden
         // glow (brighter while Claude meditates), torches on the second tier.
         let tc = x0 + X[.temple]!, ts = shake(w, .temple)

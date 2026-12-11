@@ -971,7 +971,7 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bandana, strawHat, cowboyHat, pithHelmet, visor }
+enum Costume { case santaHat, ghost, spaceHelmet, bandana, ninjaHood, cowboyHat, pithHelmet, visor }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
@@ -986,7 +986,7 @@ enum Renderer {
         case .moon: return .spaceHelmet
         case .ocean: return nil
         case .pirate: return .bandana
-        case .village: return .strawHat
+        case .village: return .ninjaHood
         case .western: return .cowboyHat
         case .jungle: return .pithHelmet
         case .cyber: return .visor
@@ -1029,14 +1029,20 @@ enum Renderer {
             c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 9, y: -6, width: 89, height: 10))
             c.setFillColor(rgb(0xF4F1EA)); for k in 0..<5 { c.fill(CGRect(x: 18 + CGFloat(k) * 16, y: -3, width: 4, height: 3)) }
             c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 0, y: -4, width: 10, height: 6)); c.fill(CGRect(x: -6, y: 0, width: 8, height: 8))
-            if !p.back {                                    // an eye patch over the right eye, strap across
-                c.setFillColor(rgb(0x1A1410)); c.fill(CGRect(x: G.eyeX[1] - 2 + p.eyeDX, y: G.eyeY - 2 + p.eyeDY, width: G.eyeSize + 4, height: G.eyeSize + 3))
-                c.fill(CGRect(x: 10, y: 6, width: 97, height: 2))
+            if !p.back {                                    // a big black eye patch, its strap slanting up across the brow
+                let ex = G.eyeX[1] + p.eyeDX, ey = G.eyeY + p.eyeDY
+                c.setStrokeColor(rgb(0x1A1410)); c.setLineWidth(3.5)
+                c.move(to: CGPoint(x: ex - 2, y: ey)); c.addLine(to: CGPoint(x: 11, y: -3)); c.strokePath()
+                c.move(to: CGPoint(x: ex + G.eyeSize + 3, y: ey + 6)); c.addLine(to: CGPoint(x: 96, y: ey + 8)); c.strokePath()
+                c.setFillColor(rgb(0x1A1410))
+                c.addPath(CGPath(roundedRect: CGRect(x: ex - 5, y: ey - 4, width: G.eyeSize + 10, height: G.eyeSize + 9), cornerWidth: 6, cornerHeight: 6, transform: nil)); c.fillPath()
+                c.setFillColor(rgb(0x4A3A30)); c.fill(CGRect(x: ex - 1, y: ey - 1, width: 5, height: 2))   // a little shine
             }
-        case .strawHat:                                     // a wide conical straw hat
-            c.setFillColor(rgb(0xD9B86A))
-            c.beginPath(); c.move(to: CGPoint(x: -10, y: 0)); c.addLine(to: CGPoint(x: 117, y: 0)); c.addLine(to: CGPoint(x: 53.5, y: -20)); c.closePath(); c.fillPath()
-            c.setFillColor(rgb(0xB8964A)); c.fill(CGRect(x: -10, y: -2, width: 127, height: 2))
+        case .ninjaHood:                                    // a black ninja hood with two tails tied at the back
+            c.setFillColor(rgb(0x1C1C24)); c.fill(CGRect(x: 9, y: -7, width: 89, height: 16)); c.fill(CGRect(x: 14, y: -10, width: 79, height: 4))
+            c.setFillColor(rgb(0x2C2C38)); c.fill(CGRect(x: 9, y: 6, width: 89, height: 3))            // the hem over the brow
+            c.setFillColor(rgb(0x1C1C24))
+            c.fill(CGRect(x: -2, y: -2, width: 12, height: 6)); c.fill(CGRect(x: -14, y: 2, width: 14, height: 4)); c.fill(CGRect(x: -10, y: 7, width: 12, height: 4))
         case .cowboyHat:                                    // a brown cowboy hat
             c.setFillColor(rgb(0x7A5230)); c.fill(CGRect(x: -6, y: -4, width: 119, height: 5)); c.fill(CGRect(x: 24, y: -20, width: 59, height: 17))
             c.fill(CGRect(x: -8, y: -8, width: 8, height: 5)); c.fill(CGRect(x: 107, y: -8, width: 8, height: 5))
@@ -1182,6 +1188,9 @@ enum Renderer {
         case .meditate:
             drawMascot(c, meditatePose(t))
 
+        case .captain:                                      // on deck, looking out to sea
+            drawMascot(c, watchPose(t))
+
         case .noodles:
             drawMascot(c, noodlePose(t), prop: { c in drawNoodles(c, t) })
 
@@ -1191,7 +1200,7 @@ enum Renderer {
         case .arcade:
             drawMascot(c, arcadePose(t))
 
-        case .visiting, .climbing, .reading, .roverRide, .captain:   // only seen on the way in / out
+        case .visiting, .climbing, .reading, .roverRide:   // only seen on the way in / out
             drawMascot(c, standPose(t))
 
         case .waiting:

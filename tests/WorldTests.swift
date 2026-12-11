@@ -91,8 +91,8 @@ func testOwnPlacesPerWorld() {
     check(!World.has(.river) && !World.has(.campfire) && !World.hasBall && World.has(.dish) && World.has(.garage) && World.has(.rocket),
           "moon: no water, fire or ball; a dish, a rover garage and a rocket")
     World.layout = .ocean
-    check(!World.has(.river) && !World.hasBall && !World.hasPet && World.has(.scanner) && World.has(.shroom) && !World.has(.campfire),
-          "sea: no fishing water, ball, pet or vent; a scanning site and a jellyshroom")
+    check(!World.has(.river) && !World.hasBall && !World.hasPet && World.has(.scanner) && World.has(.reef) && !World.has(.campfire),
+          "sea: no fishing water, ball, pet or vent; a scanning site and a coral reef")
     World.layout = .moon
     check(!World.hasPet && !World.has(.hedge), "moon: no pet, no lander")
     World.layout = .pirate

@@ -84,7 +84,7 @@ village turn through the seasons.
 | World | Home | Tall thing | Water | Sleeping spot | Warm spot | Friend | Flyer | Ball | Claude wears |
 |---|---|---|---|---|---|---|---|---|---|
 | Riverside home | Cottage | Apple tree | River and bridge | Tent | Campfire | Cat | Swallow | Football | - |
-| Moon outpost | Hab module | A glass greenhouse room with grow lights (corn, sunflowers, tomatoes, lettuce, carrots) | - | Hab module | - | - | Drone | - | A white spacesuit |
+| Moon outpost | Hab module | A glass greenhouse room with grow lights and twelve kinds of crops | - | Hab module | - | - | Drone | - | A white spacesuit |
 | Under the sea | Sea base with a glass dome | Glowing tree coral | - | Sea base | - | - | Fish | - | - |
 | Pirate island | Beach hut | Palm tree | The sea, on the right third | Hammock between two palm trees | Beach fire | Crab | Parrot | Coconut | Bandana and an eye patch |
 | Tea village | Tea house | Big cherry tree, young cherry trees on the left | Koi pond, stone bridge | Pavilion in a bamboo grove | Tea brazier | Cat | Swallow | - | Straw hat |

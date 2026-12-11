@@ -161,7 +161,7 @@ extension Scenery {
         p.px(bh - 2, 24, 4, 2, 0x000000)
         for i in 0..<14 { if Int(t * 1.5 + Double(i) * 3) % 5 != 0 { p.px(x0 + CGFloat(i) * 71 + 20, 18 + CGFloat((i * 7) % 11), 0.8, 0.8, 0xE8E8F0, 0.4) } }
         // A glass greenhouse room: a metal frame with glass panels, a flat roof with a light strip, grow lights
-        // glowing inside, an airlock door at the end, over rows of corn, sunflowers, tomatoes, lettuce and carrots.
+        // glowing inside, over a long bed of many different crops.
         let gx = x0 + X[.tree]!, gd = shake(w, .tree, dur: 0.6), half: CGFloat = 70, top: CGFloat = 26
         p.px(gx - half - 2 + gd, 0, half * 2 + 4, 2, 0x6E747A)                                // base
         p.px(gx - half + gd, 2, half * 2, top - 2, 0x9FD8C8, 0.1)                            // glass
@@ -172,10 +172,8 @@ extension Scenery {
         p.px(gx - half + gd, top - 0.6, half * 2, 0.6, 0x4FD8E8, 0.45 + 0.1 * CGFloat(sin(t * 0.8)))   // roof light strip
         for k in 0..<8 { p.px(gx - 62 + CGFloat(k) * 17.5 + gd, top - 3, 9, 1, 0xE88FD8, 0.55) }     // grow lights
         p.px(gx - half + gd, 3, half * 2, top - 5, 0xE88FD8, 0.04)                           // their pink glow
-        p.px(gx - half - 6 + gd, 0, 6, 15, 0xB8BEC6); p.px(gx - half - 5 + gd, 1, 4, 12, 0x5E6670)      // airlock
-        p.px(gx - half - 5 + gd, 10.5, 4, 0.6, 0x4FD8E8, 0.6); p.px(gx - half - 6 + gd, 15, 6, 1, 0x8A929C)
         p.px(gx + 30 + gd, top + 2.1, 8, 1.4, 0xA7AFB8)                                     // roof vent
-        let crops: [(CGFloat, Int)] = (0..<19).map { (-63 + CGFloat($0) * 7, [0, 0, 1, 2, 2, 3, 3, 1, 4, 4, 2, 0, 1, 3, 4, 2, 0, 3, 1][$0]) }
+        let crops: [(CGFloat, Int)] = (0..<20).map { (-64 + CGFloat($0) * 6.7, [0, 5, 2, 8, 3, 1, 9, 6, 4, 11, 0, 7, 10, 2, 5, 3, 1, 8, 6, 9][$0]) }
         for (i, (cx, kind)) in crops.enumerated() {
             let x = gx + cx + gd, sway = CGFloat(sin(t * 0.7 + Double(i))) * 0.3
             switch kind {
@@ -187,8 +185,24 @@ extension Scenery {
                 p.px(x - 0.2, 2, 0.6, 10, 0x8A7A5A); p.px(x - 1.5, 2, 4, 9, 0x4E8E40); p.px(x - 1 + sway, 4, 1.6, 1.6, 0xD8403A); p.px(x + 1, 6.5, 1.6, 1.6, 0xD8403A); p.px(x - 1.2 + sway, 9, 1.6, 1.6, 0xE8663D)
             case 3:                                                     // lettuce heads
                 p.px(x - 2, 2, 5, 3, 0x8FD18F); p.px(x - 1, 4.5, 3, 1.2, 0xB8E8A8)
-            default:                                                    // carrots: feathery tops, orange shoulders
+            case 4:                                                    // carrots: feathery tops, orange shoulders
                 p.px(x - 0.5, 2, 1, 0.8, 0xE8863D); p.px(x - 1.5 + sway, 2.8, 1, 3, 0x6EAA4A); p.px(x + 0.8 + sway, 2.8, 1, 3.5, 0x6EAA4A)
+            case 5:                                                     // wheat: thin stalks with golden heads
+                for k in 0..<3 { p.px(x - 1.5 + CGFloat(k) * 1.4, 2, 0.5, 9 + CGFloat(k % 2) * 2, 0xB8A050); p.px(x - 1.8 + CGFloat(k) * 1.4 + sway, 10 + CGFloat(k % 2) * 2, 1, 2.5, 0xE8C86A) }
+            case 6:                                                     // pumpkins on a low vine
+                p.px(x - 3, 2, 6, 1.2, 0x4E8E40); p.px(x - 2.5, 2.4, 4, 3, 0xE8863D); p.px(x - 0.9, 2.4, 0.6, 3, 0xC8662A); p.px(x - 0.7, 5.4, 0.8, 1, 0x5A7A3A)
+            case 7:                                                     // strawberries: a low bush with red dots
+                p.px(x - 2.5, 2, 5, 3.5, 0x3F7A34); p.px(x - 2 + sway, 2.6, 1.2, 1.2, 0xE84050); p.px(x + 1, 3.6, 1.2, 1.2, 0xE84050); p.px(x - 0.5, 5, 1.2, 0.8, 0xF4F1EA)
+            case 8:                                                     // aubergines hanging on a bush
+                p.px(x - 2, 2, 4, 8, 0x3F6A34); p.px(x - 1.8 + sway, 4, 1.4, 2.6, 0x6A3A8A); p.px(x + 0.8, 6, 1.4, 2.6, 0x6A3A8A)
+            case 9:                                                     // beans climbing a pole
+                p.px(x, 2, 0.6, 18, 0xA88A5A)
+                for k in 0..<6 { p.px(x + (k % 2 == 0 ? -1.6 : 0.6) + sway, 3 + CGFloat(k) * 2.6, 1.6, 1.4, 0x5E9A45) }
+                p.px(x + 0.8, 9, 0.7, 2.5, 0x8FC05A); p.px(x - 1.4, 13, 0.7, 2.5, 0x8FC05A)
+            case 10:                                                    // peppers: a bush with red and yellow fruit
+                p.px(x - 2, 2, 4, 6, 0x4E8E40); p.px(x - 1.6 + sway, 4, 1.2, 2, 0xE8463D); p.px(x + 0.6, 5.5, 1.2, 2, 0xF2C14E)
+            default:                                                    // cabbage: a round blue-green head
+                p.px(x - 2.5, 2, 5, 3.5, 0x6E9E8A); p.px(x - 1.5, 3, 3, 2, 0x9FC8B0); p.px(x - 3, 2, 1.2, 1.5, 0x5E8A7A); p.px(x + 2, 2, 1.2, 1.5, 0x5E8A7A)
             }
         }
         if w.inside == .tree {

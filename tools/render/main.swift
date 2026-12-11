@@ -79,6 +79,31 @@ for th in WorldTheme.allCases {
     worlds.append(snap(.reading, 1, x: World.fixedX[.tent]!) { $0.theme = th; $0.inside = .tent; $0.reading = true })
 }
 rows.insert(contentsOf: worlds, at: 0)
+var special: [Snapshot] = []
+func th(_ t: WorldTheme, _ m: Mood, _ time: Double, x: CGFloat, facing: CGFloat = 1, _ e: (inout WorldState) -> Void = { _ in }) -> Snapshot {
+    var w = WorldState(); w.theme = t; w.claudeX = x; e(&w)
+    World.layout = t
+    return Snapshot(mood: m, t: time, x: x, facing: facing, world: w)
+}
+World.layout = .moon
+special.append(th(.moon, .roaming, 0.3, x: 450) { $0.cat = Cat(x: 965, phase: .sleep); $0.bird = Bird(phase: .perched, k: 2) })
+special.append(th(.moon, .listening, 8.0, x: World.fixedX[.dish]! - 34) { $0.dishBusy = true })
+special.append(th(.moon, .roverRide, 1, x: 470) { $0.inside = .garage; $0.roverX = 470; $0.roverDir = -1; $0.rocketT = 5 })
+special.append(th(.moon, .moonJump, 1.6, x: 470) { $0.inside = .tree; $0.peek = true; $0.rocketT = 41 })
+World.layout = .ocean
+special.append(th(.ocean, .roaming, 0.3, x: 450) { $0.cat = Cat(x: 965, phase: .sleep); $0.surprise = Surprise(kind: .whale, t: 22) })
+special.append(th(.ocean, .treasure, 2.2, x: World.fixedX[.chest]! - 20) { $0.chestT = 2.2 })
+special.append(th(.ocean, .riding, 1, x: 470) { $0.surprise = Surprise(kind: .turtle, t: 16.7); $0.rideLift = 9 })
+special.append(th(.ocean, .idle, 1, x: 200) { $0.cat = Cat(x: 500, phase: .follow, dir: 1) })
+World.layout = .cyber
+special.append(th(.cyber, .roaming, 0.3, x: 450) { $0.cat = Cat(x: 965, phase: .sleep); $0.surprise = Surprise(kind: .train, t: 2) })
+special.append(th(.cyber, .noodles, 2.0, x: 330, facing: -1))
+special.append(th(.cyber, .vending, 1.4, x: World.fixedX[.vending]! - 18) { $0.vendT = 1.4 })
+special.append(th(.cyber, .vending, 3.0, x: World.fixedX[.vending]! - 18) { $0.vendT = 3 })
+special.append(th(.cyber, .arcade, 2.0, x: World.fixedX[.arcade]! - 20) { $0.arcadeOn = true })
+special.append(th(.cyber, .idle, 1, x: 470) { $0.inside = .tree; $0.peek = true })
+World.layout = .riverside
+rows.insert(contentsOf: special, at: 0)
 
 // Thinking variants and the campfire's flame frames
 for t in [0.5, 2.0, 3.0] { rows.append(snap(.pacing, t, x: 700)) }

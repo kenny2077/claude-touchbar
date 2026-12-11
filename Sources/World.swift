@@ -3,23 +3,57 @@ import Foundation
 
 // MARK: - The world Claude lives in when there is no work: layout, state and drawing
 
-enum Prop: Int, CaseIterable { case cottage, tree, river, campfire, ball, tent, hedge }
+enum Prop: Int, CaseIterable {
+    case cottage, tree, river, campfire, ball, tent, hedge
+    case dish, garage, rocket            // the moon
+    case chest                           // under the sea
+    case vending, arcade                 // the neon city
+}
 
 enum World {
-    // "Riverside home", read left to right: a hedge, the football field with the ball, home about a third along
-    // (apple tree, cottage), open ground where Claude usually stands and works, the river with a plank bridge,
-    // then the camp (tent, campfire).
-    /// Centre x (stage points) of the fixed objects.
-    static let fixedX: [Prop: CGFloat] = [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915]
-    static let width: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10]
-    static let doorX: CGFloat = 330                       // the cottage door, on its left side
+    // Each world has its own places. The riverside, read left to right: a hedge, the football field with the ball,
+    // home about a third along (apple tree, cottage), open ground where Claude works, the river with a plank
+    // bridge, then the camp (tent, campfire). The other worlds keep the hiding spot, the tall thing (.tree) and the
+    // home (.cottage), and bring only what suits them.
+    // ponytail: one active layout (set by the director and the renderer each frame); pass the theme through if two
+    // worlds ever need to be laid out at the same time.
+    static var layout = WorldTheme.riverside
+    private static let layouts: [WorldTheme: [Prop: CGFloat]] = [
+        .riverside: [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915],
+        .pirate: [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915],
+        .village: [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915],
+        .western: [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915],
+        .jungle: [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915],
+        .moon: [.hedge: 40, .tree: 140, .cottage: 290, .dish: 610, .garage: 740, .rocket: 880],
+        .ocean: [.hedge: 40, .tree: 140, .cottage: 290, .chest: 700, .tent: 800, .campfire: 920],
+        .cyber: [.hedge: 40, .tree: 140, .cottage: 290, .vending: 600, .arcade: 680, .tent: 800],
+    ]
+    /// Centre x (stage points) of the fixed objects in the current world.
+    static var fixedX: [Prop: CGFloat] { layouts[layout]! }
+    static func has(_ p: Prop) -> Bool { p == .ball ? hasBall : fixedX[p] != nil }
+    /// Worlds with a ball to play with (no ball on the moon, under the sea or in the neon city).
+    static var hasBall: Bool { ![.moon, .ocean, .cyber].contains(layout) }
+    /// Worlds with a real fire to roast a marshmallow on.
+    static var hasFire: Bool { [.riverside, .pirate, .village, .western, .jungle].contains(layout) }
+    static var width: [Prop: CGFloat] {
+        var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
+                                  .dish: 44, .garage: 48, .rocket: 30, .chest: 28, .vending: 18, .arcade: 24]
+        switch layout {
+        case .moon: w[.tree] = 44
+        case .ocean: w[.campfire] = 30; w[.tent] = 46
+        case .cyber: w[.tree] = 40; w[.tent] = 56
+        default: break
+        }
+        return w
+    }
+    static var doorX: CGFloat { fixedX[.cottage]! - 15 }  // the home's door, on its left side
     static let snowmanX: CGFloat = 215                    // winter only, between the football field and the tree
-    static let catX: CGFloat = 960                        // where the cat sleeps, right of the fire
-    static let xmasX: CGFloat = 395                       // Christmas tree, right of the cottage
-    static let pumpkinX: CGFloat = 300                    // Halloween, between the tree and the cottage
-    static let potX: CGFloat = 316                        // the boot flower pot, left of the door
+    static var catX: CGFloat { fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps
+    static var xmasX: CGFloat { fixedX[.cottage]! + 50 }  // Christmas tree, right of the home
+    static var pumpkinX: CGFloat { fixedX[.cottage]! - 45 }   // Halloween, left of the home
+    static var potX: CGFloat { fixedX[.cottage]! - 29 }   // the boot flower pot, left of the door
     static var fishX: CGFloat { fixedX[.river]! - 16 }    // Claude fishes from the left third of the bridge
-    static let hidingPlaces: [Prop] = [.cottage, .tree, .hedge, .tent]
+    static var hidingPlaces: [Prop] { [.cottage, .tree, .hedge, .tent, .chest].filter { fixedX[$0] != nil && !($0 == .cottage && layout == .cyber) } }
     static let minX: CGFloat = 20, maxX: CGFloat = 984
     static let ballSlop: CGFloat = 10
 
@@ -31,7 +65,8 @@ enum World {
     /// each end, so walking across lifts Claude onto the planks instead of through the water.
     static let deck: CGFloat = 4
     static func lift(_ x: CGFloat) -> CGFloat {
-        let c = fixedX[.river]!, flat = width[.river]! / 2 + 4, ramp: CGFloat = 12
+        guard let c = fixedX[.river] else { return 0 }
+        let flat = width[.river]! / 2 + 4, ramp: CGFloat = 12
         let d = abs(x - c)
         if d <= flat { return deck }
         if d >= flat + ramp { return 0 }
@@ -40,7 +75,7 @@ enum World {
 
     /// The object under a touch at `x`: the ball first (with extra slop), then fixed ones.
     static func prop(at x: CGFloat, ballX: CGFloat) -> Prop? {
-        if abs(x - ballX) <= width[.ball]! / 2 + ballSlop { return .ball }
+        if hasBall && abs(x - ballX) <= width[.ball]! / 2 + ballSlop { return .ball }
         return fixedX.first { abs(x - $0.value) <= width[$0.key]! / 2 }?.key
     }
 }
@@ -144,7 +179,7 @@ func nestStage(daysSinceStart d: Int) -> Int { [0, 0, 1, 1, 2, 2, 2][((d % 7) + 
 
 /// Rare surprises crossing the bar. Positions are a function of time, shared by the director and the renderer.
 struct Surprise: Equatable {
-    enum Kind: Equatable { case star, balloon, plane, ufoTake, ufoReturn }
+    enum Kind: Equatable { case star, balloon, plane, ufoTake, ufoReturn, turtle, whale, train }
     var kind: Kind
     var t: Double = 0               // seconds since it began
     var at: CGFloat = 0             // UFO: the ball's spot
@@ -154,6 +189,9 @@ struct Surprise: Equatable {
         case .balloon: return 26
         case .plane: return 9.5
         case .ufoTake, .ufoReturn: return 6
+        case .turtle: return 37
+        case .whale: return 50
+        case .train: return 6
         }
     }
     /// Stage x of a balloon (drifting right) or a paper plane (flying left).
@@ -163,6 +201,9 @@ struct Surprise: Equatable {
         case .plane: return 1030 - 115 * CGFloat(t)
         case .star: return 760 - 260 * CGFloat(t / 1.4)
         case .ufoTake, .ufoReturn: return at
+        case .turtle: return -30 + 30 * CGFloat(t)
+        case .whale: return 1150 - 27 * CGFloat(t)
+        case .train: return 1300 - 300 * CGFloat(t)
         }
     }
 }
@@ -218,6 +259,15 @@ struct WorldState: Equatable {
     var surprise: Surprise?
     var ballTaken = false          // the UFO has the ball
     var snack: Snack?
+    var claudeX: CGFloat = 500     // where Claude is (the clownfish hides, the scenery reacts)
+    var dishBusy = false           // moon: Claude works the radio dish
+    var roverX: CGFloat?           // moon: the rover is out, with Claude in it
+    var roverDir: CGFloat = 1
+    var rocketT: Double?           // moon: seconds into a launch (0-8 up, 8-38 away, 38-44 landing)
+    var chestT: Double?            // sea: seconds since Claude opened the treasure chest
+    var rideLift: CGFloat = 0      // sea: Claude on the turtle's back (pt above the ground)
+    var vendT: Double?             // city: seconds since Claude put a coin in the machine
+    var arcadeOn = false           // city: Claude is playing
 }
 
 /// A 0.35 s hop into or out of an object (k runs 0...1).
@@ -248,6 +298,7 @@ enum Scenery {
     static func drawBack(_ c: CGContext, bounds: CGRect, groundY: CGFloat, world w: WorldState, t: Double) {
         let p = Pen(c: c, groundY: groundY)
         let x0 = bounds.minX
+        World.layout = w.theme
         if w.theme == .riverside { riversideBack(p, x0, w, t) } else { themedBack(p, x0, w, t) }
         if w.bootPot { bootPot(p, x0 + World.potX, w.bootPotT) }
         switch w.holiday {
@@ -261,9 +312,9 @@ enum Scenery {
             if let cat = w.cat { self.cat(p, x0 + cat.x, cat, t, tentX: x0 + World.fixedX[.tent]!) }
         } else {
             themedFlyer(p, x0 + World.fixedX[.tree]! - 17, w, t)
-            if let cat = w.cat { themedCritter(p, x0 + cat.x, cat, w.theme, t, doorX: x0 + World.fixedX[.tent]! - 11) }
+            if let cat = w.cat { themedCritter(p, x0 + cat.x, cat, w.theme, t, doorX: x0 + (World.fixedX[.tent] ?? World.doorX + 11) - 11) }
         }
-        if !w.ballHeld && !w.ballTaken {
+        if !w.ballHeld && !w.ballTaken && World.hasBall {
             if w.theme == .riverside { ball(p, x0 + w.ballX - 3.5, w, lift: ufoLift(w)) } else { themedBall(p, x0 + w.ballX - 3.5, w, lift: ufoLift(w)) }
         }
         if let sn = w.snack {                                                  // a marshmallow piece arcs to the cat
@@ -567,6 +618,7 @@ enum Scenery {
             let y = 19 + CGFloat(sin(s.t * 2.2)) * 3
             p.poly([(x, y), (x + 8, y + 2.5), (x + 8, y - 0.5)], 0xF4F1EA)
             p.poly([(x + 2, y + 0.3), (x + 8, y - 0.5), (x + 6, y - 2)], 0xC9C4BD)
+        case .turtle, .whale, .train: break                                 // drawn behind Claude, by their worlds
         case .ufoTake, .ufoReturn:
             let down = s.kind == .ufoTake ? CGFloat(seg(s.t, 0, 2) - seg(s.t, 4, 6)) : CGFloat(seg(s.t, 0, 2) - seg(s.t, 3.5, 5.5))
             let y = 40 - 14 * down, beamOn = (s.kind == .ufoTake && s.t > 1.8 && s.t < 4.2) || (s.kind == .ufoReturn && s.t > 1.8 && s.t < 3.7)

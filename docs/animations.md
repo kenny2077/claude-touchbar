@@ -83,13 +83,21 @@ spots, so Claude plays the same way everywhere; only the riverside and the tea v
 | World | Home | Tall thing | Water | Sleeping spot | Warm spot | Friend | Flyer | Ball | Claude wears |
 |---|---|---|---|---|---|---|---|---|---|
 | Riverside home | Cottage | Apple tree | River and bridge | Tent | Campfire | Cat | Swallow | Football | - |
-| Moon outpost | Landing pod | Antenna mast | Ice lake, catwalk | Sleep capsule | Heater | Rover | Drone | Moon rock | Space helmet |
-| Under the sea | Sunken ship | Kelp | Trench, rock arch | Giant clam | Hot vent | Crab | Fish | Bubble | Diving helmet |
+| Moon outpost | Hab module | Greenhouse dome (Claude waters the crops; a tomato instead of an apple) | - | Hab module | - | Robot | Drone | - | Space helmet |
+| Under the sea | Shipwreck | Kelp | - (a deep trench with an anglerfish) | Giant clam | Hot vent | Octopus | Fish | - | Diving helmet |
 | Pirate island | Beach hut | Palm tree | Sea, pier | Hammock | Beach fire | Crab | Parrot | Coconut | Bandana |
 | Tea village | Tea house | Blossom tree | Koi pond, stone bridge | Pavilion | Tea brazier | Cat | Swallow | Temari ball | Straw hat |
 | Wild west | Timber cabin | Saguaro | Creek, boardwalk | Covered wagon | Campfire and coffee | Dog | Hawk | Tumbleweed | Cowboy hat |
 | Dino jungle | Stump house | Cycad | Swamp, log bridge | Giant egg shell | Campfire | Baby dinosaur | Pterosaur | Fruit | Explorer helmet |
-| Neon city | Noodle kiosk | Neon sign | Canal, grate bridge | Capsule pod | Barrel fire | Robot cat | Drone | Neon ball | Visor |
+| Neon city | Noodle stall (Claude eats noodles; not a hiding place) | Fire-escape building (Claude climbs to the roof) | - | Capsule hotel | - | Robot cat | Drone | - | Visor, a clear umbrella in the rain |
+
+World specials:
+
+| World | Specials |
+|---|---|
+| Moon outpost | Claude works the giant radio dish (now and then a signal comes in), drives the rover across the bar and back, does big slow moon jumps, and walks with a floaty bounce. Earth rises and sets; a ringed planet and a black hole's turning ring hang in the sky. The rocket lifts off every half hour or so and lands again. |
+| Under the sea | Claude opens the treasure chest, rides a passing sea turtle for a stretch, and walks with a gentle bob and helmet bubbles. A clownfish hides in the anemone when Claude comes near; an anglerfish's light moves in the trench; a whale's shadow drifts by now and then. |
+| Neon city | Claude eats noodles at the stall, buys a can from the vending machine, plays the arcade cabinet, climbs the fire escape, and carries a clear umbrella in the rain. Flying cars cross the sky and a train runs along the elevated line now and then. Signs are shapes only, no text. |
 
 ## Special days and surprises
 

@@ -87,9 +87,17 @@ extension Scenery {
         case .moon:                                                    // a heap of moon boulders
             p.px(cx - 16 + dx, 0, 18, 11, 0x6E7178); p.px(cx - 2 + dx, 0, 16, 15, 0x80848C); p.px(cx - 10 + dx, 9, 14, 9, 0x8C9098)
             p.px(cx - 6 + dx, 14, 4, 2, 0x5E6168); p.px(cx + 4 + dx, 6, 3, 2, 0x5E6168)
-        case .ocean:                                                   // a coral clump
-            for (bx, bh, col) in [(-14, 12, 0xD9704A), (-8, 18, 0xE88FA6), (-2, 14, 0xD9704A), (4, 20, 0xB86AA0), (10, 13, 0xE88FA6)] as [(CGFloat, CGFloat, UInt32)] {
-                p.px(cx + bx + dx, 0, 4, bh, col); p.px(cx + bx - 2 + dx, bh - 4, 8, 2, col)
+        case .ocean:                                                   // an anemone reef with a clownfish
+            for (i, bx) in ([-14, -9, -4, 1, 6, 11] as [CGFloat]).enumerated() {
+                for k in 0..<7 {
+                    let sway = CGFloat(sin(t * 1.6 + Double(k) * 0.5 + Double(i))) * CGFloat(k) * 0.25
+                    p.px(cx + bx + sway + dx, CGFloat(k) * 2, 2, 2, k == 6 ? 0xF2B8C8 : (i % 2 == 0 ? 0xE88FA6 : 0xD9704A))
+                }
+            }
+            p.px(cx - 16 + dx, 0, 32, 3, 0xB86AA0)
+            if abs(w.claudeX - cx) > 50 && w.inside != .hedge {        // out swimming; hides when Claude comes close
+                let fx = cx + CGFloat(sin(t * 0.9)) * 10, fy = 15 + CGFloat(sin(t * 1.7)) * 2
+                p.px(fx, fy, 4, 2.5, 0xF27A2A); p.px(fx + 1.5, fy, 0.8, 2.5, 0xF4F1EA); p.px(fx - 1.5, fy + 0.3, 1.5, 2, 0xF27A2A)
             }
         case .pirate:                                                  // a treasure chest
             p.px(cx - 14 + dx, 0, 28, 12, 0x7A4A22); p.px(cx - 14 + dx, 12, 28, 5, 0x8C5A2A); p.px(cx - 12 + dx, 17, 24, 2, 0x8C5A2A)
@@ -118,74 +126,125 @@ extension Scenery {
         }
     }
 
-    // MARK: Moon outpost (space films: a ringed planet, three small wandering suns, a far-off black hole)
+    // MARK: Moon outpost (space films): no water, no fire, no ball. Greenhouse, hab, radio dish, rover, rocket.
 
     private static func moon(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
+        let X = World.fixedX
         p.px(x0, -1, 1004, 1, 0x8A8E96, 0.4)
-        // Sky: slow, dim, always moving.
-        let px = x0 + 470 + CGFloat(sin(t / 120)) * 20
-        p.c.setFillColor(rgb(0xB8946A).copy(alpha: 0.4)!)                // a ringed planet
-        p.c.fillEllipse(in: CGRect(x: px - 4, y: p.groundY - 28, width: 8, height: 8))
-        p.c.setStrokeColor(rgb(0xD9C8A8).copy(alpha: 0.35)!); p.c.setLineWidth(0.8)
-        p.c.strokeEllipse(in: CGRect(x: px - 9, y: p.groundY - 25, width: 18, height: 3))
-        for i in 0..<3 {                                                // three suns that never settle
-            let a = t / 40 + Double(i) * 2.1
-            p.px(x0 + 820 + CGFloat(cos(a) * 30 + sin(a * 1.7) * 12), 24 + CGFloat(sin(a * 1.3)) * 3, 2, 2, 0xF2D08A, 0.5)
+        // Sky (dim, always moving): Earth rising and setting, a ringed planet, a black hole's turning ring, stars.
+        let ex = x0 + 450, ey = 21 + 5 * CGFloat(sin(t / 300))
+        p.c.setFillColor(rgb(0x3A6AA8).copy(alpha: 0.45)!); p.c.fillEllipse(in: CGRect(x: ex - 4, y: p.groundY - ey - 8, width: 8, height: 8))
+        p.px(ex - 2, ey + 4, 3, 2, 0x5E9A45, 0.4); p.px(ex + 0.5, ey + 1.5, 2.5, 1.5, 0x5E9A45, 0.4)
+        let px = x0 + 560 + CGFloat(sin(t / 120)) * 12
+        p.c.setFillColor(rgb(0xB8946A).copy(alpha: 0.35)!); p.c.fillEllipse(in: CGRect(x: px - 3, y: p.groundY - 29, width: 6, height: 6))
+        p.c.setStrokeColor(rgb(0xD9C8A8).copy(alpha: 0.3)!); p.c.setLineWidth(0.7)
+        p.c.strokeEllipse(in: CGRect(x: px - 7, y: p.groundY - 26.8, width: 14, height: 2.4))
+        let bh = x0 + 205
+        for j in 0..<12 {
+            let a = Double(j) / 12 * 2 * .pi + t * 0.4
+            p.px(bh + CGFloat(cos(a)) * 8, 25 + CGFloat(sin(a)) * 2, 1.2, 1, 0xF2B86A, 0.3 + 0.25 * CGFloat(cos(a)))
         }
-        let bh = x0 + 150                                               // a black hole: a dark eye in a turning ring
-        for j in 0..<10 {
-            let a = Double(j) / 10 * 2 * .pi + t * 0.4
-            p.px(bh + CGFloat(cos(a)) * 7, 24 + CGFloat(sin(a)) * 2, 1.2, 1, 0xF2B86A, 0.35 + 0.25 * CGFloat(cos(a)))
+        p.px(bh - 2, 24, 4, 2, 0x000000)
+        for i in 0..<14 { if Int(t * 1.5 + Double(i) * 3) % 5 != 0 { p.px(x0 + CGFloat(i) * 71 + 20, 18 + CGFloat((i * 7) % 11), 0.8, 0.8, 0xE8E8F0, 0.4) } }
+        if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
+        // Greenhouse dome: glass, rows of crops, a tomato or two; Claude tends it from inside.
+        let gx = x0 + X[.tree]!, gd = shake(w, .tree, dur: 0.6)
+        p.px(gx - 22, 0, 44, 2, 0x8A929C)
+        p.c.setFillColor(rgb(0x9FD8C8).copy(alpha: 0.14)!); p.c.fillEllipse(in: CGRect(x: gx - 20 + gd, y: p.groundY - 17, width: 40, height: 32))
+        p.c.setStrokeColor(rgb(0xC9E0F0).copy(alpha: 0.55)!); p.c.setLineWidth(0.8)
+        p.c.strokeEllipse(in: CGRect(x: gx - 20 + gd, y: p.groundY - 17, width: 40, height: 32))
+        for k in [-10, 0, 10] as [CGFloat] { p.px(gx + k + gd, 2, 0.6, 14 - abs(k) * 0.6, 0xC9E0F0, 0.35) }
+        for (i, k) in ([-14, -8, -2, 4, 10] as [CGFloat]).enumerated() {
+            let h = 3 + CGFloat(abs(sin(t * 0.8 + Double(i)))) * 0.6
+            p.px(gx + k + gd, 2, 4, h, 0x4E8E40); p.px(gx + k + 1 + gd, 2 + h, 2, 1.5, 0x5E9A45)
         }
-        p.px(bh - 2, 23, 4, 2, 0x000000)
-        for i in 0..<12 { if Int(t * 1.5 + Double(i) * 3) % 5 != 0 { p.px(x0 + CGFloat(i) * 83 + 20, 18 + CGFloat((i * 7) % 10), 0.8, 0.8, 0xE8E8F0, 0.4) } }
-        if w.inside != .hedge { themedHide(p, x0 + World.fixedX[.hedge]!, w, t) }
-        // Tall: an antenna mast with a dish and a blinking light.
-        let tx = x0 + World.fixedX[.tree]! - 17, dx = shake(w, .tree, dur: 0.6)
-        p.px(tx + 14 + dx, 0, 1.2, 24, 0x9AA2AC); p.px(tx + 19 + dx, 0, 1.2, 24, 0x9AA2AC)
-        for y in stride(from: 2, to: 24, by: 4) { p.px(tx + 14 + dx, CGFloat(y), 6, 0.8, 0x7D858F) }
-        p.px(tx + 4 + dx, 16, 9, 2, 0xC9CED6); p.px(tx + 6 + dx, 18, 6, 2, 0xB8BEC6); p.px(tx + 12 + dx, 16.5, 2, 1, 0x7D858F)
-        if Int(t * 1.2) % 2 == 0 { p.px(tx + 16 + dx, 24, 2, 2, 0xE8463D) }
-        if w.inside == .tree && w.peek { face(p, tx + 12 + dx, 14) }
-        // Home: a landing pod / hab module.
-        let hx = x0 + World.fixedX[.cottage]! - 32, hd = shake(w, .cottage)
+        p.px(gx - 7 + gd, 4.5, 1.8, 1.8, 0xD8403A); p.px(gx + 6 + gd, 5, 1.8, 1.8, 0xD8403A)
+        if w.inside == .tree {
+            if w.peek { face(p, gx - 4 + gd, 8, w: 8, h: 4) }
+            for j in 0..<3 { p.px(gx + 2 + CGFloat(j) * 2, 7 - CGFloat(Int(t * 6 + Double(j)) % 4), 0.6, 1, 0x9FD8F0, 0.8) }   // watering
+        }
+        // The hab module.
+        let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
         p.px(hx + 4, 0, 56, 15, 0xC9CED6); p.px(hx + 8, 15, 48, 4, 0xB8BEC6); p.px(hx + 16, 19, 32, 3, 0xA7AFB8)
         p.px(hx + 4, 4, 56, 1, 0x8A929C); p.px(hx, 0, 4, 3, 0x6E747A); p.px(hx + 60, 0, 4, 3, 0x6E747A)
         p.px(hx + 44, 22, 1, 5, 0x9AA2AC); p.px(hx + 42, 26, 5, 1, 0x9AA2AC)
         p.px(hx + 12 + hd, 0, 10, 13, w.doorOpen ? 0x101418 : 0x5E6670); p.px(hx + 13 + hd, 11, 8, 1, 0x4FD8E8, 0.5)
         for wx in [hx + 30, hx + 44] { p.px(wx, 6, 10, 8, 0x3A4048); p.px(wx + 1, 7, 8, 6, 0x1C2430) }
         homeState(p, hx, w, t, windows: [30, 44], chimney: (44, 26))
-        // Water: an ice lake in a crater, a metal catwalk across.
-        let rc = x0 + World.fixedX[.river]!, half = World.width[.river]! / 2
-        p.px(rc - half - 8, 0, half * 2 + 16, 1.5, 0x5E6168); p.px(rc - half, 0.5, half * 2, 2.5, 0x6A8AA8)
-        for i in 0..<4 { p.px(rc - half + CGFloat(i) * 25 + CGFloat(t * 2).truncatingRemainder(dividingBy: 20), 2, 6, 0.6, 0xC9E0F0, 0.6) }
-        walkway(p, rc, deck: 0x9AA2AC, post: 0x5E6670, steps: 0x7D858F)
-        if let r = w.reactions[.river], r < 1 { p.px(rc + 10 - CGFloat(r) * 14, 2, 2 + CGFloat(r) * 28, 0.8, 0xE8F0F8, 0.8 * (1 - CGFloat(r))) }
-        // Sleeping spot: a sleep capsule with a round glass door.
-        let sc = x0 + World.fixedX[.tent]!, door = sc - 11, sd = shake(w, .tent)
-        p.px(sc - 24 + sd, 0, 48, 14, 0xB8BEC6); p.px(sc - 22 + sd, 14, 44, 3, 0xA7AFB8); p.px(sc - 24 + sd, 5, 48, 1, 0x7D858F)
-        p.px(door - 7, 0, 14, 12, 0x1C2430); p.px(door - 6, 1, 12, 10, 0x2A3A4A, 0.9); p.px(door - 5, 8, 4, 1, 0x9FC8E8, 0.5)
-        p.px(sc + 8 + sd, 9, 10, 1.5, Int(t) % 3 == 0 ? 0x8FD18F : 0x4E7A4E)
-        sleepState(p, door, w, t, top: 17)
-        // Warm spot: a heater coil with a glowing core.
-        let fc = x0 + World.fixedX[.campfire]!, bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1
-        p.px(fc - 8, 0, 16, 3, 0x6E747A); p.px(fc - 5, 3, 10, 14, 0x8A929C); p.px(fc - 6, 17, 12, 2, 0x6E747A)
-        let glow = bright ? 1 : dimFlameAlpha
-        for y in stride(from: 4.0, to: 16.0, by: 3.0) { p.px(fc - 4, CGFloat(y), 8, 1.2, 0xF2A33C, glow * (0.7 + 0.3 * CGFloat(abs(sin(t * 2 + y))))) }
-        p.px(fc - 10, 0, 20, 1, 0xE8663D, bright ? 0.3 : 0.15)
+        // The radio dish: it swings to listen while Claude works it; now and then a signal comes in.
+        let dc = x0 + X[.dish]!, ang = w.dishBusy ? sin(t * 0.5) * 0.35 : 0.15, sig = w.dishBusy && fmod(t, 9) > 7.6
+        p.px(dc - 6, 0, 12, 3, 0x6E747A); p.px(dc - 2, 3, 4, 9, 0x8A929C)
+        p.c.saveGState(); p.c.translateBy(x: dc, y: p.groundY - 14); p.c.rotate(by: CGFloat(-0.5 + ang))
+        p.c.setFillColor(rgb(sig ? 0xE8F0F8 : 0xC9CED6)); p.c.fillEllipse(in: CGRect(x: -15, y: -6, width: 30, height: 9))
+        p.c.setFillColor(rgb(0x8A929C)); p.c.fillEllipse(in: CGRect(x: -13, y: -5, width: 26, height: 5))
+        p.c.setFillColor(rgb(0x9AA2AC)); p.c.fill(CGRect(x: -0.5, y: -13, width: 1, height: 9)); p.c.fill(CGRect(x: -1.5, y: -14, width: 3, height: 2))
+        p.c.restoreGState()
+        if w.dishBusy {                                                 // waves going out to the stars
+            for j in 0..<3 {
+                let u = CGFloat((t * 0.7 + Double(j) / 3).truncatingRemainder(dividingBy: 1))
+                p.c.setStrokeColor(rgb(sig ? 0x8FE8A8 : 0x9FD8F0).copy(alpha: 0.5 * (1 - u))!); p.c.setLineWidth(0.7)
+                p.c.addArc(center: CGPoint(x: dc - 6, y: p.groundY - 22), radius: 3 + u * 10, startAngle: .pi * 1.1, endAngle: .pi * 1.6, clockwise: false)
+                p.c.strokePath()
+            }
+        }
+        // The rover garage, and the rover (parked, or out with Claude in it).
+        let gc = x0 + X[.garage]!, gsh = shake(w, .garage)
+        p.px(gc - 24, 0, 48, 12, 0xB8BEC6); p.px(gc - 20, 12, 40, 3, 0xA7AFB8); p.px(gc - 24, 4, 48, 0.8, 0x8A929C)
+        p.px(gc - 16 + gsh, 0, 22, 10, w.roverX == nil ? 0x3A4048 : 0x15181E)
+        for y in stride(from: 2.0, to: 10.0, by: 2.0) { p.px(gc - 16 + gsh, CGFloat(y), 22, 0.4, 0x5E6670) }
+        p.px(gc + 10, 6, 6, 1.5, Int(t) % 3 == 0 ? 0xE8C23D : 0x6A5A2A)
+        if let rx = w.roverX { rover(p, x0 + rx, w.roverDir, t, driver: true) }
+        // The rocket on its pad: lifts off, is away for a while, lands again.
+        let rc = x0 + X[.rocket]!
+        for gyy in stride(from: 0.0, to: 24.0, by: 4.0) { p.px(rc + 9, CGFloat(gyy), 4, 0.8, 0x6E747A) }
+        p.px(rc + 9, 0, 0.8, 24, 0x6E747A); p.px(rc + 12.2, 0, 0.8, 24, 0x6E747A); p.px(rc - 12, 0, 24, 1.5, 0x5E6168)
+        var up: CGFloat = 0, flame = false, onPad = true
+        if let r = w.rocketT {
+            if r < 2 { flame = true; up = 0 }
+            else if r < 8 { flame = true; up = CGFloat(pow((r - 2) / 6, 2)) * 40 }
+            else if r < 38 { onPad = false }
+            else { flame = true; up = CGFloat(1 - power2Out((r - 38) / 6)) * 40 }
+            if r < 4 || r > 38 {                                          // dust at the base
+                for j in 0..<4 { p.px(rc - 10 + CGFloat(j) * 5 + CGFloat(sin(t * 5 + Double(j))) * 2, 0.5, 4, 2, 0xA7AFB8, 0.5) }
+            }
+        }
+        if onPad && up < 30 {
+            p.px(rc - 3, 3 + up, 6, 18, 0xE8E8EC); p.px(rc - 2, 21 + up, 4, 2, 0xE8E8EC); p.px(rc - 1, 23 + up, 2, 1.5, 0xD8403A)
+            p.px(rc - 5, 3 + up, 2, 5, 0xD8403A); p.px(rc + 3, 3 + up, 2, 5, 0xD8403A); p.px(rc - 1, 14 + up, 2, 2, 0x3A6AA8)
+            if flame { let f = CGFloat(abs(sin(t * 20))) * 2; p.px(rc - 2, up - 1 - f, 4, 4 + f, 0xF2A33C); p.px(rc - 1, up - f / 2, 2, 2.5, 0xF7D06B) }
+        }
     }
 
-    // MARK: Under the sea (ocean adventure)
+    /// The moon rover: three wheels, a cab, an antenna; with Claude's face in the cab when it drives.
+    private static func rover(_ p: Pen, _ x: CGFloat, _ dir: CGFloat, _ t: Double, driver: Bool) {
+        let bob = CGFloat(abs(sin(t * 6))) * 0.4
+        p.px(x - 10, 2.5 + bob, 20, 4, 0xC9CED6); p.px(x - 10, 2.5 + bob, 20, 0.8, 0x8A929C)
+        for wx in [x - 9, x - 1.5, x + 6] { p.px(wx, 0, 3.5, 3, 0x3A4048); p.px(wx + 1.2, 1, 1, 1, 0x8A929C) }
+        let cab = dir < 0 ? x - 8 : x
+        p.px(cab, 6.5 + bob, 8, 5, 0x9FC8E8, 0.45)
+        if driver { face(p, cab + 0.5, 7 + bob, w: 7, h: 4) }
+        p.px(dir < 0 ? x + 7 : x - 8, 6.5 + bob, 0.6, 5, 0x9AA2AC); p.px(dir < 0 ? x + 6.4 : x - 8.6, 11.5 + bob, 1.8, 0.8, 0xE8463D)
+    }
+
+    // MARK: Under the sea (ocean adventure): no fishing, no fire, no ball. Reef, kelp, wreck, trench, treasure, clam, vent.
 
     private static func ocean(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
+        let X = World.fixedX
         p.px(x0, -1, 1004, 1, 0xC9B48A, 0.4)
         for i in 0..<5 {                                                // light shafts from above, drifting
             let lx = x0 + CGFloat(i) * 220 + CGFloat(sin(t / 9 + Double(i))) * 30
             p.poly([(lx, 30), (lx + 8, 30), (lx + 22, 8), (lx + 16, 8)], 0x6FB7E8, 0.06)
         }
-        if w.inside != .hedge { themedHide(p, x0 + World.fixedX[.hedge]!, w, t) }
-        // Tall: kelp, swaying.
-        let tx = x0 + World.fixedX[.tree]! - 17, dx = shake(w, .tree, dur: 0.6)
+        if let s = w.surprise, s.kind == .whale {                     // a whale's shadow, far behind
+            let wx = x0 + s.x
+            p.c.setFillColor(rgb(0x2A4A6A).copy(alpha: 0.22)!)
+            p.c.fillEllipse(in: CGRect(x: wx - 40, y: p.groundY - 27, width: 80, height: 12))
+            p.poly([(wx + 36, 21), (wx + 54, 27), (wx + 52, 15)], 0x2A4A6A, 0.22)
+            p.px(wx - 30, 19, 3, 1.5, 0x9FC8E8, 0.2)
+        }
+        if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
+        // Kelp, swaying.
+        let tx = x0 + X[.tree]! - 17, dx = shake(w, .tree, dur: 0.6)
         for (i, kx) in [6, 12, 18, 25].enumerated() {
             for k in 0..<12 {
                 let sway = CGFloat(sin(t * 1.2 + Double(k) * 0.35 + Double(i))) * CGFloat(k) * 0.3
@@ -194,36 +253,59 @@ extension Scenery {
             }
         }
         if w.inside == .tree && w.peek { face(p, tx + 12 + dx, 14) }
-        // Home: a sunken ship's hull, tilted, with portholes.
-        let hx = x0 + World.fixedX[.cottage]! - 32, hd = shake(w, .cottage)
+        // The wreck: Claude's home, with portholes.
+        let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
         p.poly([(hx, 4), (hx + 64, 0), (hx + 64, 18), (hx + 4, 22)], 0x5A3E2A)
         for y in stride(from: 4.0, to: 20.0, by: 4.0) { p.px(hx + 4, CGFloat(y), 58, 0.8, 0x4A3020) }
-        p.px(hx + 30, 21, 2, 8, 0x4A3020); p.px(hx + 26, 26, 12, 1, 0x4A3020)          // broken mast
+        p.px(hx + 30, 21, 2, 8, 0x4A3020); p.px(hx + 26, 26, 12, 1, 0x4A3020)
         p.px(hx + 12 + hd, 0, 10, 13, w.doorOpen ? 0x0A1018 : 0x3A281C)
-        for wx in [hx + 30, hx + 44] { p.px(wx + 1, 6, 8, 8, 0x2B2622); p.px(wx + 2, 7, 6, 6, 0x1C3040) }
-        homeState(p, hx, w, t, windows: [30, 44], chimney: (30, 26))
-        // Water slot: a deep trench and a rock arch to stand on.
-        let rc = x0 + World.fixedX[.river]!, half = World.width[.river]! / 2
-        p.px(rc - half, 0, half * 2, 3, 0x0E2236)
-        walkway(p, rc, deck: 0x6E6A64, post: 0x4E4A44, steps: 0x5E5A54)
-        if let r = w.reactions[.river], r < 1.2 {
-            for j in 0..<3 { p.px(rc + 20 + CGFloat(j) * 3, 2 + CGFloat(r) * 14 + CGFloat(j) * 2, 1.5, 1.5, 0x9FD8F0, 0.7 * (1 - CGFloat(r / 1.2))) }
+        for wx in [hx + 30, hx + 44] {
+            p.c.setFillColor(rgb(0x2B2622)); p.c.fillEllipse(in: CGRect(x: wx + 1, y: p.groundY - 14, width: 8, height: 8))
+            p.c.setFillColor(rgb(0x1C3040)); p.c.fillEllipse(in: CGRect(x: wx + 2, y: p.groundY - 13, width: 6, height: 6))
         }
-        // Sleeping spot: a giant clam with a pearl.
-        let sc = x0 + World.fixedX[.tent]!, door = sc - 11, sd = shake(w, .tent)
-        p.px(sc - 24 + sd, 0, 48, 6, 0xB89AC0); p.poly([(sc - 24 + sd, 6), (sc + 24 + sd, 6), (sc + 18 + sd, 18), (sc - 18 + sd, 18)], 0xC9A8D0)
-        for k in 0..<6 { p.px(sc - 20 + CGFloat(k) * 8 + sd, 7, 1, 10, 0xA888B0) }
+        homeState(p, hx, w, t, windows: [30, 44], chimney: (30, 26))
+        // The deep trench, with an anglerfish's lure moving in the dark.
+        let tc = x0 + 600
+        p.px(tc - 50, 0, 100, 3, 0x050A12); p.px(tc - 54, 0, 4, 4, 0x4A4440); p.px(tc + 50, 0, 4, 5, 0x4A4440)
+        let lx = tc + CGFloat(sin(t / 5)) * 38, ly = 2 + CGFloat(sin(t / 2)) * 0.8
+        p.px(lx - 2.5, ly - 1.5, 6, 6, 0xF7D06B, 0.12); p.px(lx, ly, 1.2, 1.2, 0xF7D06B, 0.9)
+        p.px(lx - 5, ly - 2, 4, 2.5, 0x1A2430, 0.9)
+        // The treasure chest: Claude opens it and the gold glints.
+        let cc = x0 + X[.chest]!, cs = shake(w, .chest)
+        let open = w.chestT.map { CGFloat(power2Out(seg($0, 0.5, 1.0)) * (1 - seg($0, 3.4, 3.9))) } ?? 0
+        p.px(cc - 12 + cs, 0, 24, 9, 0x6A4422); for bx in [cc - 12, cc + 9] { p.px(bx + cs, 0, 3, 9, 0xC9A25A) }
+        if open > 0.05 {
+            p.px(cc - 10, 7, 20, 3, 0xF2C14E)
+            for j in 0..<4 where Int(t * 6 + Double(j * 2)) % 3 == 0 { sparkle(p, cc - 8 + CGFloat(j) * 5, 11 + CGFloat(j % 2) * 2) }
+        }
+        p.px(cc - 12 + cs, 9 + 4 * open, 24, 4, 0x7A5030); p.px(cc - 2 + cs, 8 + 4 * open, 4, 3, 0xE8C25A)
+        if w.inside == .chest && w.peek { face(p, cc - 5, 9, w: 10, h: 4) }
+        // The giant clam (sleeping spot) and the hot vent (warm spot).
+        let sc = x0 + X[.tent]!, door = sc - 11, sd = shake(w, .tent)
+        p.px(sc - 22 + sd, 0, 44, 6, 0xB89AC0); p.poly([(sc - 22 + sd, 6), (sc + 22 + sd, 6), (sc + 16 + sd, 17), (sc - 16 + sd, 17)], 0xC9A8D0)
+        for k in 0..<6 { p.px(sc - 18 + CGFloat(k) * 7 + sd, 7, 1, 9, 0xA888B0) }
         p.px(door - 7, 0, 14, 6, 0x2A1E30)
-        if !(w.inside == .tent) { p.px(door - 1.5, 1, 3, 3, 0xF4F1EA, 0.6 + 0.2 * CGFloat(sin(t))) }
-        sleepState(p, door, w, t, top: 17)
-        // Warm spot: a hot vent with rising bubbles.
-        let fc = x0 + World.fixedX[.campfire]!, bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1
+        if w.inside != .tent { p.px(door - 1.5, 1, 3, 3, 0xF4F1EA, 0.6 + 0.2 * CGFloat(sin(t))) }
+        sleepState(p, door, w, t, top: 16)
+        let fc = x0 + X[.campfire]!, bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1
         p.poly([(fc - 12, 0), (fc + 12, 0), (fc + 4, 12), (fc - 4, 12)], 0x4A4440)
         p.px(fc - 3, 11, 6, 2, bright ? 0xF2A33C : 0x8A4A2A, bright ? 0.9 : 0.6)
         for j in 0..<(bright ? 6 : 3) {
             let u = (t * 0.4 + Double(j) / 6).truncatingRemainder(dividingBy: 1)
             p.px(fc - 2 + CGFloat(sin(t + Double(j))) * 3, 13 + CGFloat(u) * 16, 1.5, 1.5, 0xC9E8F8, 0.6 * (1 - CGFloat(u)))
         }
+        // A sea turtle gliding by (Claude may be riding it).
+        if let s = w.surprise, s.kind == .turtle {
+            let x = x0 + s.x, y: CGFloat = 4 + CGFloat(sin(s.t * 1.4)) * 0.8, fl = CGFloat(sin(s.t * 3)) * 1.5
+            p.px(x - 9, y - 1 + fl, 5, 1.5, 0x5E8A4A); p.px(x + 4, y - 1 - fl, 5, 1.5, 0x5E8A4A)
+            p.c.setFillColor(rgb(0x6A7A3A)); p.c.fillEllipse(in: CGRect(x: x - 9, y: p.groundY - y - 6, width: 18, height: 7))
+            p.px(x - 5, y + 2, 2, 2, 0x4A5A2A); p.px(x, y + 3, 2, 2, 0x4A5A2A); p.px(x + 4, y + 2, 2, 2, 0x4A5A2A)
+            p.px(x + 8, y + 1, 4, 3, 0x7A9A5A); p.px(x + 10.5, y + 2.5, 0.8, 0.8, 0x1A1410)
+        }
+    }
+
+    private static func sparkle(_ p: Pen, _ x: CGFloat, _ y: CGFloat) {
+        p.px(x, y, 1, 3, 0xFFF0B0); p.px(x - 1, y + 1, 3, 1, 0xFFF0B0)
     }
 
     // MARK: Pirate island
@@ -423,60 +505,106 @@ extension Scenery {
         campfire(p, x0 + World.fixedX[.campfire]!, w, t)
     }
 
-    // MARK: Neon city (cyberpunk night)
+    // MARK: Neon city (cyberpunk night): no fishing, no fire, no ball. Alley, fire escape, noodle stall, vending
+    // machine, arcade, capsule hotel, an elevated railway, flying cars, rain.
 
     private static func cyber(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
-        p.px(x0, -1, 1004, 1, 0x4FD8E8, 0.25)
+        let X = World.fixedX
+        p.px(x0, -1, 1004, 1, 0x4FD8E8, 0.22)
         for i in 0..<14 {                                               // far towers with a few blinking windows
-            let bx = x0 + CGFloat(i) * 74 + 10, bh = CGFloat(14 + (i * 7) % 12)
-            p.px(bx, 0, 22, bh, 0x1A1E2E, 0.6)
-            for j in 0..<3 where Int(t * 0.5 + Double(i * 3 + j)) % 4 != 0 { p.px(bx + 4 + CGFloat(j) * 6, bh - 4 - CGFloat((i + j) % 3) * 3, 1.5, 1.5, 0xE8C23D, 0.3) }
+            let bx = x0 + CGFloat(i) * 74 + 10, bh = CGFloat(12 + (i * 7) % 10)
+            p.px(bx, 0, 22, bh, 0x1A1E2E, 0.55)
+            for j in 0..<3 where Int(t * 0.5 + Double(i * 3 + j)) % 4 != 0 { p.px(bx + 4 + CGFloat(j) * 6, bh - 4 - CGFloat((i + j) % 3) * 3, 1.5, 1.5, 0xE8C23D, 0.28) }
         }
-        if w.inside != .hedge { themedHide(p, x0 + World.fixedX[.hedge]!, w, t) }
-        // Tall: a neon sign tower (shapes only, cycling colours).
-        let tx = x0 + World.fixedX[.tree]! - 17, dx = shake(w, .tree, dur: 0.6)
-        p.px(tx + 16 + dx, 0, 2, 12, 0x5A5E6A)
-        let cols: [UInt32] = [0xE84FA8, 0x4FD8E8, 0xE8C23D]
-        let c0 = cols[Int(t * 0.7) % 3], c1 = cols[(Int(t * 0.7) + 1) % 3]
-        p.px(tx + 4 + dx, 12, 26, 12, 0x15161E); p.px(tx + 4 + dx, 12, 26, 1, c0, 0.8); p.px(tx + 4 + dx, 23, 26, 1, c0, 0.8)
-        p.px(tx + 4 + dx, 12, 1, 12, c0, 0.8); p.px(tx + 29 + dx, 12, 1, 12, c0, 0.8)
-        p.px(tx + 9 + dx, 16, 6, 4, c1, 0.7); p.px(tx + 18 + dx, 15, 2, 6, c0, 0.7); p.px(tx + 22 + dx, 17, 4, 2, c1, 0.7)
-        if w.inside == .tree && w.peek { face(p, tx + 12 + dx, 16) }
-        // Home: a noodle-stand kiosk with a shutter and a neon trim.
-        let hx = x0 + World.fixedX[.cottage]! - 32, hd = shake(w, .cottage)
-        p.px(hx + 4, 0, 56, 18, 0x2A2E3A); p.px(hx + 2, 18, 60, 3, 0x3A3F4A); p.px(hx + 2, 21, 60, 0.8, 0xE84FA8, 0.7)
+        for i in 0..<4 {                                                // flying cars: pairs of lights crossing the sky
+            let sp = 40 + Double(i) * 17, dir: Double = i % 2 == 0 ? 1 : -1
+            let cx = x0 + CGFloat((Double(i) * 290 + t * sp * dir).truncatingRemainder(dividingBy: 1100) + (dir < 0 ? 1100 : 0)) - 50
+            let cy = 24 + CGFloat(i % 3) * 1.6
+            p.px(cx, cy, 5, 1.2, 0x3A3F4A, 0.8); p.px(cx + (dir > 0 ? 4 : 0), cy + 0.2, 1, 0.8, 0xF7F0C8, 0.8)
+            p.px(cx + (dir > 0 ? 0 : 4), cy + 0.2, 1, 0.8, 0xE84F4F, 0.8)
+        }
+        // The elevated railway along the top, and a train now and then.
+        p.px(x0, 20.5, 1004, 0.8, 0x3A3F4A, 0.45)
+        for k in stride(from: 100.0, to: 1004.0, by: 220.0) { p.px(x0 + CGFloat(k), 0, 2, 20.5, 0x2A2E3A, 0.35) }
+        if let s = w.surprise, s.kind == .train {
+            let tx = x0 + s.x
+            for car in 0..<4 {
+                let cx = tx + CGFloat(car) * 42
+                p.px(cx, 21.3, 40, 5, 0x5A5E6A); p.px(cx, 25.8, 40, 0.8, 0x4FD8E8, 0.6)
+                for wdx in stride(from: 3.0, to: 38.0, by: 6.0) { p.px(cx + CGFloat(wdx), 22.8, 3.5, 2, 0xF2E8B0, 0.75) }
+            }
+        }
+        if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
+        // A narrow building with a zig-zag fire escape (Claude climbs to the roof).
+        let bx = x0 + X[.tree]!, bd = shake(w, .tree, dur: 0.6)
+        p.px(bx - 18, 0, 36, 19, 0x2A2E3A); p.px(bx - 19, 19, 38, 1.5, 0x3A3F4A)
+        for (i, (wx, wy)) in [(-14.0, 13.0), (-6, 13), (6, 13), (12, 13), (-14, 6), (6, 6), (12, 6)].enumerated() {
+            p.px(bx + CGFloat(wx), CGFloat(wy), 4, 3, Int(t * 0.3 + Double(i * 2)) % 5 == 0 ? 0xE8C23D : 0x1C2430, 0.7)
+        }
+        for k in 0..<3 {                                                // the fire escape
+            let y = 4 + CGFloat(k) * 5
+            p.px(bx - 2 + bd, y, 10, 0.6, 0x6E747A)
+            p.poly([(bx - 2 + bd, y), (bx - 1.3 + bd, y), (bx + 8 + bd, y + 5), (bx + 7.3 + bd, y + 5)], 0x6E747A)
+        }
+        p.px(bx + 10, 20.5, 1, 4, 0x6E747A); p.px(bx + 8, 24, 6, 0.8, 0xE84FA8, 0.6)
+        if w.inside == .tree && w.peek { face(p, bx - 6 + bd, 20.5, w: 9, h: 4) }
+        // The noodle stall: awning, paper lanterns, a steaming pot, two stools.
+        let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
+        p.px(hx + 4, 0, 56, 16, 0x2A2E3A); p.px(hx + 4, 9, 56, 1.5, 0x8C5A3A)
         p.poly([(hx, 16), (hx + 64, 16), (hx + 60, 12), (hx + 4, 12)], 0x8C2A3A)
-        for k in 0..<8 { p.px(hx + 4 + CGFloat(k) * 7.5, 12, 3.5, 4, 0xC8C0B0, 0.6) }
-        p.px(hx + 12 + hd, 0, 10, 12, w.doorOpen ? 0x0A0C12 : 0x4A505E)
-        for y in stride(from: 1.0, to: 12.0, by: 1.5) { p.px(hx + 12 + hd, CGFloat(y), 10, 0.4, 0x2A2E3A) }
-        for wx in [hx + 30, hx + 44] { p.px(wx, 4, 10, 7, 0x15161E); p.px(wx + 1, 5, 8, 5, 0x2A3A5A) }
-        homeState(p, hx, w, t, windows: [30, 44], wy: 4, chimney: (50, 22))
-        // Water: a canal with a metal grate bridge and neon reflections.
-        let rc = x0 + World.fixedX[.river]!, half = World.width[.river]! / 2
-        p.px(rc - half - 4, 0, half * 2 + 8, 3, 0x0E1424)
-        for i in 0..<5 { p.px(rc - half + CGFloat(i) * 20 + CGFloat(sin(t * 2 + Double(i))) * 3, 1.2, 6, 0.6, [0xE84FA8, 0x4FD8E8][i % 2], 0.4) }
-        walkway(p, rc, deck: 0x5A5E6A, post: 0x3A3F4A, steps: 0x4A505E)
-        // Sleeping spot: a capsule pod with a glowing hatch.
-        let sc = x0 + World.fixedX[.tent]!, door = sc - 11, sd = shake(w, .tent)
-        p.px(sc - 24 + sd, 0, 48, 16, 0x3A3F4A); p.px(sc - 22 + sd, 16, 44, 2, 0x4A505E)
-        p.px(door - 7, 1, 14, 12, 0x15161E); p.px(door - 7, 13, 14, 0.8, 0x4FD8E8, 0.6)
-        p.px(sc + 6 + sd, 6, 12, 1, 0xE84FA8, Int(t * 2) % 2 == 0 ? 0.7 : 0.3)
-        sleepState(p, door, w, t, top: 17)
-        // Warm spot: a fire in an old barrel.
-        let fc = x0 + World.fixedX[.campfire]!, bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1
-        p.px(fc - 7, 0, 14, 13, 0x4A3A30); p.px(fc - 8, 3, 16, 1.5, 0x5E4A3A); p.px(fc - 8, 9, 16, 1.5, 0x5E4A3A)
-        let a: CGFloat = bright ? 1 : dimFlameAlpha
-        for k in 0..<4 {
-            let h = 4 + CGFloat(abs(sin(t * 3 + Double(k)))) * 4
-            p.px(fc - 6 + CGFloat(k) * 3, 13, 3, h, k % 2 == 0 ? 0xD9532B : 0xF2A33C, a)
+        for k in 0..<8 { p.px(hx + 4 + CGFloat(k) * 7.5, 12, 3.5, 4, 0xC8C0B0, 0.55) }
+        for lx in [hx + 8, hx + 56] {
+            let sw = CGFloat(sin(t * 1.4 + Double(lx))) * 0.5
+            p.px(lx - 2 + sw, 8, 4, 3.5, 0xE8463D, 0.85); p.px(lx - 1 + sw, 8.5, 2, 2.5, 0xF2A33C, 0.5)
         }
+        p.px(hx + 30, 10.5, 10, 4, 0x6E747A)
+        for j in 0..<3 {
+            let u = (t * 0.5 + Double(j) / 3).truncatingRemainder(dividingBy: 1)
+            p.px(hx + 32 + CGFloat(j) * 3 + CGFloat(sin(t * 2 + Double(j))), 15 + CGFloat(u) * 8, 2, 1.5, 0xC9C4BD, 0.5 * (1 - CGFloat(u)))
+        }
+        p.px(hx + 12 + hd, 0, 10, 9, w.doorOpen ? 0x0A0C12 : 0x4A505E)
+        for wx in [hx + 30, hx + 44] { p.px(wx, 3, 10, 5, 0x15161E); p.px(wx + 1, 4, 8, 3, 0x2A3A5A) }
+        homeState(p, hx, w, t, windows: [30, 44], wy: 2, chimney: (50, 18))
+        for sx in [hx + 68, hx + 76] { p.px(sx, 0, 1, 4, 0x5A5E6A); p.px(sx - 1.5, 4, 4, 1.2, 0x8C2A3A) }
+        // The vending machine: glowing rows; a can drops when Claude buys one.
+        let vc = x0 + X[.vending]!, vs = shake(w, .vending)
+        p.px(vc - 8 + vs, 0, 16, 24, 0x2A3A5A); p.px(vc - 7 + vs, 7, 11, 15, 0x4FD8E8, 0.22)
+        for r in 0..<3 { for k in 0..<3 { p.px(vc - 6 + CGFloat(k) * 3.5 + vs, 9 + CGFloat(r) * 4.5, 2, 3, [0xE84FA8, 0xE8C23D, 0x8FE8A8][(r + k) % 3], 0.75) } }
+        p.px(vc + 5 + vs, 12, 1.5, 3, 0x9AA2AC); p.px(vc - 6 + vs, 2, 12, 3, 0x15161E)
+        if let v = w.vendT, v > 1.0 && v < 1.9 { p.px(vc - 2, 2.5, 4, 2, 0x4FD8E8) }
+        // The arcade cabinet: a flickering screen, livelier when Claude plays.
+        let ac = x0 + X[.arcade]!, ash = shake(w, .arcade)
+        p.px(ac - 10 + ash, 0, 20, 24, 0x1E2230); p.px(ac - 10 + ash, 21, 20, 3, 0xE84FA8, 0.55)
+        p.px(ac - 8 + ash, 11, 16, 9, 0x0A0C12)
+        let fast = w.arcadeOn ? 8.0 : 1.5
+        for k in 0..<5 {
+            let gx = ac - 7 + CGFloat((Int(t * fast) + k * 3) % 14), gy = 12 + CGFloat((k * 5 + Int(t * fast / 2)) % 7)
+            p.px(gx + ash, gy, 1.5, 1.5, [0x8FE8A8, 0xE8C23D, 0x4FD8E8][k % 3], w.arcadeOn ? 0.9 : 0.45)
+        }
+        p.px(ac - 9 + ash, 7, 18, 3, 0x2A2E3A); p.px(ac - 4 + ash, 10, 1, 2, 0x9AA2AC); p.px(ac + 2 + ash, 9.5, 2, 1, 0xE8463D)
+        // The capsule hotel: four pods, Claude's is the lower left.
+        let sc = x0 + X[.tent]!, door = sc - 11, sd = shake(w, .tent)
+        p.px(sc - 28 + sd, 0, 56, 20, 0x3A3F4A); p.px(sc - 28 + sd, 10, 56, 0.8, 0x2A2E3A)
+        for (i, (cx, cy)) in [(door, 1.0), (sc + 11, 1), (door, 11), (sc + 11, 11)].enumerated() {   // pods: frame, hatch, lamp
+            p.px(cx - 10, CGFloat(cy), 20, 8, 0x5A5E6A); p.px(cx - 9, CGFloat(cy) + 0.8, 18, 6.4, 0x15161E)
+            p.px(cx - 9, CGFloat(cy) + 0.8, 18, 0.8, 0x4FD8E8, 0.35)
+            let lit = i == 3 && Int(t * 0.2) % 2 == 0
+            if lit { p.px(cx - 7, CGFloat(cy) + 2, 14, 3.5, 0xE8C23D, 0.25) }
+            p.px(cx + 7, CGFloat(cy) + 5.5, 1.2, 1.2, i == 0 ? 0x8FE8A8 : 0xE84FA8, 0.7)
+        }
+        p.px(sc - 28 + sd, 20, 56, 0.8, 0x4FD8E8, 0.4)
+        sleepState(p, door, w, t, top: 20, faceY: 3)
+        // Neon puddles on the wet street.
+        for i in 0..<6 { p.px(x0 + 380 + CGFloat(i) * 33 + CGFloat(sin(t + Double(i))) * 2, -0.5, 8, 0.8, [0xE84FA8, 0x4FD8E8, 0xE8C23D][i % 3], 0.3) }
     }
 
     // MARK: Weather for worlds without seasons
 
     static func themedWeather(_ p: Pen, _ b: CGRect, _ w: WorldState, _ t: Double) {
         switch w.theme {
-        case .ocean:                                                    // bubbles rising all over
+        case .ocean:                                                    // bubbles rising all over, and from Claude's helmet
+            let hb = (t * 0.5).truncatingRemainder(dividingBy: 1)
+            p.px(b.minX + w.claudeX + 4 + CGFloat(sin(t * 4)), 23 + CGFloat(hb) * 6, 1.2, 1.2, 0xBFE0F0, 0.6 * (1 - CGFloat(hb)))
             for i in 0..<10 {
                 let u = (t * 0.12 + Double(i) * 0.173).truncatingRemainder(dividingBy: 1)
                 p.px(b.minX + CGFloat(i) * 97 + 30 + CGFloat(sin(t + Double(i))) * 3, 29 * CGFloat(u), 1.2, 1.2, 0xBFE0F0, 0.4)
@@ -507,8 +635,16 @@ extension Scenery {
             p.px(x - 5, 2, 10, 4, 0xC9CED6); p.px(x - 3, 6, 6, 2, 0x9AA2AC)
             for wx in [x - 5, x + 2] { p.px(wx, 0, 3, 2.5, 0x4A505E) }
             p.px(x + 1, 8, 0.8, 3 + wag, 0x9AA2AC); p.px(x + 0.5, 11 + wag, 2, 1, moving || Int(t * 2) % 2 == 0 ? 0x4FD8E8 : 0x2A5A60)
-        case .ocean, .pirate:                                           // a crab
-            let c: UInt32 = theme == .ocean ? 0xE8663D : 0xD8503A
+        case .ocean:                                                    // a little octopus
+            let bob = CGFloat(sin(t * 3)) * 0.5
+            p.c.setFillColor(rgb(0xB86AA0)); p.c.fillEllipse(in: CGRect(x: x - 4, y: p.groundY - 9 - bob, width: 8, height: 6))
+            for k in 0..<4 {
+                let wig = CGFloat(sin(t * 6 + Double(k))) * (moving ? 1 : 0.4) + (k < 2 ? -wag : wag) * 0.3
+                p.px(x - 4 + CGFloat(k) * 2.2 + wig, 0, 1.4, 3.5 + bob, 0xA85A90)
+            }
+            p.px(x - 2, 5.5 + bob, 1.2, 1.2, 0x1A1410); p.px(x + 1, 5.5 + bob, 1.2, 1.2, 0x1A1410)
+        case .pirate:                                                   // a crab
+            let c: UInt32 = 0xD8503A
             p.px(x - 4, 1.5, 8, 3.5, c)
             for (i, lx) in [x - 5, x - 3.5, x + 2.5, x + 4].enumerated() { p.px(lx, (moving && (i % 2 == 0) == step) ? 0.5 : 0, 1, 2, c) }
             p.px(x - 7, 3.5 + max(0, wag), 2.5, 2, c); p.px(x + 4.5, 3.5 + max(0, -wag), 2.5, 2, c)

@@ -86,5 +86,24 @@ func testWeeklyWorlds() {
     check((0..<16).map { weeklyTheme(week: $0) } != (0..<16).map { weeklyTheme(week: $0 + 8) }, "the order changes from block to block")
 }
 
-func runWorldTests() { testWeeklyWorlds(); testHolidays(); testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testCampfireHitWidth()
+func testOwnPlacesPerWorld() {
+    World.layout = .moon
+    check(!World.has(.river) && !World.has(.campfire) && !World.hasBall && World.has(.dish) && World.has(.garage) && World.has(.rocket),
+          "moon: no water, fire or ball; a dish, a rover garage and a rocket")
+    World.layout = .ocean
+    check(!World.has(.river) && !World.hasBall && World.has(.chest) && World.has(.tent) && World.has(.campfire) && !World.hasFire,
+          "sea: no fishing water or ball; a treasure chest, a clam, a hot vent (no fire to roast on)")
+    World.layout = .cyber
+    check(!World.has(.river) && !World.has(.campfire) && !World.hasBall && World.has(.vending) && World.has(.arcade) && !World.hidingPlaces.contains(.cottage),
+          "city: no water, fire or ball; a vending machine and an arcade; the stall is not a hiding place")
+    for th in WorldTheme.allCases {
+        World.layout = th
+        let xs = World.fixedX.map { ($0.value - World.width[$0.key]! / 2, $0.value + World.width[$0.key]! / 2, $0.key) }.sorted { $0.0 < $1.0 }
+        let overlaps = zip(xs, xs.dropFirst()).filter { $0.1 > $1.0 - 4 }.map { "\($0.2)/\($1.2)" }
+        check(overlaps.isEmpty, "\(th): places do not overlap (\(overlaps))")
+    }
+    World.layout = .riverside
+}
+
+func runWorldTests() { World.layout = .riverside; testOwnPlacesPerWorld(); testWeeklyWorlds(); testHolidays(); testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testCampfireHitWidth()
     testPropAtFixed(); testPropAtMovable(); testDoneHoldEight() }

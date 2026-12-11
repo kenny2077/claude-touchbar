@@ -673,7 +673,37 @@ func testWorldsKeepBehaviour() {
     }
 }
 
+func testWorldSpecials() {
+    func seen(_ th: WorldTheme, _ seconds: Double = 1800) -> (Set<Mood>, Bool, Bool) {
+        var moods = Set<Mood>(), rover = false, rocket = false
+        for seed in UInt64(1)...4 {
+            let d = Director(seed: seed); d.theme = th
+            var t = 0.0
+            while t < seconds {
+                t += 0.1
+                if Int(t * 10) % 3000 == 0 { d.longPress(x: 500, now: t) }   // keep Claude out of bed
+                let s = d.update(.idle, now: t); moods.insert(s.mood)
+                if s.world.roverX != nil { rover = true }
+                if s.world.rocketT != nil { rocket = true }
+            }
+        }
+        return (moods, rover, rocket)
+    }
+    let (m, rover, _) = seen(.moon)
+    check(m.contains(.listening) && rover && m.contains(.moonJump), "moon: radio dish, rover rides, moon jumps")
+    check(!m.contains(.fishing) && !m.contains(.kicking) && !m.contains(.warming), "moon: no fishing, football or fire")
+    let (o, _, _) = seen(.ocean)
+    check(o.contains(.treasure) && !o.contains(.fishing) && !o.contains(.roasting) && !o.contains(.kicking), "sea: treasure, no fishing, roasting or football")
+    check(o.contains(.riding), "sea: Claude rides a passing turtle")
+    let (c, _, _) = seen(.cyber)
+    check(c.contains(.noodles) && c.contains(.vending) && c.contains(.arcade) && !c.contains(.visiting) && !c.contains(.fishing),
+          "city: noodles, vending machine, arcade; no cottage visits or fishing")
+    let d = Director(seed: 1); d.theme = .moon; d.preview(.fishing, now: 0)
+    check(d.update(.idle, now: 0.1).mood != .fishing, "a preview of something the world does not have is ignored")
+}
+
 func runDirectorTests() {
+    testWorldSpecials()
     testWorldsKeepBehaviour()
     testSeasonalActs(); testSnowballGrowsAndStays(); testBootBecomesFlowerPot(); testCatJoinsTheTentAndFollows()
     testSurprises(); testHelpersWaveGoodbye(); testLongPressRiverFishes()

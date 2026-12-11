@@ -68,6 +68,7 @@ do {
         Renderer.draw(wc, bounds: CGRect(x: 0, y: 0, width: 1004, height: H), snap: Snapshot(mood: .idle, t: 1.3, x: 540, facing: 1, world: w))
         png(wc.makeImage()!, "worlds/\(th.rawValue).png")
     }
+    World.layout = .riverside   // the rest of the sheets are of the riverside
 }
 
 // Claude alone: each mood for its loop (a tap reaction for its full length), centred in a 120-pt window.
@@ -137,7 +138,7 @@ json.append("\"ext\":\"webp\",\"scale\":4,\"hiScale\":8,\"fps\":\(Int(fps)),\"co
 json.append("\"worldFrames\":\(worldFrames),\"worldFps\":5")
 json.append("\"moods\":{\(moodMeta.joined(separator: ","))}")
 json.append("\"acts\":{\(actMeta.joined(separator: ","))}")
-json.append("\"props\":{" + (Prop.allCases.filter { $0 != .ball }.map { "\"\($0)\":[\(World.fixedX[$0]!),\(World.width[$0]!)]" } + ["\"ball\":[140,30]"]).joined(separator: ",") + "}")
+json.append("\"props\":{" + (Prop.allCases.filter { $0 != .ball && World.fixedX[$0] != nil }.map { "\"\($0)\":[\(World.fixedX[$0]!),\(World.width[$0]!)]" } + ["\"ball\":[140,30]"]).joined(separator: ",") + "}")
 json.append("\"bridge\":[\(World.fixedX[.river]!),\(World.width[.river]! / 2 + 4),12,\(World.deck)]")
 try! ("{" + json.joined(separator: ",") + "}").write(toFile: outDir + "/sprites.json", atomically: true, encoding: .utf8)
 print("wrote \(loops.count) moods, \(acts.count) acts and the world to \(outDir)")

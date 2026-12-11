@@ -692,8 +692,15 @@ func testWorldSpecials() {
     let (m, rover, _) = seen(.moon)
     check(m.contains(.listening) && rover && m.contains(.moonJump), "moon: radio dish, rover rides, moon jumps")
     check(!m.contains(.fishing) && !m.contains(.kicking) && !m.contains(.warming), "moon: no fishing, football or fire")
-    let (o, _, _) = seen(.ocean)
-    check(o.contains(.treasure) && !o.contains(.fishing) && !o.contains(.roasting) && !o.contains(.kicking), "sea: treasure, no fishing, roasting or football")
+    let (o, sub, _) = seen(.ocean)
+    check(o.contains(.scanning) && sub && !o.contains(.fishing) && !o.contains(.roasting) && !o.contains(.kicking),
+          "sea: scanning and submarine rides; no fishing, roasting or football")
+    let (pi, _, _) = seen(.pirate)
+    check(pi.contains(.captain) && pi.contains(.fishing), "pirate: Claude sits on the ship, fishes from the shore")
+    let (j, _, _) = seen(.jungle)
+    check(j.contains(.meditate) && !j.contains(.kicking), "jungle: meditating at the temple; no football")
+    let (we, _, _) = seen(.western)
+    check(!we.contains(.fishing) && !we.contains(.kicking) && !we.contains(.eating), "west: no water, football or fruit")
     let (c, _, _) = seen(.cyber)
     check(c.contains(.noodles) && c.contains(.vending) && c.contains(.arcade) && c.contains(.visiting) && !c.contains(.fishing),
           "city: noodles, vending machine, arcade, a home to visit; no fishing")

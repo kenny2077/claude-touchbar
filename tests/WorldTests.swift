@@ -91,8 +91,16 @@ func testOwnPlacesPerWorld() {
     check(!World.has(.river) && !World.has(.campfire) && !World.hasBall && World.has(.dish) && World.has(.garage) && World.has(.rocket),
           "moon: no water, fire or ball; a dish, a rover garage and a rocket")
     World.layout = .ocean
-    check(!World.has(.river) && !World.hasBall && !World.hasPet && World.has(.chest) && World.has(.tent) && !World.has(.campfire),
-          "sea: no fishing water, ball, pet or vent; a treasure chest and a clam")
+    check(!World.has(.river) && !World.hasBall && !World.hasPet && World.has(.scanner) && World.has(.sub) && !World.has(.campfire),
+          "sea: no fishing water, ball, pet or vent; a scanning site and a submarine")
+    World.layout = .moon
+    check(!World.hasPet && !World.has(.hedge), "moon: no pet, no lander")
+    World.layout = .pirate
+    check(World.has(.ship) && !World.has(.river), "pirate: a ship on the sea, no pier")
+    World.layout = .western
+    check(!World.has(.river) && !World.has(.hedge) && !World.hidingPlaces.contains(.hedge), "west: no creek, no barrels")
+    World.layout = .jungle
+    check(World.has(.temple) && !World.has(.tent) && !World.hasBall, "jungle: a temple, sleeps at home, no ball")
     World.layout = .cyber
     check(!World.has(.river) && !World.has(.campfire) && !World.hasBall && !World.hasPet && World.has(.vending) && World.has(.arcade)
           && World.hidingPlaces.contains(.cottage), "city: no water, fire, ball or pet; a vending machine, an arcade, a home to hide in")

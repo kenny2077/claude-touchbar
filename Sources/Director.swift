@@ -63,14 +63,16 @@ final class Director {
         (.roasting, 2), (.juggling, 1), (.reading, 2),   // reading: only at night
         (.leafPile, 2), (.snowball, 2), (.firecracker, 3), (.watching, 8),   // by season / holiday
         (.listening, 3), (.roverRide, 2), (.moonJump, 2),    // the moon
-        (.treasure, 2),                                      // under the sea
+        (.scanning, 3), (.subRide, 2),                       // under the sea
+        (.captain, 3),                                       // the pirate island
+        (.meditate, 3),                                      // the dino jungle
         (.noodles, 3), (.vending, 2), (.arcade, 2)]          // the neon city
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX, maxX = World.maxX
     static let sleepAfter = 600.0, petFor = 2.5, previewFor = 12.0, hideFor = 60.0, minShow = 1.0, wobbleFor = 0.5
     static let hopFor = 0.35
     static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2, leafFor = 6.0, bootFor = 1.6, firecrackerFor = 5.0
-    static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, treasureFor = 4.5, vendFor = 5.5
+    static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5
     static let thinkVariants: [Mood] = [.thinking, .pacing]
     static let variantEvery = 5.0, deepThinkingAfter = 20.0
     static let ballFriction: CGFloat = 300, maxFlick: CGFloat = 500, kickSpeed: CGFloat = 220, tapKick: CGFloat = 120
@@ -118,7 +120,7 @@ final class Director {
     private var catFollowUntil = 0.0, catChaseUntil = 0.0, snackGiven = false, catWillFollow = false
     private var surpriseNext: [Surprise.Kind: Double] = [:], ufoReturnAt: Double?, surpriseSeen = false
     private var keepBoot = false
-    private var riding = false, rideFrom: CGFloat = 0, rideTarget: CGFloat?, rideBack = false
+    private var rideTarget: CGFloat?, rideBack = false
     private var rocketNext: Double?
     /// Called when Claude lands a fish (not in menu previews): the app keeps the fish journal.
     var onCatch: ((Fish) -> Void)?
@@ -226,7 +228,10 @@ final class Director {
         case .listening: return Plan(mood: m, prop: nil, stand: World.fixedX[.dish]! - 34, facing: 1, duration: randomDuration(10, 16))
         case .roverRide: return Plan(mood: m, prop: .garage, stand: World.fixedX[.garage]!, facing: nil, duration: .infinity)
         case .moonJump: return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: Self.moonJumpFor)
-        case .treasure: return Plan(mood: m, prop: nil, stand: World.fixedX[.chest]! - 20, facing: 1, duration: Self.treasureFor)
+        case .scanning: return Plan(mood: m, prop: nil, stand: World.fixedX[.scanner]! - 28, facing: 1, duration: randomDuration(6, 9))
+        case .subRide: return Plan(mood: m, prop: .sub, stand: World.fixedX[.sub]!, facing: nil, duration: .infinity)
+        case .captain: return Plan(mood: m, prop: .ship, stand: World.fixedX[.ship]! - 62, facing: nil, duration: randomDuration(15, 25))
+        case .meditate: return Plan(mood: m, prop: nil, stand: World.fixedX[.temple]! - 38, facing: 1, duration: randomDuration(10, 16))
         case .noodles: return Plan(mood: m, prop: nil, stand: World.fixedX[.cottage]! + 40, facing: -1, duration: randomDuration(8, 12))
         case .vending: return Plan(mood: m, prop: nil, stand: World.fixedX[.vending]! - 18, facing: 1, duration: Self.vendFor)
         case .arcade: return Plan(mood: m, prop: nil, stand: World.fixedX[.arcade]! - 20, facing: 1, duration: randomDuration(10, 16))
@@ -282,7 +287,7 @@ final class Director {
         case .visiting: return World.has(.cottage)
         case .climbing: return World.has(.tree)
         case .eating: return World.has(.tree) && World.hasFruit
-        case .fishing: return World.has(.river)
+        case .fishing: return World.has(.river) || World.has(.ship)
         case .warming: return World.has(.campfire)
         case .roasting: return World.has(.campfire) && World.hasFire
         case .kicking, .juggling: return World.hasBall
@@ -292,11 +297,13 @@ final class Director {
         case .listening: return World.has(.dish)
         case .roverRide: return World.has(.garage)
         case .moonJump: return world.theme == .moon
-        case .treasure: return World.has(.chest)
+        case .scanning: return World.has(.scanner)
+        case .subRide: return World.has(.sub)
+        case .captain: return World.has(.ship)
+        case .meditate: return World.has(.temple)
         case .noodles: return world.theme == .cyber
         case .vending: return World.has(.vending)
         case .arcade: return World.has(.arcade)
-        case .riding: return false                           // only when a turtle swims by
         default: return true
         }
     }
@@ -309,7 +316,8 @@ final class Director {
         case .juggling: world.ballHeld = true; world.ballV = 0
         case .roasting: world.marshmallowBurns = rng.next() % 5 == 0; snackGiven = false   // about one in five catches fire
         case .listening: world.dishBusy = true
-        case .treasure: world.chestT = 0
+        case .scanning: world.scanT = 0
+        case .meditate: world.templeGlow = true
         case .vending: world.vendT = 0
         case .arcade: world.arcadeOn = true
         case .placeBoot:                                            // set down by the door: the flower starts to grow
@@ -325,8 +333,8 @@ final class Director {
     private func popOut() {
         world.inside = nil; world.hop = nil; world.peek = false; world.lit = false; world.asleep = false
         world.doorOpen = false; world.fireBright = false; world.reading = false
-        world.dishBusy = false; world.roverX = nil; world.chestT = nil; world.vendT = nil; world.arcadeOn = false
-        riding = false; rideTarget = nil
+        world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
+        world.templeGlow = false; rideTarget = nil
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -358,9 +366,8 @@ final class Director {
         stepBird(now: now, dt: dt)
         stepSurprise(now: now, dt: dt)
         if world.bootPotT < 99 { world.bootPotT += dt }
-        if let c = world.chestT { world.chestT = c + dt }
+        if let c = world.scanT { world.scanT = c + dt }
         if let v = world.vendT { world.vendT = v + dt }
-        world.rideLift = riding ? min(9, world.rideLift + CGFloat(dt) * 30) : max(0, world.rideLift - CGFloat(dt) * 25)
         stepRocket(now: now, dt: dt)
         if var sn = world.snack { sn.t += dt; world.snack = sn.t > 0.8 ? nil : sn }
         // Helpers: one small Claude per running subagent (at most two), only while there is work. Arriving ones
@@ -400,9 +407,6 @@ final class Director {
                 stopIdle()
                 setMood(want, now)
                 fromWork = true
-            } else if riding {
-                fromWork = false
-                setMood(.riding, now)
             } else {
                 fromWork = false
                 updateIdle(now: now, dt: dt)
@@ -484,8 +488,7 @@ final class Director {
         if surpriseNext.isEmpty {
             surpriseNext = [.star: now + 900 + ambient.unit() * 900, .balloon: now + 1800 + ambient.unit() * 1800,
                             .plane: now + 1800 + ambient.unit() * 1800, .ufoTake: now + 7200 + ambient.unit() * 7200,
-                            .turtle: now + 300 + ambient.unit() * 600, .whale: now + 1800 + ambient.unit() * 1800,
-                            .train: now + 600 + ambient.unit() * 900]
+                            .whale: now + 1200 + ambient.unit() * 1200]
         }
         let free = activity == .idle && world.inside == nil && world.hop == nil && preview == nil && shown != .hiding
             && shown != .sleeping && now >= reactUntil
@@ -498,17 +501,11 @@ final class Director {
                 surpriseSeen = true; perform(.reaching, for: Self.reachFor, now: now)
             case .plane where !surpriseSeen && free && s.x < x + 30 && s.x > x - 10:
                 surpriseSeen = true; popOut(); start(Plan(mood: .roaming, prop: nil, stand: clamp(x - 90), facing: nil, duration: 0), now)
-            case .turtle where riding:                       // ride along, then hop off after ~220 pt
-                x = clamp(s.x)
-                if s.x > rideFrom + 220 || s.x > World.maxX - 10 { riding = false; settleAfterRide(now) }
-            case .turtle where !surpriseSeen && free && abs(s.x - x) < 4:
-                surpriseSeen = true; popOut(); plan = nil; act = nil; riding = true; rideFrom = x; facing = 1
             case .ufoTake where s.t >= 4 && !world.ballTaken:
                 world.ballTaken = true; world.ballV = 0; ufoReturnAt = now + 60 + ambient.unit() * 60
             default: break
             }
             world.surprise = s.t >= s.length ? nil : s
-            if world.surprise == nil && riding { riding = false; settleAfterRide(now) }
             return
         }
         if let r = ufoReturnAt, now >= r {
@@ -522,18 +519,13 @@ final class Director {
             case .ufoTake: ok = World.hasBall && !world.ballHeld && !world.ballTaken && act != .kicking && act != .juggling && activity == .idle
             case .balloon, .plane: ok = th != .moon && th != .ocean
             case .whale: ok = th == .ocean
-            case .turtle: ok = false                         // removed (owner)
-            case .train: ok = th == .cyber
             default: ok = true
             }
-            let gap: Double = kind == .star ? 900 : kind == .ufoTake ? 7200 : kind == .turtle ? 600 : kind == .train ? 900 : 1800
+            let gap: Double = kind == .star ? 900 : kind == .ufoTake ? 7200 : kind == .whale ? 1200 : 1800
             surpriseNext[kind] = now + gap + ambient.unit() * gap
             if ok { world.surprise = Surprise(kind: kind, at: world.ballX); surpriseSeen = false; return }
         }
     }
-
-    /// Off the turtle: Claude stays where it is drawn and carries on with something new.
-    private func settleAfterRide(_ now: Double) { plan = nil; act = nil; pickIdleAct(now) }
 
     /// The moon's rocket: lifts off every 30-60 minutes, is away for half a minute, then lands again.
     private func stepRocket(now: Double, dt: Double) {
@@ -557,6 +549,7 @@ final class Director {
 
     /// The bird: lands on the tree every 3-7 min, stays up to 2 min, flies off when Claude comes near the tree.
     private func stepBird(now: Double, dt: Double) {
+        guard world.theme != .cyber else { world.bird = nil; return }   // no drones over the city
         if birdNext == nil { birdNext = now + 180 + ambient.unit() * 240 }
         guard var b = world.bird else {
             if now >= birdNext! && abs(x - World.fixedX[.tree]!) > 60 { world.bird = Bird(phase: .flyIn, k: 0) }
@@ -652,10 +645,10 @@ final class Director {
             world.asleep = p.mood == .sleeping
             world.reading = p.mood == .reading
             world.peek = (p.mood != .sleeping && inside.truncatingRemainder(dividingBy: 4) > 3) || now < knockPeekUntil
-            if p.mood == .roverRide {                          // drive out onto the open ground and back
+            if p.mood == .roverRide || p.mood == .subRide {    // drive / dive out over the open ground and back
                 world.peek = false
                 if rideTarget == nil { rideTarget = 360 + CGFloat(rng.unit()) * 160; rideBack = false }
-                if walk(to: rideBack ? World.fixedX[.garage]! : rideTarget!, speed: 40, dt: dt) {
+                if walk(to: rideBack ? World.fixedX[prop]! : rideTarget!, speed: 40, dt: dt) {
                     if !rideBack { rideBack = true; world.roverX = x; world.roverDir = facing; return }
                     world.roverX = nil; rideTarget = nil; actEnd = now   // back in the garage: hop out below
                 } else { world.roverX = x; world.roverDir = facing; return }

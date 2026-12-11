@@ -77,27 +77,31 @@ the planks.
 ## Worlds
 
 Eight worlds take turns, one a week in a random order (each block of eight weeks shows all of them, never the
-same one twice in a row), or pick one in the menu bar under **World**. Every world has the same places in the same
-spots, so Claude plays the same way everywhere; only the riverside and the tea village turn through the seasons.
+same one twice in a row), or pick one in the menu bar under **World**. Each world has its own places, and Claude
+only does what makes sense there (no football on the moon, no fishing in the city). Only the riverside and the tea
+village turn through the seasons.
 
 | World | Home | Tall thing | Water | Sleeping spot | Warm spot | Friend | Flyer | Ball | Claude wears |
 |---|---|---|---|---|---|---|---|---|---|
 | Riverside home | Cottage | Apple tree | River and bridge | Tent | Campfire | Cat | Swallow | Football | - |
-| Moon outpost | Hab module | Greenhouse dome (Claude waters the crops; a tomato instead of an apple) | - | Hab module | - | Robot | Drone | - | A white spacesuit |
-| Under the sea | Spiral seashell house | Kelp | - (a deep trench with an anglerfish) | Giant clam | - | - | Fish | - | Nothing |
-| Pirate island | Beach hut | Palm tree | Sea, pier | Hammock between two palm trees | Beach fire | Crab | Parrot | Coconut | Bandana |
-| Tea village | Tea house | Blossom tree | Koi pond, stone bridge | Pavilion | Tea brazier | Cat | Swallow | - | Straw hat |
-| Wild west | Saloon with a porch | Saguaro | Creek, boardwalk | Covered wagon | Campfire and coffee | - | Hawk | - | Cowboy hat |
-| Dino jungle | Hut on stilts with a leaf roof | Cycad | Swamp, log bridge | Stepped stone temple | Campfire | - | Pterosaur | Fruit | Explorer helmet |
-| Neon city | Concrete apartment with a neon strip | Fire-escape building (Claude climbs to the roof) | - | Capsule hotel | - | - | Drone | - | Visor |
+| Moon outpost | Hab module | A long greenhouse (corn, sunflowers, tomatoes, lettuce, carrots) | - | Hab module | - | - | Drone | - | A white spacesuit |
+| Under the sea | Sea base with a glass dome | Glowing tree coral | - | Sea base | - | - | Fish | - | - |
+| Pirate island | Beach hut | Palm tree | The sea, on the right third | Hammock between two palm trees | Beach fire | Crab | Parrot | Coconut | Bandana and an eye patch |
+| Tea village | Tea house | Big cherry tree, young cherry trees on the left | Koi pond, stone bridge | Pavilion in a bamboo grove | Tea brazier | Cat | Swallow | - | Straw hat |
+| Wild west | Two-storey clapboard house, porch, rocking chair | Windmill pump | - | Covered wagon | Campfire and coffee | - | Hawk | - | Cowboy hat |
+| Dino jungle | Hut on stilts with a leaf roof | Cycad | Swamp, log bridge | Hut | Campfire | - | Pterosaur | - | Explorer helmet |
+| Neon city | Concrete apartment with a neon strip | A slim neon tower | - | Capsule hotel | - | - | - | - | Visor |
 
 World specials:
 
 | World | Specials |
 |---|---|
-| Moon outpost | Hab module | Greenhouse dome (Claude waters the crops; a tomato instead of an apple) | - | Hab module | - | Robot | Drone | - | A white spacesuit |
-| Under the sea | Spiral seashell house | Kelp | - (a deep trench with an anglerfish) | Giant clam | - | - | Fish | - | Nothing |
-| Neon city | Concrete apartment with a neon strip | Fire-escape building (Claude climbs to the roof) | - | Capsule hotel | - | - | Drone | - | Visor |
+| Moon outpost | Claude works the giant radio dish (now and then a signal comes in), drives the rover out of its station and back, does big slow moon jumps, and walks with a floaty bounce. Earth rises and sets; a ringed planet and a black hole's turning ring hang in the sky. The rocket lifts off every half hour or so and lands again. |
+| Under the sea | A deep-sea research feel: blue water, light from far above, marine snow, glowing sea grass and coral. Claude scans the glowing plants and takes the little yellow submarine out and back. Now and then a huge shadow passes far behind. |
+| Pirate island | The island takes the left two thirds, the sea and a pirate ship the right. Claude sits on deck in a bandana and an eye patch, and fishes from the beach. |
+| Wild west | Far mountains and pines, a windmill pump turning, a hitching rail and trough. |
+| Dino jungle | Rainforest plants on the left. An old mossy temple with a glowing shrine and two torches; Claude stands before it and meditates, and the shrine glows brighter. |
+| Neon city | Claude eats takeout noodles outside its apartment, buys a can, plays the arcade cabinet and climbs the neon tower. Far off: hazy concrete towers and a huge stepped pyramid. Signs are colour fields only, no text. |
 
 ## Special days and surprises
 

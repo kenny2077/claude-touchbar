@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, treasure, riding, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, subRide, captain, meditate, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -78,8 +78,10 @@ enum Mood: String, CaseIterable {
         case .listening: return "Radio dish (moon)"
         case .roverRide: return "Rover ride (moon)"
         case .moonJump: return "Moon jump (moon)"
-        case .treasure: return "Treasure chest (sea)"
-        case .riding: return "Turtle ride (sea)"
+        case .scanning: return "Scanning plants (sea)"
+        case .subRide: return "Submarine (sea)"
+        case .captain: return "On the ship (pirate)"
+        case .meditate: return "Meditating (jungle)"
         case .noodles: return "Noodles (city)"
         case .vending: return "Vending machine (city)"
         case .arcade: return "Arcade (city)"
@@ -115,7 +117,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .treasure, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .subRide, .captain, .meditate, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -699,19 +701,21 @@ private func moonJumpPose(_ t: Double) -> Pose {
     return p
 }
 
-/// Sea: kneel at the chest, look at the gold, a happy hop, stand back.
-private func treasurePose(_ t: Double) -> Pose {
-    var p = Pose()
-    let kneel = CGFloat(power2Out(seg(t, 0, 0.6)) * (1 - seg(t, 3.6, 4.2)))
-    p.bodyDY = 7 * kneel; p.rArm.rot = 30 * kneel; p.eyeDX = 3; p.eyeDY = 3 * kneel
-    if t > 1.8 && t < 2.6 { p.gy = -CGFloat(sin(seg(t, 1.8, 2.6) * .pi)) * 10; p.lArm.rot = 70; p.rArm.rot = -70 }
+/// Sea: scanning a glowing plant: the scanner held out, eyes on the read-out.
+private func scanPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    p.rArmReach = 8; p.rArm.rot = 8 + CGFloat(sin(t * 1.5)) * 4; p.eyeDX = 4; p.eyeDY = 2
+    if fmod(t, 3.3) > 3.15 { p.blink = 0.15 }
     return p
 }
 
-/// Sea: sitting on a turtle's back, legs tucked, content.
-private func ridePose(_ t: Double) -> Pose {
-    var p = Pose(); breathe(&p, t); blink(&p, t)
-    p.bodyDY = 8; p.legSY = [0.45, 0.45, 0.45, 0.45]; p.eyeDX = 3; p.lArm.rot = 20; p.rArm.rot = -20
+/// Jungle: standing still before the temple, eyes closed, hands together; a slow breath.
+private func meditatePose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let k = CGFloat(power2Out(seg(t, 0, 0.8)))
+    p.lArm.rot = 60 * k; p.rArm.rot = -60 * k; p.lArm.dx = 12 * k; p.rArm.dx = -12 * k
+    p.blink = t > 0.8 ? 0.12 : 1; p.eyeDY = 2 * k
+    p.bodyDY = CGFloat(sin(t * 0.9)) * 0.8
     return p
 }
 
@@ -1026,6 +1030,10 @@ enum Renderer {
             c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 9, y: -6, width: 89, height: 10))
             c.setFillColor(rgb(0xF4F1EA)); for k in 0..<5 { c.fill(CGRect(x: 18 + CGFloat(k) * 16, y: -3, width: 4, height: 3)) }
             c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 0, y: -4, width: 10, height: 6)); c.fill(CGRect(x: -6, y: 0, width: 8, height: 8))
+            if !p.back {                                    // an eye patch over the right eye, strap across
+                c.setFillColor(rgb(0x1A1410)); c.fill(CGRect(x: G.eyeX[1] - 2 + p.eyeDX, y: G.eyeY - 2 + p.eyeDY, width: G.eyeSize + 4, height: G.eyeSize + 3))
+                c.fill(CGRect(x: 10, y: 6, width: 97, height: 2))
+            }
         case .strawHat:                                     // a wide conical straw hat
             c.setFillColor(rgb(0xD9B86A))
             c.beginPath(); c.move(to: CGPoint(x: -10, y: 0)); c.addLine(to: CGPoint(x: 117, y: 0)); c.addLine(to: CGPoint(x: 53.5, y: -20)); c.closePath(); c.fillPath()
@@ -1065,7 +1073,7 @@ enum Renderer {
         let visible = mascot && (snap.world.inside == nil || snap.world.inside == .hedge)
         c.saveGState()
         let cx = bounds.minX + snap.x
-        c.translateBy(x: 0, y: -World.lift(snap.x) - snap.world.rideLift)   // onto the bridge deck, or a turtle's back
+        c.translateBy(x: 0, y: -World.lift(snap.x))   // up onto the bridge deck when Claude stands on it
         if snap.mood == .roaming && (snap.world.theme == .moon || snap.world.theme == .ocean) {   // floaty steps
             let hop = snap.world.theme == .moon ? 3.5 : 1.2
             c.translateBy(x: 0, y: -CGFloat(abs(sin(snap.t * (snap.world.theme == .moon ? 3 : 4)))) * CGFloat(hop))
@@ -1169,11 +1177,11 @@ enum Renderer {
         case .moonJump:
             drawMascot(c, moonJumpPose(t))
 
-        case .treasure:
-            drawMascot(c, treasurePose(t))
+        case .scanning:
+            drawMascot(c, scanPose(t), prop: { c in drawScanner(c, t) })
 
-        case .riding:
-            drawMascot(c, ridePose(t))
+        case .meditate:
+            drawMascot(c, meditatePose(t))
 
         case .noodles:
             drawMascot(c, noodlePose(t), prop: { c in drawNoodles(c, t) })
@@ -1184,7 +1192,7 @@ enum Renderer {
         case .arcade:
             drawMascot(c, arcadePose(t))
 
-        case .visiting, .climbing, .reading, .roverRide:   // only seen on the way in / out
+        case .visiting, .climbing, .reading, .roverRide, .subRide, .captain:   // only seen on the way in / out
             drawMascot(c, standPose(t))
 
         case .waiting:
@@ -1378,6 +1386,16 @@ enum Renderer {
             c.setFillColor(C.paper.copy(alpha: 0.5 * (1 - u)) ?? C.paper)
             c.fill(CGRect(x: 104 + CGFloat(j) * 6 + CGFloat(sin(t * 3 + Double(j))) * 2, y: 24 - CGFloat(u) * 30, width: 4, height: 4))
         }
+    }
+
+    /// A hand scanner with a beam sweeping out to the plant.
+    private static func drawScanner(_ c: CGContext, _ t: Double) {
+        c.setFillColor(rgb(0xC9CED6)); c.fill(CGRect(x: 106, y: 28, width: 12, height: 8))
+        c.setFillColor(rgb(0x4FD8E8)); c.fill(CGRect(x: 108, y: 30, width: 6, height: 3))
+        let u = CGFloat(fmod(t, 1.6) / 1.6)
+        c.setFillColor(rgb(0x4FD8E8).copy(alpha: 0.25)!)
+        c.beginPath(); c.move(to: CGPoint(x: 118, y: 31)); c.addLine(to: CGPoint(x: 170, y: 10 + 70 * u))
+        c.addLine(to: CGPoint(x: 170, y: 22 + 70 * u)); c.closePath(); c.fillPath()
     }
 
     /// A can of something fizzy.

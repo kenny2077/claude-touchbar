@@ -107,7 +107,7 @@ func testOwnPlacesPerWorld() {
     check(!World.has(.river) && !World.has(.campfire) && !World.hasBall && !World.hasPet && World.has(.vending) && World.has(.arcade)
           && World.hidingPlaces.contains(.cottage), "city: no water, fire, ball or pet; a vending machine, an arcade, a home to hide in")
     for th in [WorldTheme.village, .western] { World.layout = th; check(!World.hasBall, "\(th): no football") }
-    for th in [WorldTheme.western, .jungle] { World.layout = th; check(!World.hasPet, "\(th): no pet") }
+    for th in [WorldTheme.western, .jungle, .village] { World.layout = th; check(!World.hasPet, "\(th): no pet") }
     for th in WorldTheme.allCases {
         World.layout = th
         let xs = World.fixedX.map { ($0.value - World.width[$0.key]! / 2, $0.value + World.width[$0.key]! / 2, $0.key) }.sorted { $0.0 < $1.0 }

@@ -1039,10 +1039,12 @@ enum Renderer {
                 c.setFillColor(rgb(0x4A3A30)); c.fill(CGRect(x: ex - 1, y: ey - 1, width: 5, height: 2))   // a little shine
             }
         case .ninjaHood:                                    // a black ninja hood with two tails tied at the back
-            c.setFillColor(rgb(0x1C1C24)); c.fill(CGRect(x: 9, y: -7, width: 89, height: 16)); c.fill(CGRect(x: 14, y: -10, width: 79, height: 4))
-            c.setFillColor(rgb(0x2C2C38)); c.fill(CGRect(x: 9, y: 6, width: 89, height: 3))            // the hem over the brow
-            c.setFillColor(rgb(0x1C1C24))
+            let cloth = rgb(0x34384E), light = rgb(0x6A7090)         // indigo-black, with a light edge so it reads on black
+            c.setFillColor(light); c.fill(CGRect(x: 7, y: -12, width: 93, height: 23)); c.fill(CGRect(x: -16, y: 0, width: 28, height: 13))
+            c.setFillColor(cloth); c.fill(CGRect(x: 9, y: -7, width: 89, height: 16)); c.fill(CGRect(x: 14, y: -10, width: 79, height: 4))
             c.fill(CGRect(x: -2, y: -2, width: 12, height: 6)); c.fill(CGRect(x: -14, y: 2, width: 14, height: 4)); c.fill(CGRect(x: -10, y: 7, width: 12, height: 4))
+            c.setFillColor(light); c.fill(CGRect(x: 20, y: -6, width: 30, height: 2))              // a sheen on the cloth
+            c.setFillColor(rgb(0xB8302A)); c.fill(CGRect(x: 9, y: 6, width: 89, height: 3))       // a red band at the brow
         case .cowboyHat:                                    // a brown cowboy hat
             c.setFillColor(rgb(0x7A5230)); c.fill(CGRect(x: -6, y: -4, width: 119, height: 5)); c.fill(CGRect(x: 24, y: -20, width: 59, height: 17))
             c.fill(CGRect(x: -8, y: -8, width: 8, height: 5)); c.fill(CGRect(x: 107, y: -8, width: 8, height: 5))

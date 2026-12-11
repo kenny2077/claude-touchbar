@@ -86,11 +86,11 @@ the menu under **World > Season**.
 |---|---|---|---|---|---|---|---|---|---|
 | Riverside home | Cottage | Apple tree | River and bridge | Tent | Campfire | Cat | Swallow | Football | - |
 | Moon outpost | Hab module | A glass greenhouse room with grow lights and twelve kinds of crops | - | Hab module | - | - | Drone | - | A white spacesuit |
-| Under the sea | Ocean monument of prismarine with sea lanterns | A coral head (staghorn, sea fan, tube sponges, brain coral) | - | Ocean monument | - | - | Fish | - | - |
+| Under the sea | Ocean monument of prismarine with sea lanterns, its door in the middle | A coral head (staghorn, sea fan, tube sponges, brain coral) | - | Ocean monument | - | - | Fish | - | - |
 | Pirate island | Beach hut | Palm tree | The sea, on the right third (Claude fishes from the ship's bow) | Hammock between two palm trees | Beach fire | Crab | Parrot | Coconut | Bandana and a big eye patch |
-| Tea village | Tea house | Big cherry tree, young cherry trees on the left | Koi pond, stone bridge | Pavilion in a bamboo grove | A teapot on a brazier | Cat | Swallow | - | A black ninja hood |
+| Tea village | Tea house | Big cherry tree, young cherry trees on the left | Koi pond, stone bridge | Pavilion in a bamboo grove | A teapot on a brazier | - | Swallow | - | A black ninja hood with a red band |
 | Wild west | Two-storey clapboard house, porch, rocking chair | Railroad water tower | - | Covered wagon | Campfire and coffee | - | Hawk | - | Cowboy hat |
-| Dino jungle | Hut on stilts with a leaf roof | Cycad | - (a fossil lab: a culture vat, an analyzer, an egg under a heat lamp) | Hut | Campfire | - | Pterosaur | - | Explorer helmet |
+| Dino jungle | Hut on stilts with a leaf roof | Cycad | - (a fossil lab: a culture vat with an egg inside, an analyzer) | Hut | Campfire | - | Pterosaur | - | Explorer helmet |
 | Neon city | Concrete apartment with a neon strip | A slim neon tower | - | Capsule hotel | - | - | - | - | Visor |
 
 World specials:
@@ -100,8 +100,8 @@ World specials:
 | Moon outpost | Claude works the giant radio dish (now and then a signal comes in), drives the six-wheeled rover off its charging pad and back, does big slow moon jumps, and walks with a floaty bounce. Earth rises and sets; a ringed planet and a black hole's turning ring hang in the sky. The rocket lifts off every half hour or so and lands again. |
 | Under the sea | A bright coral reef: deep blue water turning turquoise near the surface, rippling light, a silver school of fish and colourful reef fish, pale sand with starfish, a kelp bed, coral heads with staghorn, sea fans, tube sponges and brain corals, anemones with clownfish that duck in when Claude comes near, and a big reef outcrop. Claude scans the glowing plants. Now and then a whale shark glides by far behind. |
 | Pirate island | The island takes the left two thirds on a thin layer of sand; the pirate ship is moored right at the shore with a gangplank. Claude walks aboard and stands on deck looking out to sea, or fishes from the bow; the hull hides its feet. |
-| Wild west | Far mountains and pines, a telegraph line along the back, a railroad water tower, a gunsmith's rack (two rifles, a gun belt, a hat), a wanted-poster board with blank sketches, and a cattle skull by the trail. |
-| Dino jungle | Rainforest plants on the left. A long-necked dinosaur grazes far behind the trees. A fossil lab in a clearing: a culture vat with a dino embryo, an analyzer, an egg wobbling under a heat lamp. An old mossy temple with a glowing shrine and two torches; Claude stands before it and meditates, and the shrine glows brighter. |
+| Wild west | Far mountains and pines, a telegraph line along the back, a railroad water tower, a gunsmith's rack (two rifles, a gun belt, a hat), a wanted-poster board with blank sketches, and a cracked cattle skull on a stake by the trail, eye holes glinting faintly red, a crow perched on it now and then. |
+| Dino jungle | Rainforest plants on the left. A fossil lab in a clearing: a dinosaur egg floating and wobbling in a glass culture vat, and an analyzer beside it. An old mossy temple with a glowing shrine and two torches; Claude stands before it and meditates, and the shrine glows brighter. |
 | Neon city | Claude eats takeout noodles outside its apartment, buys a can, plays the arcade cabinet and climbs the neon tower. Far off: hazy concrete towers and a huge stepped pyramid. Signs are colour fields only, no text. |
 
 ## Special days and surprises

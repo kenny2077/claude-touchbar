@@ -126,9 +126,9 @@ extension Scenery {
     static func sakura(_ p: Pen, _ x: CGFloat, _ h: CGFloat, _ r: CGFloat, _ season: Season, _ t: Double) {
         // A cherry tree: a dark trunk that splits into spreading branches under a wide, layered cloud of blossom
         // (pink in spring, green in summer, red-orange in autumn, bare with snow in winter).
-        p.px(x - 1.2, 0, 2.4, h * 0.6, 0x3A2620)
-        p.poly([(x - 0.8, h * 0.55), (x + 0.8, h * 0.55), (x - r * 0.7, h - 1), (x - r * 0.7 - 1.2, h - 1.5)], 0x3A2620)
-        p.poly([(x - 0.8, h * 0.5), (x + 0.8, h * 0.5), (x + r * 0.8 + 1, h - 2), (x + r * 0.8, h - 1.2)], 0x3A2620)
+        p.px(x - 1.2, 0, 2.4, h * 0.6, 0x8A5A3A)
+        p.poly([(x - 0.8, h * 0.55), (x + 0.8, h * 0.55), (x - r * 0.7, h - 1), (x - r * 0.7 - 1.2, h - 1.5)], 0x8A5A3A)
+        p.poly([(x - 0.8, h * 0.5), (x + 0.8, h * 0.5), (x + r * 0.8 + 1, h - 2), (x + r * 0.8, h - 1.2)], 0x8A5A3A)
         let pal: [UInt32]
         switch season {
         case .spring: pal = [0xF7C6D6, 0xEFA8C0, 0xFCE0EA]
@@ -371,11 +371,12 @@ extension Scenery {
         p.px(hx - 4, 10.5, 72, 0.8, dark); p.px(hx + 4, 17.5, 56, 0.8, dark); p.px(hx + 16, 23.5, 32, 0.8, dark)
         for (px2, py) in [(-4.0, 11.0), (64, 11), (4, 18), (56, 18), (16, 24), (44, 24)] as [(CGFloat, CGFloat)] { p.px(hx + px2, py, 4, 2, dark) }   // corner pillars
         let pulse = 0.75 + 0.2 * CGFloat(sin(t * 0.9))
-        for (lx, ly) in [(30.0, 4.0), (44, 4), (52, 4), (14, 13), (30, 13), (46, 13), (30, 20), (30.5, 25)] as [(CGFloat, CGFloat)] {
+        for (lx, ly) in [(6.0, 4.0), (16, 4), (46, 4), (56, 4), (14, 13), (30.5, 13), (46, 13), (30.5, 20), (30.5, 25)] as [(CGFloat, CGFloat)] {
             p.px(hx + lx, ly, 3, 3, lantern, pulse); p.px(hx + lx - 1, ly - 1, 5, 5, lantern, 0.12)
         }
-        p.px(hx + 12 + hd, 0, 10, 9, w.doorOpen ? 0x0A1A18 : dark); p.px(hx + 11 + hd, 9, 12, 1.2, brick)
-        homeState(p, hx, w, t, windows: [12], wy: 0.5, chimney: (32, 27))
+        p.px(hx + 27 + hd, 0, 10, 9, w.doorOpen ? 0x0A1A18 : dark); p.px(hx + 26 + hd, 9, 12, 1.2, brick)        // the door, in the middle
+        p.px(hx + 25 + hd, 0, 1.4, 10, dark); p.px(hx + 37.6 + hd, 0, 1.4, 10, dark)
+        homeState(p, hx, w, t, windows: [27], wy: 0.5, chimney: (32, 27))
         // The scanning site: glowing alien plants and a little research beacon.
         let sc = x0 + X[.scanner]!
         for (i, (bx, h)) in [(-10.0, 7.0), (-4, 10), (3, 8), (9, 6)].enumerated() {
@@ -606,12 +607,22 @@ extension Scenery {
         p.poly([(wx - 10 + dx, 25), (wx + 10 + dx, 25), (wx + dx, 29)], 0x5A4A42)
         p.px(wx + 9 + dx, 16, 4, 1, 0x3A3A3A); p.px(wx + 12 + dx, 13, 1, 3, 0x3A3A3A)
         if w.inside == .tree && w.peek { face(p, wx - 4 + dx, 26, w: 8, h: 3) }
-        // A cattle skull by the trail: long curved horns, dark eye holes.
-        let sk = x0 + 640
-        p.px(sk - 3.5, 0, 7, 4.5, 0xE8E0D0); p.px(sk - 2.5, 4.5, 5, 2.5, 0xE8E0D0); p.px(sk - 1.5, 0, 3, 1, 0xC9BFAE)
-        p.px(sk - 2.6, 2.4, 1.6, 1.6, 0x3A2A20); p.px(sk + 1, 2.4, 1.6, 1.6, 0x3A2A20); p.px(sk - 0.8, 0.4, 0.6, 0.8, 0x3A2A20); p.px(sk + 0.3, 0.4, 0.6, 0.8, 0x3A2A20)
-        p.px(sk - 9, 5.5, 6.5, 1.4, 0xE8E0D0); p.px(sk + 2.5, 5.5, 6.5, 1.4, 0xE8E0D0)
-        p.px(sk - 10.5, 6.6, 1.6, 2.2, 0xE8E0D0); p.px(sk + 8.9, 6.6, 1.6, 2.2, 0xE8E0D0); p.px(sk - 11, 8.6, 1.2, 1.2, 0xD8CCB8); p.px(sk + 9.8, 8.6, 1.2, 1.2, 0xD8CCB8)
+        // A cattle skull on a stake by the trail: cracked bone, deep black eye holes, one horn broken off,
+        // a long snout with bared teeth, a crow perched on top now and then.
+        let sk = x0 + 640, bone = UInt32(0xE0D6C2), shade = UInt32(0xB8AC96)
+        p.px(sk - 0.6, 0, 1.4, 9, 0x4A3220); p.px(sk - 2, 0, 4, 0.8, 0x3A2818)
+        p.px(sk - 4, 9, 8, 5, bone); p.px(sk - 3, 6, 6, 3, bone); p.px(sk - 2, 4, 4, 2, bone); p.px(sk - 4, 9, 8, 0.8, shade)
+        p.px(sk - 3.4, 10.4, 2.4, 2.6, 0x0A0606); p.px(sk + 1, 10.4, 2.4, 2.6, 0x0A0606)                   // eye holes
+        p.px(sk - 2.4, 11.4, 0.6, 0.6, 0xB8302A, 0.35 + 0.25 * CGFloat(sin(t * 0.7))); p.px(sk + 2, 11.4, 0.6, 0.6, 0xB8302A, 0.35 + 0.25 * CGFloat(sin(t * 0.7)))
+        p.px(sk - 1.2, 6.6, 0.8, 1.4, 0x0A0606); p.px(sk + 0.4, 6.6, 0.8, 1.4, 0x0A0606)                   // nostrils
+        for k in 0..<4 { p.px(sk - 1.8 + CGFloat(k) * 1.1, 4, 0.6, 0.9, 0xF4ECDC) }                       // teeth
+        p.px(sk + 0.5, 12.6, 0.4, 1.4, shade); p.px(sk + 0.9, 13.4, 1.2, 0.4, shade); p.px(sk - 3, 7.2, 0.4, 1.6, shade)   // cracks
+        p.px(sk - 10, 12.5, 6, 1.4, bone); p.px(sk - 11.5, 13.5, 1.6, 2.4, bone); p.px(sk - 12, 15.6, 1.2, 1.4, shade)   // horn
+        p.px(sk + 4, 12.5, 3.5, 1.4, bone); p.px(sk + 7.2, 12.4, 0.8, 1.6, shade)                                       // broken horn
+        if Int(t / 20) % 3 == 0 {                                                                                        // a crow
+            p.px(sk - 2, 14, 4, 2.4, 0x1A1A20); p.px(sk + 1.6, 15.6, 1.8, 1.6, 0x1A1A20); p.px(sk + 3.2, 16, 1, 0.6, 0x5A5A50)
+            p.px(sk - 3.6, 14.6, 1.8, 0.8, 0x1A1A20); p.px(sk + 2.2, 16.4, 0.5, 0.5, 0xC9C4BD)
+        }
         // A gunsmith's rack by the house: two rifles, a hat and a gun belt hung on pegs.
         let gr = x0 + 392
         p.px(gr - 9, 0, 1.4, 14, 0x5A3A20); p.px(gr + 8, 0, 1.4, 14, 0x5A3A20); p.px(gr - 10, 13, 20, 1.4, 0x6A4A2A); p.px(gr - 9, 2, 18, 1, 0x6A4A2A)
@@ -712,30 +723,19 @@ extension Scenery {
         }
         homeState(p, hx, w, t, windows: [30, 44], wy: 8, chimney: (40, 27))
         for (fx, col) in [(hx + 4.0, 0xE8668C), (hx + 60, 0xF2C14E), (hx + 26, 0xE8663D)] as [(CGFloat, UInt32)] { p.px(fx, 6, 2, 2, col) }
-        // Far behind the trees: a long-necked dinosaur grazing, its neck rising and dipping slowly.
-        let bx = x0 + 520 + CGFloat(sin(t / 40)) * 20, nk = CGFloat(sin(t / 6)) * 2
-        p.c.setFillColor(rgb(0x2E4A34).copy(alpha: 0.45)!); p.c.fillEllipse(in: CGRect(x: bx - 18, y: p.groundY - 14, width: 36, height: 12))
-        for k in 0..<4 { p.px(bx - 14 + CGFloat(k) * 8, 0, 3.5, 4, 0x2E4A34, 0.45) }
-        p.poly([(bx + 12, 9), (bx + 17, 7), (bx + 27, 22 + nk), (bx + 24, 24 + nk)], 0x2E4A34, 0.45)
-        p.px(bx + 23, 22.5 + nk, 7, 3.5, 0x2E4A34, 0.45)
-        p.poly([(bx - 16, 6), (bx - 18, 9), (bx - 36, 2)], 0x2E4A34, 0.45)
-        // A fossil lab in a clearing: a glass culture vat with a dino embryo, an analyzer, an egg in an incubator.
+        // A fossil lab in a clearing: a glass culture vat with a dinosaur egg floating in green fluid, and an analyzer.
         let lx = x0 + 600
-        p.px(lx - 30, 0, 14, 2, 0x5E6670); p.px(lx - 29, 2, 12, 15, 0x8FE8A8, 0.28)                                  // the vat
-        p.px(lx - 30, 2, 0.8, 15, 0xC9CED6); p.px(lx - 16.8, 2, 0.8, 15, 0xC9CED6); p.px(lx - 30, 17, 14, 2, 0x5E6670)
-        let fl = CGFloat(sin(t * 0.8)) * 0.6
-        p.c.setFillColor(rgb(0x5E8A4A)); p.c.fillEllipse(in: CGRect(x: lx - 26, y: p.groundY - 11 - fl, width: 6, height: 5))
-        p.px(lx - 21, 8.5 + fl, 3, 1.2, 0x5E8A4A); p.px(lx - 18.8, 9 + fl, 1.2, 1.2, 0x5E8A4A)
-        for j in 0..<3 { let u = (t * 0.5 + Double(j) / 3).truncatingRemainder(dividingBy: 1); p.px(lx - 27 + CGFloat(j) * 3.5, 2.5 + CGFloat(u) * 13, 0.9, 0.9, 0xDFFAE8, 0.7 * (1 - CGFloat(u))) }
-        p.px(lx - 12, 0, 12, 11, 0x6E747A); p.px(lx - 11, 4, 10, 6, 0x15181E)                                          // the analyzer
-        p.px(lx - 10, 5 + CGFloat(Int(t * 3) % 4), 8, 0.6, 0x8FE8A8, 0.8); p.px(lx - 10, 8, 3, 0.6, 0x8FE8A8, 0.5)
-        p.px(lx - 11, 1.5, 2, 1.2, Int(t * 2) % 2 == 0 ? 0xE8C23D : 0x5A4A2A); p.px(lx - 7, 1.5, 2, 1.2, 0x4FD8E8, 0.7); p.px(lx - 12, 11, 12, 1.2, 0x5E6670)
-        p.px(lx + 4, 0, 14, 2.5, 0x6A4A2A); for k in 0..<4 { p.px(lx + 4.5 + CGFloat(k) * 3.4, 2.5, 2.4, 1.2, 0x8A6A3A) }   // nest
-        let wob = Int(t * 4) % 10 == 0 ? 0.8 : 0 as CGFloat
-        p.c.setFillColor(rgb(0xE8DCC0)); p.c.fillEllipse(in: CGRect(x: lx + 7.5 + wob, y: p.groundY - 11, width: 7, height: 9))
-        p.px(lx + 9 + wob, 5, 1.4, 1.2, 0x7A9A5A); p.px(lx + 11.5 + wob, 7.5, 1.2, 1, 0x7A9A5A); p.px(lx + 10 + wob, 9, 1, 0.8, 0x7A9A5A)
-        p.px(lx + 10, 18, 1, 4, 0x5E6670); p.px(lx + 7, 16.5, 7, 1.6, 0x5E6670); p.px(lx + 8, 15.8, 5, 0.8, 0xF2A33C, 0.8)   // heat lamp
-        p.px(lx + 8.5, 14.6, 4, 1.2, 0xF2A33C, 0.35 + 0.15 * CGFloat(sin(t * 2)))                                 // its warm glow
+        p.px(lx - 30, 0, 16, 2, 0x5E6670); p.px(lx - 29, 2, 14, 17, 0x8FE8A8, 0.3)                                  // the vat
+        p.px(lx - 30, 2, 0.8, 17, 0xC9CED6); p.px(lx - 14.8, 2, 0.8, 17, 0xC9CED6); p.px(lx - 30, 19, 16, 2, 0x5E6670)
+        p.px(lx - 23, 21, 2, 2, 0x6E747A); p.px(lx - 28, 3, 1, 15, 0xDFFAE8, 0.25)                                    // pipe, a shine on the glass
+        let fl = CGFloat(sin(t * 0.8)) * 0.8, wob = Int(t * 4) % 12 == 0 ? 0.6 : 0 as CGFloat
+        p.c.setFillColor(rgb(0xE8DCC0)); p.c.fillEllipse(in: CGRect(x: lx - 26 + wob, y: p.groundY - 15 - fl, width: 8, height: 10))
+        p.px(lx - 24.4 + wob, 9 + fl, 1.6, 1.2, 0x7A9A5A); p.px(lx - 21.4 + wob, 11.5 + fl, 1.4, 1.1, 0x7A9A5A); p.px(lx - 23 + wob, 13 + fl, 1.1, 0.9, 0x7A9A5A)
+        for j in 0..<3 { let u = (t * 0.5 + Double(j) / 3).truncatingRemainder(dividingBy: 1); p.px(lx - 27 + CGFloat(j) * 4, 2.5 + CGFloat(u) * 15, 0.9, 0.9, 0xDFFAE8, 0.7 * (1 - CGFloat(u))) }
+        p.px(lx - 10, 0, 13, 12, 0x6E747A); p.px(lx - 9, 4, 11, 6.5, 0x15181E)                                          // the analyzer
+        p.px(lx - 8, 5 + CGFloat(Int(t * 3) % 5), 9, 0.6, 0x8FE8A8, 0.8); p.px(lx - 8, 8.5, 3, 0.6, 0x8FE8A8, 0.5)
+        p.px(lx - 9, 1.5, 2, 1.2, Int(t * 2) % 2 == 0 ? 0xE8C23D : 0x5A4A2A); p.px(lx - 5, 1.5, 2, 1.2, 0x4FD8E8, 0.7); p.px(lx - 10, 12, 13, 1.2, 0x5E6670)
+        p.px(lx - 14, 3, 4, 0.8, 0x5E6670)                                                                              // a cable to the vat
         // The temple: mossy stepped stone, a carved band on each tier, a small shrine on top with a slow golden
         // glow (brighter while Claude meditates), torches on the second tier.
         let tc = x0 + X[.temple]!, ts = shake(w, .temple)

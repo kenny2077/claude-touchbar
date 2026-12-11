@@ -36,7 +36,7 @@ enum World {
     /// Worlds with a ball to play with.
     static var hasBall: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
-    static var hasPet: Bool { [.riverside, .village, .pirate].contains(layout) }
+    static var hasPet: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
     static var hasFruit: Bool { ![.ocean, .cyber, .western].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
@@ -54,7 +54,7 @@ enum World {
         }
         return w
     }
-    static var doorX: CGFloat { fixedX[.cottage]! - 15 }  // the home's door, on its left side
+    static var doorX: CGFloat { fixedX[.cottage]! - (layout == .ocean ? 0 : 15) }  // the home's door: on its left side; the monument's in the middle
     static let snowmanX: CGFloat = 215                    // winter only, between the football field and the tree
     static var catX: CGFloat { fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps
     static var xmasX: CGFloat { fixedX[.cottage]! + 50 }  // Christmas tree, right of the home

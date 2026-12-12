@@ -286,6 +286,11 @@ struct WorldState: Equatable {
     var templeGlow = false         // jungle: Claude meditates and the shrine brightens
     var mineT: Double?             // blocks: seconds into digging out the diamond
     var oreBack: Double?           // blocks: seconds until the diamond ore grows back
+    var dragonT: Double?           // dungeon: seconds into sneaking up on the dragon
+    var chestT: Double?            // dungeon: seconds since Claude began opening a chest
+    var mimic = false              // dungeon: the chest being opened is the mimic
+    var dieT: Double?              // dungeon: seconds into rolling the big die
+    var crit = false               // dungeon: this roll is a critical success
     var vendT: Double?             // city: seconds since Claude put a coin in the machine
     var arcadeOn = false           // city: Claude is playing
 }

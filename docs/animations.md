@@ -76,7 +76,7 @@ the planks.
 
 ## Worlds
 
-Eight worlds take turns, one a week in a random order (each block of eight weeks shows all of them, never the
+Nine worlds take turns, one a week in a random order (each block of nine weeks shows all of them, never the
 same one twice in a row), or pick one in the menu bar under **World**. Each world has its own places, and Claude
 only does what makes sense there (no football on the moon, no fishing in the city). Only the riverside and the tea
 village turn through the seasons: winter 0-6 h, spring 6-12 h, summer 12-18 h, autumn 18-24 h, or one season picked in
@@ -92,6 +92,7 @@ the menu under **World > Season**.
 | Dino jungle | Hut on stilts with a leaf roof | Cycad | - (a fossil lab: a culture vat with an egg inside, an analyzer) | Hut | Campfire | - | Pterosaur | - | Explorer helmet |
 | Neon city | Concrete apartment with a neon strip | A slim neon tower | - | Capsule hotel | - | - | - | - | Visor |
 | Block world | A plank house with a cobble footing, a glass window, a spruce roof and a torch | An oak of logs and leaves | Stream, plank bridge | (the house) | - | - | - | - | A miner's hard hat while digging |
+| Dungeon | Claude's room in the wall: an arched door, a barred candle-lit window, a banner | A stone pillar with a torch (a potion drops when tapped) | Channel with glowing cave fish, stone bridge | (the room) | - | - | A bat | - | A wizard's hat |
 
 World specials:
 
@@ -103,6 +104,7 @@ World specials:
 | Dino jungle | Rainforest plants on the left. A fossil lab in a clearing: a dinosaur egg floating and wobbling in a glass culture vat, and an analyzer beside it. An old mossy temple with a glowing shrine and two torches; Claude stands before it and meditates, and the shrine glows brighter. |
 | Neon city | Claude eats takeout noodles outside its apartment, buys a can, plays the arcade cabinet and climbs the neon tower. Far off: hazy concrete towers and a huge stepped pyramid. Signs are colour fields only, no text. |
 | Block world | An original blocky sandbox: every block has its own pixel texture, lit from the top left. The house and the oak use fine 5 pt blocks; the workshop (a big chest, a furnace with a crafting table on top) is drawn at triple size and the stone hill at double size so they read at a glance. Far hills of blocks in a blue haze. Claude digs out the diamond ore low on the hill with a pickaxe: cracks spread in four stages, the block bursts, Claude holds up the diamond; the ore grows back after four minutes. |
+| Dungeon | An original fantasy dungeon in big pixels with selective outlines. Torches light flickering pools of brick wall; stalactites drip. A portcullis to hide behind, a giant twenty-sided die, two chests and a red dragon asleep on a glinting hoard. Claude tiptoes up to the hoard for a coin until the dragon opens an eye and it leaps away; opens a chest (treasure and golden glints, or the mimic baring its teeth and wagging its tongue); and tosses the die (a shrug, or one time in twenty a golden burst and a happy dance). |
 
 ## Special days and surprises
 

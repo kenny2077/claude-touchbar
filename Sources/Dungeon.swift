@@ -118,8 +118,24 @@ extension Scenery {
         homeState(p, hx, w, t, windows: [36], wy: 7, chimney: (41, 16))
         // The giant twenty-sided die, resting in the open.
         let dc = x0 + X[.die]!, ds = shake(w, .die)
-        put(p, d20Sprite(), dc - 8 + ds)
-        if fmod(t, 7) < 0.6 { let u = CGFloat(fmod(t, 7) / 0.6); p.px(dc - 5 + ds + u * 9, 3 + u * 9, 1, 1, 0xFFFFFF, 0.9) }   // a gleam
+        if let r = w.dieT, r > 0.6 && r < 2.4 {
+            let u = (r - 0.6) / 1.8, hop = CGFloat(sin(u * .pi)) * 11
+            p.c.setFillColor(rgb(0x000000).copy(alpha: 0.4)!); p.c.fillEllipse(in: CGRect(x: dc - 6 + hop * 0.2, y: p.groundY - 1, width: 12 - hop * 0.4, height: 2))
+            putTurned(p, d20Sprite(), dc - 8 + ds, (hop * 2).rounded() / 2, quarter: Int(r / 0.15))
+        } else { put(p, d20Sprite(), dc - 8 + ds) }
+        if let r = w.dieT, r >= 2.4 && r < 2.8 {                                                               // it lands with a puff
+            let u = CGFloat((r - 2.4) / 0.4)
+            for k in 0..<4 { p.px(dc - 10 - u * 4 + CGFloat(k) * 7 + u * CGFloat(k) * 2.5, 0.5 + u * 2, 2, 1, 0x6A6660, 0.6 * (1 - u)) }
+        }
+        if let r = w.dieT, w.crit, r >= 2.4 {                                                                   // a critical success
+            let u = CGFloat((r - 2.4) / 1.4)
+            p.px(dc - 7, 1, 14, 14, 0xFFE07A, 0.35 * max(0, 1 - u * 1.5))                                    // the die flashes gold
+            for k in 0..<14 {
+                let a = Double(k) / 14 * 2 * .pi, d = 6 + u * 18
+                p.px(dc + (CGFloat(cos(a)) * d).rounded(), 8 + (CGFloat(sin(a)) * d * 0.55).rounded(), 2, 2, k % 2 == 0 ? 0xFFE07A : 0xFFFFFF, max(0, 1 - u))
+            }
+        }
+        if w.dieT == nil && fmod(t, 7) < 0.6 { let u = CGFloat(fmod(t, 7) / 0.6); p.px(dc - 5 + ds + u * 9, 3 + u * 9, 1, 1, 0xFFFFFF, 0.9) }   // a gleam
         // Water: an underground channel with glowing cave fish, a stone bridge with steps.
         let rc = x0 + X[.river]!, half = World.width[.river]! / 2
         p.px(rc - half, 0, half * 2, 2.5, 0x123A44); p.px(rc - half, 2, half * 2, 0.5, 0x2A6A78)
@@ -141,10 +157,37 @@ extension Scenery {
         if let r = w.reactions[.river], r < 1 { p.px(rc + 10 - CGFloat(r) * 14, 2.5, 2 + CGFloat(r) * 28, 1, 0x6FF2E0, 0.6 * (1 - CGFloat(r))) }
         // Two chests: one is a mimic. Now and then its lid lifts a crack and teeth show.
         let cc = x0 + X[.chests]!, cs = shake(w, .chests)
-        put(p, chestBody(), cc - 22 + cs); put(p, chestLid(), cc - 22 + cs, 6)
-        let twitch = fmod(t, 13) > 12.5
-        put(p, chestBody(), cc + 4 + cs); put(p, chestLid(), cc + 4 + cs, 6 + (twitch ? 1.5 : 0))
-        if twitch { for k in 0..<4 { p.px(cc + 6 + CGFloat(k) * 3 + cs, 6, 1, 1, 0xF4F1EA) }; p.px(cc + 4 + cs, 6, 16, 0.5, 0x2A0A0A) }
+        let ct = w.chestT, realOpen = ct.map { !w.mimic && $0 > 0.8 && $0 < 4.4 } ?? false
+        let mimicOpen = ct.map { w.mimic && $0 > 0.8 && $0 < 3.7 } ?? false
+        put(p, chestBody(), cc - 22 + cs)
+        if realOpen {                                                                                         // treasure!
+            p.px(cc - 21 + cs, 5, 16, 2, 0x1A0E06)
+            for k in 0..<8 { p.px(cc - 20 + cs + CGFloat(k) * 2, 6 + CGFloat(k % 2), 2, 1, [0xF2C84A, 0xFFE07A, 0xE8B030][k % 3]) }
+            let r = ct! - 0.8, glow = CGFloat(min(1, r / 0.3))
+            p.px(cc - 21 + cs, 7, 16, 6, 0xFFE07A, 0.18 * glow)
+            for k in 0..<5 {
+                let u = CGFloat((r * 0.7 + Double(k) / 5).truncatingRemainder(dividingBy: 1))
+                p.px(cc - 19 + cs + CGFloat(k) * 3, 7 + u * 12, 1, 1, 0xFFF4B0, glow * (1 - u))
+            }
+            p.px(cc - 21 + cs, 9, 16, 7, 0x4A2E14); p.px(cc - 21 + cs, 15, 16, 1, 0x6A4220)              // the lid, swung up: its inside
+            p.px(cc - 20 + cs, 9, 1, 7, 0x3A3E46); p.px(cc - 7 + cs, 9, 1, 7, 0x3A3E46)
+        } else { put(p, chestLid(), cc - 22 + cs, 6) }
+        let mx = cc + 4 + cs
+        put(p, chestBody(), mx)
+        if mimicOpen {                                                                                        // the mimic
+            let r = ct! - 0.8, gape = 2 + (r < 0.25 ? CGFloat(r / 0.25) * 4 : 3 + CGFloat(abs(sin(r * 7))) * 2)
+            p.px(mx + 1, 6, 16, gape, 0x4A0A12)
+            for k in 0..<8 { p.px(mx + 1 + CGFloat(k) * 2, 6, 1, 1, 0xF4F1EA); p.px(mx + 2 + CGFloat(k) * 2, 5 + gape, 1, 1, 0xF4F1EA) }   // teeth
+            let wag = CGFloat(sin(r * 9)) * 1.5                                                                      // the tongue, out toward Claude
+            p.px(mx + 14, 6.5, 6, 1.5, 0xE8506A); p.px(mx + 19, 6.5 + wag * 0.5, 3, 1.5, 0xE8506A); p.px(mx + 21, 7 + wag, 2, 1, 0xC83A54)
+            put(p, chestLid(), mx, 6 + gape)
+            p.px(mx + 5, 8 + gape, 2, 2, 0xF2D040); p.px(mx + 11, 8 + gape, 2, 2, 0xF2D040)                   // eyes on the lid
+            p.px(mx + 6, 8 + gape, 1, 1, 0x1A0606); p.px(mx + 12, 8 + gape, 1, 1, 0x1A0606)
+        } else {
+            let twitch = fmod(t, 13) > 12.5
+            put(p, chestLid(), mx, 6 + (twitch ? 1.5 : 0))
+            if twitch { for k in 0..<4 { p.px(mx + 2 + CGFloat(k) * 3, 6, 1, 1, 0xF4F1EA) }; p.px(mx, 6, 16, 0.5, 0x2A0A0A) }
+        }
         // The hoard and the dragon asleep on it: breathing, smoke from its nose, glinting gold.
         let gx = x0 + X[.dragon]!
         put(p, hoardSprite(), gx - 50)
@@ -160,7 +203,16 @@ extension Scenery {
             let u = (t * 0.25 + Double(j) / 3).truncatingRemainder(dividingBy: 1)
             p.px(dl + 2 - CGFloat(u) * 8, 9 + breath + CGFloat(u) * 9, 2 + CGFloat(u) * 2, 2, 0x8A8680, 0.45 * (1 - CGFloat(u)))
         }
-        for i in 0..<3 {                                                                                         // z z z
+        let awake = (w.dragonT ?? 0) > 2.45
+        if awake {                                                                                                // one eye opens
+            p.px(dl + 9, 3 + breath + 7, 3, 1, 0xF2D040); p.px(dl + 10, 3 + breath + 7, 1, 1, 0x1A0606)
+            p.px(dl + 9, 3 + breath + 8, 3, 0.5, 0x8E2220)
+            if let d = w.dragonT, d < 3.2 {                                                                      // and snorts
+                let u = CGFloat((d - 2.45) / 0.75)
+                p.px(dl - 2 - u * 10, 6 + breath + u * 3, 3 + u * 3, 2, 0x9A968E, 0.7 * (1 - u))
+            }
+        }
+        for i in 0..<3 where !awake {                                                                            // z z z
             let u = (t * 0.4 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
             zee(p, dl + 4 + CGFloat(u) * 6, 22 + CGFloat(u) * 5, 0.7 * (1 - CGFloat(u)))
         }
@@ -169,6 +221,17 @@ extension Scenery {
             p.px(x0 + tx2 - 1, ty - 3, 2, 3, 0x5A3A20); p.px(x0 + tx2 - 2, ty - 0.5, 4, 1, 0x3A3E46)
             flame(p, x0 + tx2, ty + 0.5, t, seed: i + 1)
         }
+    }
+
+    /// Puts a sprite turned by `quarter` quarter turns about its centre (crisp: right angles only).
+    private static func putTurned(_ p: Pen, _ img: CGImage?, _ x: CGFloat, _ y: CGFloat, quarter: Int) {
+        guard let img else { return }
+        let w = CGFloat(img.width) / 2, h = CGFloat(img.height) / 2
+        p.c.saveGState(); p.c.interpolationQuality = .none
+        p.c.translateBy(x: (x * 2).rounded() / 2 + w / 2, y: ((p.groundY - y) * 2).rounded() / 2 - h / 2)
+        p.c.rotate(by: CGFloat(quarter % 4) * .pi / 2); p.c.scaleBy(x: 1, y: -1)
+        p.c.draw(img, in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h))
+        p.c.restoreGState()
     }
 
     /// A small fire: a bowl of flame texels, flickering.

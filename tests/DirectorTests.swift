@@ -710,6 +710,15 @@ func testWorldSpecials() {
     check(fs.update(.idle, now: 0.2).world.season == season(hour: 14), "back to seasons through the day")
     let (bw, _, _) = seen(.blocks)
     check(bw.contains(.mining) && bw.contains(.fishing), "blocks: digging the diamond, fishing from the bridge")
+    let (dg, _, _) = seen(.dungeon)
+    check(dg.contains(.sneaking) && dg.contains(.chestOpen) && dg.contains(.rolling) && dg.contains(.fishing),
+          "dungeon: sneaking up on the dragon, opening chests, rolling the die, fishing")
+    var mimics = Set<Bool>()
+    for seed in UInt64(1)...12 {
+        let cd = Director(seed: seed); cd.theme = .dungeon; cd.preview(.chestOpen, now: 0)
+        var ct = 0.0; while ct < 8 { ct += 0.1; let s = cd.update(.idle, now: ct); if s.mood == .chestOpen { mimics.insert(s.world.mimic) } }
+    }
+    check(mimics == [true, false], "sometimes treasure, sometimes the mimic")
     let md = Director(seed: 3); md.theme = .blocks; md.preview(.mining, now: 0)
     var mt = 0.0, broke = false
     while mt < 12 { mt += 0.1; let s = md.update(.idle, now: mt); if s.world.oreBack != nil { broke = true } }

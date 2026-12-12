@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, chestOpen, rolling, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -82,6 +82,9 @@ enum Mood: String, CaseIterable {
         case .captain: return "On the ship (pirate)"
         case .meditate: return "Meditating (jungle)"
         case .mining: return "Mining a diamond (blocks)"
+        case .sneaking: return "Sneaking up on the dragon (dungeon)"
+        case .chestOpen: return "Opening a chest (dungeon)"
+        case .rolling: return "Rolling the die (dungeon)"
         case .noodles: return "Noodles (city)"
         case .vending: return "Vending machine (city)"
         case .arcade: return "Arcade (city)"
@@ -117,7 +120,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .chestOpen, .rolling, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -718,6 +721,58 @@ private func gemPose(_ t: Double) -> Pose {
     return p
 }
 
+/// Dungeon: tiptoeing up to the hoard and reaching for a coin; the dragon opens an eye; a fright, then trembling.
+private func sneakPose(_ t: Double) -> Pose {
+    var p = Pose()
+    if t < 2.4 {
+        let step = CGFloat(sin(t * 4))
+        p.bodySY = 0.94; p.bodyDY = 3; p.eyes = .focused; p.eyeDX = 4; p.eyeDY = 1
+        p.legLift = [max(0, step) * 3, max(0, -step) * 3, max(0, step) * 3, max(0, -step) * 3]
+        p.rArmReach = 8 * CGFloat(min(1, t / 2)); p.rArm.rot = 15; p.lArm.rot = 30
+    } else if t < 2.6 {
+        p.bodySY = 0.94; p.bodyDY = 3; p.eyes = .wide; p.rArmReach = 8; p.rArm.rot = 15
+    } else if t < 3.4 {
+        let k = CGFloat(sin((t - 2.6) / 0.8 * .pi))
+        p = reactPose(t, stretch: k, flap: k); p.gy = -12 * k; p.eyes = .wide; p.eyeDX = 3
+    } else {
+        p.eyes = .wide; p.bodyDX = CGFloat(sin(t * 40)) * 0.8; p.lArm.rot = 20; p.rArm.rot = -20
+    }
+    return p
+}
+
+/// Dungeon: kneeling to open a chest. Treasure: happy hops, then admiring it. The mimic: a leap back, then trembling.
+private func chestPose(_ t: Double, mimic: Bool) -> Pose {
+    if t < 0.8 { var p = bootDownPose(t * 0.9 / 0.8); p.eyeDY = 3; return p }
+    if mimic {
+        if t < 1.7 {
+            let k = CGFloat(sin((t - 0.8) / 0.9 * .pi))
+            var p = reactPose(t, stretch: k, flap: k); p.gy = -10 * k; p.gx = -6 * CGFloat(min(1, (t - 0.8) / 0.5)); p.eyes = .wide
+            return p
+        }
+        var p = Pose(); p.gx = -6; p.eyes = .wide; p.bodyDX = CGFloat(sin(t * 40)) * 0.8; p.lArm.rot = 25; p.rArm.rot = -25
+        return p
+    }
+    if t < 2.5 { var p = happyPose(t - 0.8); p.eyeDY = 2; return p }
+    var p = Pose(); breathe(&p, t); p.eyeDY = 3; p.eyeDX = 3; blink(&p, t)
+    return p
+}
+
+/// Dungeon: tossing the big die up, watching it tumble; a happy dance on a critical success, a shrug otherwise.
+private func rollPose(_ t: Double, crit: Bool) -> Pose {
+    var p = Pose()
+    if t < 0.4 { p.bodyDY = 5 * CGFloat(t / 0.4); p.rArm.rot = 30; p.rArmReach = 4; return p }
+    if t < 0.7 { p.rArm.rot = 30 - 130 * CGFloat((t - 0.4) / 0.3); p.gy = -3; return p }
+    if t < 2.5 {
+        let u = (t - 0.7) / 1.8
+        p.eyeDX = 4; p.eyeDY = CGFloat(-4 * sin(u * .pi) + 2 * u); p.rArm.rot = -20
+        return p
+    }
+    if crit { return happyPose(t - 2.5) }
+    let k = CGFloat(min(1, (t - 2.5) / 0.3))
+    p.lArm.rot = 45 * k; p.rArm.rot = -45 * k; p.bodyDY = 2 * k; p.eyeDX = 2; p.eyeDY = 2; blink(&p, t)
+    return p
+}
+
 /// Jungle: standing still before the temple, eyes closed, hands together; a slow breath.
 private func meditatePose(_ t: Double) -> Pose {
     var p = Pose(); breathe(&p, t)
@@ -1203,6 +1258,15 @@ enum Renderer {
 
         case .meditate:
             drawMascot(c, meditatePose(t))
+
+        case .sneaking:
+            drawMascot(c, sneakPose(t))
+
+        case .chestOpen:
+            drawMascot(c, chestPose(t, mimic: sc.world.mimic))
+
+        case .rolling:
+            drawMascot(c, rollPose(t, crit: sc.world.crit))
 
         case .mining:                                       // six swings of the pick, then the diamond held up
             if t < mineBreak { drawMascot(c, workingPose(t), prop: { c in drawPickaxe(c) }) }

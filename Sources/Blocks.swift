@@ -183,102 +183,109 @@ extension Scenery {
         if w.doorOpen { p.px(hx + 3 * B + hd, 0, B, 2 * B, 0x120C08) }
         homeState(p, hx, w, t, windows: [40.5, 45.5], wy: 4, chimney: (52, 29))
         torch(p, hx + 4.6 * B + hd, 7.5, t)
-        // A wheat farm: farmland, tall ripe wheat swaying a little, a water block in the middle.
-        let fx = x0 + 300
-        put(p, sprite("b.farm", 45, 2.5) { q in
-            for i in 0..<9 where i != 4 { drawBlock(q, .farmland, CGFloat(i) * B, -2.5, seed: i) }
-        }, fx, 0)
-        water(p, fx + 4 * B, B, 0, 2.5, t)
-        for i in 0..<9 where i != 4 {
-            for k in 0..<5 {
-                let sx = fx + CGFloat(i) * B + 0.5 + CGFloat(k), hh = 9 + CGFloat(hash3(i, k, 7) % 4) * 0.5
-                let sway = CGFloat(sin(t * 0.9 + Double(i) * 0.6 + Double(k))) * 0.5
-                p.px(sx, 2.5, 0.5, hh - 3, k % 2 == 0 ? 0x9A9A3A : 0x8A8A32)
-                p.px(sx - 0.5 + sway, hh - 1, 1, 3, [0xE8C85A, 0xD8B44A, 0xC9A23A][(i + k) % 3])
-                p.px(sx - 0.5 + sway, hh + 1.5, 1, 0.5, 0xF2DC7A)
+        // Everything below is drawn at double size (one texel = one point) so it reads at a glance; the house and
+        // the oak keep the fine texture. `big` hands back a Pen in local half-size units anchored on the ground.
+        // A wheat farm: farmland, ripe wheat swaying a little, a water block in the middle.
+        let fx = x0 + 295
+        big(p, fx) { q in
+            put(q, sprite("b.farm", 25, 2.5) { r in for i in 0..<5 where i != 2 { drawBlock(r, .farmland, CGFloat(i) * B, -2.5, seed: i) } }, 0)
+            water(q, 2 * B, B, 0, 2.5, t)
+            for i in 0..<5 where i != 2 {
+                for k in 0..<5 {
+                    let sx = CGFloat(i) * B + CGFloat(k), hh = 6 + CGFloat(hash3(i, k, 7) % 3) * 0.5
+                    let sway = CGFloat(sin(t * 0.9 + Double(i) * 0.6 + Double(k))) > 0.6 ? 0.5 : 0 as CGFloat
+                    q.px(sx, 2.5, 0.5, hh - 4.5, k % 2 == 0 ? 0x9A9A3A : 0x8A8A32)
+                    q.px(sx + sway, hh - 2, 0.5, 2, [0xE8C85A, 0xD8B44A, 0xC9A23A][(i + k) % 3])
+                    q.px(sx + sway, hh, 0.5, 0.5, 0xF2DC7A)
+                }
             }
         }
         // Water: a stream with a plank bridge on log posts, steps at each end.
         let rc = x0 + X[.river]!, half = World.width[.river]! / 2
-        water(p, rc - half, half * 2, 0, 2.5, t)
+        water(p, rc - half, half * 2, 0, 2.5, t, texel: 1)
         put(p, sprite("b.bridge", 132, 4.5) { q in
-            for i in 0..<208 {                                           // a plank slab deck from x 14 to 118
-                let x = 14 + CGFloat(i) * 0.5, c = [0xB8945A, 0xAC8850, 0xA07E4A][Int(hash3(i, 3, 3) % 3)] as UInt32
-                q.px(x, 2.5, 0.5, 1.5, i % 10 == 0 ? 0x6E5030 : c); q.px(x, 3.5, 0.5, 0.5, shade(c, 1.12)); q.px(x, 2.5, 0.5, 0.5, shade(c, 0.75))
+            for i in 0..<104 {                                           // a plank slab deck from x 14 to 118, 1 pt texels
+                let x = 14 + CGFloat(i), c = [0xB8945A, 0xAC8850, 0xA07E4A][Int(hash3(i, 3, 3) % 3)] as UInt32
+                q.px(x, 2, 1, 1, i % 6 == 0 ? 0x6E5030 : shade(c, 0.8)); q.px(x, 3, 1, 1, i % 6 == 0 ? 0x6E5030 : c)
             }
             for k in 0..<3 {                                             // steps up at each end
                 let hgt = CGFloat(k + 1) * 4 / 3
                 for sx in [2 + CGFloat(k) * 4, 126 - CGFloat(k) * 4] {
-                    q.px(sx, 0, 4, hgt, 0xA88450); q.px(sx, hgt - 0.5, 4, 0.5, 0xC8A46A); q.px(sx + 3.5, 0, 0.5, hgt, 0x7A5A36)
+                    q.px(sx, 0, 4, hgt, 0xA88450); q.px(sx, hgt - 1, 4, 1, 0xC8A46A); q.px(sx + 3, 0, 1, hgt, 0x7A5A36)
                 }
             }
-            for px in [14.0, 64, 114] { q.px(CGFloat(px), 0, 3, 2.5, 0x5E4428); q.px(CGFloat(px), 0, 0.5, 2.5, 0x4A3420) }
+            for px in [14.0, 64, 114] { q.px(CGFloat(px), 0, 3, 2, 0x5E4428); q.px(CGFloat(px), 0, 1, 2, 0x4A3420) }
         }, rc - 66, 0)
-        if let r = w.reactions[.river], r < 1 { p.px(rc + 10 - CGFloat(r) * 14, 2.5, 2 + CGFloat(r) * 28, 0.5, 0xBFE6FF, 0.8 * (1 - CGFloat(r))) }
-        // Warm spot: a ring of cobble, crossed logs, a tall pixel fire, sparks.
-        let cf = x0 + X[.campfire]!, bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1
-        put(p, sprite("b.fire", 24, 5) { q in
-            for i in 0..<48 { let (c, _) = texel(.cobble, i % 10, 9 - (i / 10) % 2, i); q.px(CGFloat(i) * 0.5, 0, 0.5, 1.5, c) }
-            for i in 0..<36 { q.px(3 + CGFloat(i) * 0.5, 1.5, 0.5, 1.5, [0x6B4E2E, 0x5E4428, 0x76563A][i % 3]) }
-            for i in 0..<28 { q.px(5 + CGFloat(i) * 0.5, 3 + CGFloat(i % 7 == 0 ? 0 : 0), 0.5, 1.5, [0x5E4428, 0x4A3420][i % 2]) }
-            for i in 0..<20 { q.px(7 + CGFloat(i) * 0.5, 2.5, 0.5, 0.5, 0xF2A33C) }                      // embers
-        }, cf - 12, 0)
-        let flick = Int(t * 10)
-        for k in 0..<12 {
-            let fh = CGFloat(5 + (hash3(k, flick, 1) % 6)) * (bright ? 1.15 : 0.85) * (1 - abs(CGFloat(k) - 5.5) / 9)
-            let fx2 = cf - 6 + CGFloat(k)
-            p.px(fx2, 4, 1, fh, 0xD8502A); p.px(fx2, 4, 1, fh * 0.7, 0xF2862A); p.px(fx2, 4, 1, fh * 0.4, 0xF7C04A)
-            if k % 3 == 1 { p.px(fx2, 4, 1, fh * 0.2, 0xFFF0A0) }
+        if let r = w.reactions[.river], r < 1 { p.px(rc + 10 - CGFloat(r) * 14, 2.5, 2 + CGFloat(r) * 28, 1, 0xBFE6FF, 0.8 * (1 - CGFloat(r))) }
+        // Warm spot: a ring of cobble, crossed logs, a pixel fire, sparks.
+        let cf = x0 + X[.campfire]!, bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1, flick = Int(t * 10)
+        big(p, cf - 24) { q in
+            put(q, sprite("b.fire", 24, 5) { r in
+                for i in 0..<48 { let (c, _) = texel(.cobble, i % 10, 9 - (i / 10) % 2, i); r.px(CGFloat(i) * 0.5, 0, 0.5, 1.5, c) }
+                for i in 0..<36 { r.px(3 + CGFloat(i) * 0.5, 1.5, 0.5, 1.5, [0x6B4E2E, 0x5E4428, 0x76563A][i % 3]) }
+                for i in 0..<28 { r.px(5 + CGFloat(i) * 0.5, 3, 0.5, 1.5, [0x5E4428, 0x4A3420][i % 2]) }
+                for i in 0..<20 { r.px(7 + CGFloat(i) * 0.5, 2.5, 0.5, 0.5, 0xF2A33C) }                  // embers
+            }, 0)
+            for k in 0..<16 {
+                let fh = (CGFloat(4 + (hash3(k, flick, 1) % 4)) * (bright ? 1.2 : 0.95) * (1 - abs(CGFloat(k) - 7.5) / 11) * 2).rounded() / 2
+                let fx2 = 8 + CGFloat(k) * 0.5
+                q.px(fx2, 4, 0.5, fh, 0xD8502A); q.px(fx2, 4, 0.5, (fh * 1.4).rounded() / 2, 0xF2862A); q.px(fx2, 4, 0.5, (fh * 0.8).rounded() / 2, 0xF7C04A)
+            }
+            for j in 0..<3 {                                             // sparks
+                let u = (t * 0.7 + Double(j) / 3).truncatingRemainder(dividingBy: 1)
+                q.px(10 + CGFloat(j) * 1.5, 10 + (CGFloat(u) * 8).rounded() / 2, 0.5, 0.5, 0xFFD06A, 1 - CGFloat(u))
+            }
         }
-        for j in 0..<3 {                                                 // sparks
-            let u = (t * 0.7 + Double(j) / 3).truncatingRemainder(dividingBy: 1)
-            p.px(cf - 3 + CGFloat(j) * 3 + CGFloat(sin(t * 3 + Double(j))) * 1.5, 12 + CGFloat(u) * 10, 0.5, 0.5, 0xFFD06A, 1 - CGFloat(u))
-        }
-        // A workshop at double size: a big chest, a furnace with a crafting table on top.
+        // A workshop: a big chest, a furnace with a crafting table on top.
         let ws = x0 + 742
-        put(p, sprite("b.shop", 30, 20) { q in
-            q.c.scaleBy(x: 2, y: 2)
-            let half = Pen(c: q.c, groundY: 10)
-            drawBlock(half, .chest, 0, 0, seed: 1); drawBlock(half, .furnace, 10, 0, seed: 2); drawBlock(half, .craftSide, 10, 5, seed: 3)
-            drawBlock(half, .chest, 5, 0, seed: 4)
-            half.px(4.5, 2, 1, 1.5, 0xE8C23D); half.px(0, 4.5, 10, 0.5, 0x5A3A1A)
-        }, ws, 0)
-        let glow = 0.55 + 0.25 * CGFloat(sin(t * 3)) + 0.1 * CGFloat(hash3(flick, 2, 3) % 2)
-        p.px(ws + 24, 1, 6, 4, 0xF2A33C, glow); p.px(ws + 25, 1, 4, 2, 0xFFE08A, glow)
-        // The mine: a big hill of stone with grass on its shoulders, a cave, ores, and the diamond Claude digs out.
-        let mx = x0 + X[.mine]! - 60
-        put(p, blockSprite("b.hill", ["GSSSSSSSSSSSSSSSSSSSSSSG", " GSSSSSSSSSSSSSSSSSSSSG ", "   GSSSSSSSSSSSSSSSSSG  ", "     GSSSSSSSScSSSG     ", "        GSSSccSG        "],
-                           ["S": .stone, "G": .grass, "c": .cobble]), mx)
-        p.px(mx + 13 * B, 0, B, 2 * B, 0x0C0C0E); p.px(mx + 12 * B, 0, B, B, 0x0C0C0E); p.px(mx + 14 * B, 0, B, B, 0x0C0C0E)   // the cave
-        for (k, (i, j, m)) in [(6, 1, Mat.coal), (9, 3, .gold), (17, 2, .iron), (20, 0, .coal), (10, 0, .iron), (15, 3, .coal)].enumerated() {
-            put(p, blockSprite("b.ore\(k)", ["O"], ["O": m]), mx + CGFloat(i) * B, CGFloat(j) * B)
+        big(p, ws) { q in
+            put(q, blockSprite("b.shop", ["CCF", "  T"], ["C": .chest, "F": .furnace, "T": .craftSide]), 0)
+            q.px(4.5, 2, 1, 1.5, 0xE8C23D); q.px(0, 4.5, 10, 0.5, 0x5A3A1A)
+            let glow = 0.55 + 0.25 * CGFloat(sin(t * 3)) + 0.1 * CGFloat(hash3(flick, 2, 3) % 2)
+            q.px(11, 0.5, 3, 2, 0xF2A33C, glow); q.px(11.5, 0.5, 2, 1, 0xFFE08A, glow)
         }
-        let dx2 = x0 + World.diamondX - B / 2, dy: CGFloat = B
-        let broken = w.oreBack != nil
-        if !broken { put(p, blockSprite("b.diamond", ["O"], ["O": .gem]), dx2, dy) }
-        else { p.px(dx2, dy, B, B, 0x1A1A1E); p.px(dx2, dy + B - 0.5, B, 0.5, 0x2A2A30) }
-        if let m = w.mineT {
-            if m < mineBreak {                                           // cracks spread in four stages
-                let stage = Int(m / mineBreak * 4)
-                for (n, (cu, cv)) in [(4, 5), (5, 4), (3, 6), (6, 3), (2, 6), (6, 7), (7, 2), (2, 3), (4, 8), (8, 5), (1, 4), (5, 1)].enumerated() where n < (stage + 1) * 3 {
-                    p.px(dx2 + CGFloat(cu) * 0.5, dy + CGFloat(9 - cv) * 0.5, 0.5, 0.5, 0x0E0E12)
-                }
-                if fmod(m, 0.72) > 0.58 { for k in 0..<3 { p.px(dx2 - 1 - CGFloat(k), dy + 2 + CGFloat(k), 0.5, 0.5, k == 0 ? 0x9FFFF4 : 0x9A9A9E) } }
-            } else if m < mineBreak + 0.6 {                              // it bursts into bits
-                let u = CGFloat((m - mineBreak) / 0.6)
-                for k in 0..<8 {
-                    let a = Double(k) / 8 * 2 * .pi
-                    p.px(dx2 + 2.5 + CGFloat(cos(a)) * 5 * u, dy + 2.5 + CGFloat(sin(a)) * 4 * u - 3 * u * u, 1, 1, k % 2 == 0 ? 0x3ED8CC : 0x8A8A8E, 1 - u)
+        // The mine: a hill of stone with grass on its shoulders, a cave, ores, and the diamond Claude digs out.
+        big(p, x0 + X[.mine]! - 55) { q in
+            put(q, blockSprite("b.hill", ["GSSSSSSSSSG", " GGSSSSSGG ", "   GScSG   "], ["S": .stone, "G": .grass, "c": .cobble]), 0)
+            q.px(5 * B, 0, B, 2 * B, 0x0C0C0E)                                                                       // the cave
+            for (k, (i, j, m)) in [(3, 0, Mat.coal), (4, 1, .iron), (6, 1, .gold), (8, 0, .iron), (7, 0, .coal)].enumerated() {
+                put(q, blockSprite("b.ore\(k)", ["O"], ["O": m]), CGFloat(i) * B, CGFloat(j) * B)
+            }
+            let dx2 = B, dy: CGFloat = 0                                 // the diamond: column 1, on the ground
+            if w.oreBack == nil { put(q, blockSprite("b.diamond", ["O"], ["O": .gem]), dx2, dy) }
+            else { q.px(dx2, dy, B, B, 0x1A1A1E); q.px(dx2, dy + B - 0.5, B, 0.5, 0x2A2A30) }
+            if let m = w.mineT {
+                if m < mineBreak {                                       // cracks spread in four stages
+                    let stage = Int(m / mineBreak * 4)
+                    for (n, (cu, cv)) in [(4, 5), (5, 4), (3, 6), (6, 3), (2, 6), (6, 7), (7, 2), (2, 3), (4, 8), (8, 5), (1, 4), (5, 1)].enumerated() where n < (stage + 1) * 3 {
+                        q.px(dx2 + CGFloat(cu) * 0.5, dy + CGFloat(9 - cv) * 0.5, 0.5, 0.5, 0x0E0E12)
+                    }
+                    if fmod(m, 0.72) > 0.58 { for k in 0..<3 { q.px(dx2 - 0.5 - CGFloat(k) * 0.5, dy + 2 + CGFloat(k) * 0.5, 0.5, 0.5, k == 0 ? 0x9FFFF4 : 0x9A9A9E) } }
+                } else if m < mineBreak + 0.6 {                          // it bursts into bits
+                    let u = CGFloat((m - mineBreak) / 0.6)
+                    for k in 0..<8 {
+                        let a = Double(k) / 8 * 2 * .pi
+                        q.px(dx2 + 2.5 + (CGFloat(cos(a)) * 5 * u).rounded() / 2, dy + 2.5 + (CGFloat(sin(a)) * 4 * u - 3 * u * u).rounded() / 2, 0.5, 0.5,
+                             k % 2 == 0 ? 0x3ED8CC : 0x8A8A8E, 1 - u)
+                    }
                 }
             }
         }
     }
 
+    /// Draws at double size: `draw` gets a Pen in half-size units whose origin sits on the ground at `x`.
+    private static func big(_ p: Pen, _ x: CGFloat, _ draw: (Pen) -> Void) {
+        p.c.saveGState()
+        p.c.translateBy(x: (x * 2).rounded() / 2, y: (p.groundY * 2).rounded() / 2); p.c.scaleBy(x: 2, y: 2)
+        draw(Pen(c: p.c, groundY: 0))
+        p.c.restoreGState()
+    }
+
     /// Water blocks: blue with moving glints and a lighter surface line.
-    private static func water(_ p: Pen, _ x: CGFloat, _ w: CGFloat, _ y: CGFloat, _ h: CGFloat, _ t: Double) {
-        p.px(x, y, w, h, 0x2A5AC8); p.px(x, y + h - 0.5, w, 0.5, 0x5A8AE8)
+    private static func water(_ p: Pen, _ x: CGFloat, _ w: CGFloat, _ y: CGFloat, _ h: CGFloat, _ t: Double, texel s: CGFloat = 0.5) {
+        p.px(x, y, w, h, 0x2A5AC8); p.px(x, y + h - s, w, s, 0x5A8AE8)
         let n = Int(w / 4)
-        for k in 0..<n where (Int(t * 2) + k * 3) % 5 == 0 { p.px(x + CGFloat(k) * 4 + 1, y + h - 1, 1.5, 0.5, 0xBFE0FF, 0.8) }
+        for k in 0..<n where (Int(t * 2) + k * 3) % 5 == 0 { p.px(x + CGFloat(k) * 4 + 1, y + h - 2 * s, 3 * s, s, 0xBFE0FF, 0.8) }
     }
 
     /// A wall torch: a stick and a flickering flame.

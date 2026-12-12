@@ -44,7 +44,7 @@ enum World {
     static var hasFire: Bool { [.riverside, .pirate, .jungle, .blocks].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
-                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 120,
+                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110,
                                   .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140
@@ -61,7 +61,7 @@ enum World {
     static var pumpkinX: CGFloat { fixedX[.cottage]! - 45 }   // Halloween, left of the home
     static var potX: CGFloat { fixedX[.cottage]! - 29 }   // the boot flower pot, left of the door
     /// The diamond ore's centre in the block world: low on the mine's left slope, where Claude can reach it.
-    static var diamondX: CGFloat { fixedX[.mine]! - 60 + 3.5 * 5 }
+    static var diamondX: CGFloat { fixedX[.mine]! - 55 + 15 }   // column 1 of the double-size hill
     static var fishX: CGFloat { layout == .pirate ? fixedX[.ship]! + 14 : fixedX[.river]! - 16 }   // the bridge's left third; on the island, the ship's bow
     static var hidingPlaces: [Prop] { [.cottage, .tree, .hedge, .tent].filter { fixedX[$0] != nil } }
     static let minX: CGFloat = 20

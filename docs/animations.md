@@ -91,7 +91,7 @@ the menu under **World > Season**.
 | Tea village | Tea house | Big cherry tree, young cherry trees on the left | Koi pond, stone bridge | Pavilion in a bamboo grove | A teapot on a brazier | - | Swallow | - | - |
 | Dino jungle | Hut on stilts with a leaf roof | Cycad | - (a fossil lab: a culture vat with an egg inside, an analyzer) | Hut | Campfire | - | Pterosaur | - | Explorer helmet |
 | Neon city | Concrete apartment with a neon strip | A slim neon tower | - | Capsule hotel | - | - | - | - | Visor |
-| Block world | A plank house with a cobble footing, a glass window, a spruce roof and a torch | An oak of logs and leaves | Stream, plank bridge | (the house) | Campfire in a cobble ring | Chicken (wanders, does not follow) | - | - | A miner's hard hat while digging |
+| Block world | A plank house with a cobble footing, a glass window, a spruce roof and a torch | An oak of logs and leaves | Stream, plank bridge | (the house) | - | - | - | - | A miner's hard hat while digging |
 
 World specials:
 
@@ -102,7 +102,7 @@ World specials:
 | Pirate island | The island takes the left two thirds on a thin layer of sand; the pirate ship is moored right at the shore with a gangplank. Claude walks aboard and stands on deck looking out to sea, or fishes from the bow; the hull hides its feet. |
 | Dino jungle | Rainforest plants on the left. A fossil lab in a clearing: a dinosaur egg floating and wobbling in a glass culture vat, and an analyzer beside it. An old mossy temple with a glowing shrine and two torches; Claude stands before it and meditates, and the shrine glows brighter. |
 | Neon city | Claude eats takeout noodles outside its apartment, buys a can, plays the arcade cabinet and climbs the neon tower. Far off: hazy concrete towers and a huge stepped pyramid. Signs are colour fields only, no text. |
-| Block world | An original blocky sandbox: every block is 5 pt with its own 10 x 10 pixel texture, lit from the top left. Far hills of blocks in a blue haze, a wheat farm with a water block, a chest, a furnace and a crafting table, a big stone hill with a cave and ores. Claude digs out the diamond ore with a pickaxe: cracks spread in four stages, the block bursts, Claude holds up the diamond; the ore grows back after four minutes. |
+| Block world | An original blocky sandbox: every block has its own pixel texture, lit from the top left. The house and the oak use fine 5 pt blocks; the workshop (a big chest, a furnace with a crafting table on top) is drawn at triple size and the stone hill at double size so they read at a glance. Far hills of blocks in a blue haze. Claude digs out the diamond ore low on the hill with a pickaxe: cracks spread in four stages, the block bursts, Claude holds up the diamond; the ore grows back after four minutes. |
 
 ## Special days and surprises
 

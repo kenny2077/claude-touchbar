@@ -811,7 +811,7 @@ extension Scenery {
             let hx = d < 0 ? x - 9 : x + 4
             p.px(hx, 5, 5, 4, 0x6AAA4A); p.px(hx + (d < 0 ? 1 : 3), 7, 1, 1, 0x1A1410)
             p.px(d < 0 ? x + 4 : x - 9, 2.5 + wag, 5, 2, 0x5A9A3A)
-        case .blocks: chicken(p, x, cat, t)
+        case .blocks: break                                             // no pet here
         case .cyber:                                                    // a robot cat
             let d: CGFloat = moving ? cat.dir : 1
             p.px(x - 5, 2.5, 10, 3.5, 0x8A929C)

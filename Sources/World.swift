@@ -28,7 +28,7 @@ enum World {
         .jungle: [.hedge: 40, .tree: 170, .cottage: 320, .temple: 790, .campfire: 920],
         .moon: [.tree: 120, .cottage: 290, .dish: 610, .garage: 750, .rocket: 890],
         .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .reef: 810],
-        .blocks: [.tree: 70, .cottage: 190, .river: 580, .campfire: 690, .mine: 895],
+        .blocks: [.tree: 70, .cottage: 190, .river: 580, .mine: 895],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -37,11 +37,11 @@ enum World {
     /// Worlds with a ball to play with.
     static var hasBall: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
-    static var hasPet: Bool { [.riverside, .pirate, .blocks].contains(layout) }
+    static var hasPet: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
     static var hasFruit: Bool { ![.ocean, .cyber].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
-    static var hasFire: Bool { [.riverside, .pirate, .jungle, .blocks].contains(layout) }   // the village brazier only holds a teapot
+    static var hasFire: Bool { [.riverside, .pirate, .jungle].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
                                   .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110,

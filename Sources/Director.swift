@@ -449,7 +449,7 @@ final class Director {
         if catNext == nil { catNext = now + 300 + ambient.unit() * 600 }
         guard World.hasPet else { world.cat = nil; return }
         guard var cat = world.cat else {
-            if now >= catNext! { world.cat = Cat(x: World.maxX + 30, phase: .walkIn); catWillFollow = ambient.next() % 3 == 0 && world.theme != .blocks }   // the chicken only wanders
+            if now >= catNext! { world.cat = Cat(x: World.maxX + 30, phase: .walkIn); catWillFollow = ambient.next() % 3 == 0 }
             return
         }
         func move(to target: CGFloat, speed: CGFloat) -> Bool {

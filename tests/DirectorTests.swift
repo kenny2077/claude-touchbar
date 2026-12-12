@@ -708,6 +708,17 @@ func testWorldSpecials() {
     check(fs.update(.idle, now: 0.1).world.season == .spring, "a season picked in the menu holds all day")
     fs.fixedSeason = nil
     check(fs.update(.idle, now: 0.2).world.season == season(hour: 14), "back to seasons through the day")
+    let (bw, _, _) = seen(.blocks)
+    check(bw.contains(.mining) && bw.contains(.fishing), "blocks: digging the diamond, fishing from the bridge")
+    let md = Director(seed: 3); md.theme = .blocks; md.preview(.mining, now: 0)
+    var mt = 0.0, broke = false
+    while mt < 12 { mt += 0.1; let s = md.update(.idle, now: mt); if s.world.oreBack != nil { broke = true } }
+    check(broke, "the diamond ore breaks at the end of the dig")
+    md.preview(.mining, now: mt)
+    check(md.update(.idle, now: mt + 0.1).mood != .mining, "no digging while the ore is gone")
+    var regrew = false
+    while mt < 300 && !regrew { mt += 0.1; regrew = md.update(.idle, now: mt).world.oreBack == nil }
+    check(regrew && mt > 240, "the diamond ore grows back after about four minutes")
     let d = Director(seed: 1); d.theme = .moon; d.preview(.fishing, now: 0)
     check(d.update(.idle, now: 0.1).mood != .fishing, "a preview of something the world does not have is ignored")
 }

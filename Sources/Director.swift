@@ -66,6 +66,7 @@ final class Director {
         (.scanning, 3),                                      // under the sea
         (.captain, 3),                                       // the pirate island
         (.meditate, 3),                                      // the dino jungle
+        (.mining, 3),                                        // the block world
         (.noodles, 3), (.vending, 2), (.arcade, 2)]          // the neon city
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
@@ -73,7 +74,7 @@ final class Director {
     static let sleepAfter = 600.0, petFor = 2.5, previewFor = 12.0, hideFor = 60.0, minShow = 1.0, wobbleFor = 0.5
     static let hopFor = 0.35
     static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2, leafFor = 6.0, bootFor = 1.6, firecrackerFor = 5.0
-    static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5
+    static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5, mineFor = mineBreak + 1.8
     static let thinkVariants: [Mood] = [.thinking, .pacing]
     static let variantEvery = 5.0, deepThinkingAfter = 20.0
     static let ballFriction: CGFloat = 300, maxFlick: CGFloat = 500, kickSpeed: CGFloat = 220, tapKick: CGFloat = 120
@@ -233,6 +234,7 @@ final class Director {
         case .moonJump: return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: Self.moonJumpFor)
         case .scanning: return Plan(mood: m, prop: nil, stand: World.fixedX[.scanner]! - 28, facing: 1, duration: randomDuration(6, 9))
         case .captain: return Plan(mood: m, prop: nil, stand: World.fixedX[.ship]! - 14, facing: 1, duration: randomDuration(15, 25))
+        case .mining: return Plan(mood: m, prop: nil, stand: World.diamondX - 21, facing: 1, duration: Self.mineFor)
         case .meditate: return Plan(mood: m, prop: nil, stand: World.fixedX[.temple]! - 38, facing: 1, duration: randomDuration(10, 16))
         case .noodles: return Plan(mood: m, prop: nil, stand: World.fixedX[.cottage]! + 40, facing: -1, duration: randomDuration(8, 12))
         case .vending: return Plan(mood: m, prop: nil, stand: World.fixedX[.vending]! - 18, facing: 1, duration: Self.vendFor)
@@ -302,6 +304,7 @@ final class Director {
         case .scanning: return World.has(.scanner)
         case .captain: return World.has(.ship)
         case .meditate: return World.has(.temple)
+        case .mining: return World.has(.mine) && world.oreBack == nil
         case .noodles: return world.theme == .cyber
         case .vending: return World.has(.vending)
         case .arcade: return World.has(.arcade)
@@ -319,6 +322,7 @@ final class Director {
         case .listening: world.dishBusy = true
         case .scanning: world.scanT = 0
         case .meditate: world.templeGlow = true
+        case .mining: world.mineT = 0
         case .vending: world.vendT = 0
         case .arcade: world.arcadeOn = true
         case .placeBoot:                                            // set down by the door: the flower starts to grow
@@ -335,7 +339,7 @@ final class Director {
         world.inside = nil; world.hop = nil; world.peek = false; world.lit = false; world.asleep = false
         world.doorOpen = false; world.fireBright = false; world.reading = false
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
-        world.templeGlow = false; rideTarget = nil
+        world.templeGlow = false; world.mineT = nil; rideTarget = nil
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -368,6 +372,10 @@ final class Director {
         stepSurprise(now: now, dt: dt)
         if world.bootPotT < 99 { world.bootPotT += dt }
         if let c = world.scanT { world.scanT = c + dt }
+        if let m = world.mineT {                                 // the diamond breaks on the last swing
+            if m < mineBreak && m + dt >= mineBreak { world.oreBack = 240 }
+            world.mineT = shown == .mining ? m + dt : nil
+        } else if let o = world.oreBack { world.oreBack = o - dt > 0 ? o - dt : nil }   // grows back in four minutes
         if let v = world.vendT { world.vendT = v + dt }
         stepRocket(now: now, dt: dt)
         if var sn = world.snack { sn.t += dt; world.snack = sn.t > 0.8 ? nil : sn }

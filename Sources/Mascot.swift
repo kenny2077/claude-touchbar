@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -81,6 +81,7 @@ enum Mood: String, CaseIterable {
         case .scanning: return "Scanning plants (sea)"
         case .captain: return "On the ship (pirate)"
         case .meditate: return "Meditating (jungle)"
+        case .mining: return "Mining a diamond (blocks)"
         case .noodles: return "Noodles (city)"
         case .vending: return "Vending machine (city)"
         case .arcade: return "Arcade (city)"
@@ -116,7 +117,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -708,6 +709,15 @@ private func scanPose(_ t: Double) -> Pose {
     return p
 }
 
+/// Blocks: six swings break the diamond ore (the hammer swing), then Claude holds the diamond out with a hop.
+let mineBreak = 6 * 0.72
+private func gemPose(_ t: Double) -> Pose {
+    var p = Pose()
+    let k = CGFloat(sin(min(1, t / 0.5) * .pi))
+    p.gy = -6 * k; p.rArm.rot = -30 * CGFloat(min(1, t / 0.2)); p.eyeDY = 1; p.eyeDX = 4
+    return p
+}
+
 /// Jungle: standing still before the temple, eyes closed, hands together; a slow breath.
 private func meditatePose(_ t: Double) -> Pose {
     var p = Pose(); breathe(&p, t)
@@ -971,7 +981,7 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bandana, pithHelmet, visor }
+enum Costume { case santaHat, ghost, spaceHelmet, bandana, pithHelmet, visor, minerHat }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
@@ -1038,6 +1048,11 @@ enum Renderer {
                 c.addPath(CGPath(roundedRect: CGRect(x: ex - 5, y: ey - 4, width: G.eyeSize + 10, height: G.eyeSize + 9), cornerWidth: 6, cornerHeight: 6, transform: nil)); c.fillPath()
                 c.setFillColor(rgb(0x4A3A30)); c.fill(CGRect(x: ex - 1, y: ey - 1, width: 5, height: 2))   // a little shine
             }
+        case .minerHat:                                     // a yellow hard hat with a lamp
+            c.setFillColor(rgb(0xE8B82A)); c.fill(CGRect(x: 12, y: -14, width: 83, height: 14)); c.fill(CGRect(x: 4, y: -3, width: 99, height: 4))
+            c.setFillColor(rgb(0xC89820)); c.fill(CGRect(x: 50, y: -14, width: 7, height: 11))
+            c.setFillColor(rgb(0x4A4E56)); c.fill(CGRect(x: 84, y: -11, width: 12, height: 8))
+            c.setFillColor(rgb(0xFFF2B0)); c.fill(CGRect(x: 90, y: -9, width: 5, height: 4))
         case .pithHelmet:                                   // an explorer's helmet
             c.setFillColor(rgb(0xC9B48A)); c.fill(CGRect(x: 0, y: -3, width: 107, height: 4)); c.fill(CGRect(x: 18, y: -18, width: 71, height: 16))
             c.fill(CGRect(x: 30, y: -21, width: 47, height: 4)); c.setFillColor(rgb(0x8A7A5A)); c.fill(CGRect(x: 18, y: -6, width: 71, height: 3))
@@ -1055,6 +1070,7 @@ enum Renderer {
         costume = snap.world.holiday == .christmas ? .santaHat
             : snap.world.holiday == .halloween && playMoods.contains(snap.mood) ? .ghost : themeCostume(snap.world.theme)
         fruit = Scenery.fruitColor(snap.world.theme)
+        if snap.mood == .mining && costume != .santaHat { costume = .minerHat }
         defer { costume = nil; suit = false }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
@@ -1178,6 +1194,10 @@ enum Renderer {
 
         case .meditate:
             drawMascot(c, meditatePose(t))
+
+        case .mining:                                       // six swings of the pick, then the diamond held up
+            if t < mineBreak { drawMascot(c, workingPose(t), prop: { c in drawPickaxe(c) }) }
+            else { drawMascot(c, gemPose(t - mineBreak), prop: { c in drawDiamond(c, t - mineBreak) }) }
 
 
         case .captain:                                      // on deck, looking out to sea
@@ -1515,6 +1535,28 @@ enum Renderer {
         c.fill(CGRect(x: 104 - s / 2, y: 30 - s / 2, width: s, height: s))
         c.setFillColor(rgb(0x5A3E2A))
         c.fill(CGRect(x: 103, y: 30 - s / 2 - 4, width: 2, height: 4))
+    }
+
+    /// A pickaxe for the reaching arm: a wooden handle and a curved iron head with two points.
+    private static func drawPickaxe(_ c: CGContext) {
+        c.setFillColor(C.wood); c.fill(CGRect(x: 110, y: 2, width: 5, height: 32))
+        c.setFillColor(C.steel)
+        c.beginPath(); c.move(to: CGPoint(x: 92, y: 4)); c.addQuadCurve(to: CGPoint(x: 133, y: 4), control: CGPoint(x: 112.5, y: -10))
+        c.addLine(to: CGPoint(x: 112.5, y: 2)); c.closePath(); c.fillPath()
+        c.setFillColor(C.steelDark); c.fill(CGRect(x: 109, y: -3, width: 7, height: 6))
+        c.setFillColor(C.clay)
+        c.fill(CGRect(x: G.rArm.minX, y: G.rArm.minY, width: G.rArm.width + 11, height: G.rArm.height))
+    }
+
+    /// A cut diamond held in the hand, glinting.
+    private static func drawDiamond(_ c: CGContext, _ t: Double) {
+        let x = G.rArm.maxX - 2, y = G.rArm.midY - 7
+        c.setFillColor(rgb(0x3ED8CC))
+        c.beginPath(); c.move(to: CGPoint(x: x + 7, y: y)); c.addLine(to: CGPoint(x: x + 14, y: y + 6)); c.addLine(to: CGPoint(x: x + 7, y: y + 14))
+        c.addLine(to: CGPoint(x: x, y: y + 6)); c.closePath(); c.fillPath()
+        c.setFillColor(rgb(0xB8FFF8)); c.fill(CGRect(x: x + 4, y: y + 4, width: 4, height: 3))
+        c.setFillColor(rgb(0x1E9A90)); c.fill(CGRect(x: x + 8, y: y + 7, width: 4, height: 3))
+        if Int(t * 6) % 2 == 0 { c.setFillColor(rgb(0xFFFFFF)); c.fill(CGRect(x: x + 13, y: y - 3, width: 3, height: 3)); c.fill(CGRect(x: x - 3, y: y + 10, width: 2, height: 2)) }
     }
 
     private static func drawHammer(_ c: CGContext) {

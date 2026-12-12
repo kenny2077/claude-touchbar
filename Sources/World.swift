@@ -28,7 +28,7 @@ enum World {
         .jungle: [.hedge: 40, .tree: 170, .cottage: 320, .temple: 790, .campfire: 920],
         .moon: [.tree: 120, .cottage: 290, .dish: 610, .garage: 750, .rocket: 890],
         .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .reef: 810],
-        .blocks: [.tree: 70, .cottage: 190, .river: 580, .campfire: 690, .mine: 870, .tent: 960],
+        .blocks: [.tree: 70, .cottage: 190, .river: 580, .campfire: 690, .mine: 895],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -44,7 +44,7 @@ enum World {
     static var hasFire: Bool { [.riverside, .pirate, .jungle, .blocks].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
-                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 70,
+                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 120,
                                   .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140
@@ -60,6 +60,8 @@ enum World {
     static var xmasX: CGFloat { fixedX[.cottage]! + 50 }  // Christmas tree, right of the home
     static var pumpkinX: CGFloat { fixedX[.cottage]! - 45 }   // Halloween, left of the home
     static var potX: CGFloat { fixedX[.cottage]! - 29 }   // the boot flower pot, left of the door
+    /// The diamond ore's centre in the block world: low on the mine's left slope, where Claude can reach it.
+    static var diamondX: CGFloat { fixedX[.mine]! - 60 + 3.5 * 5 }
     static var fishX: CGFloat { layout == .pirate ? fixedX[.ship]! + 14 : fixedX[.river]! - 16 }   // the bridge's left third; on the island, the ship's bow
     static var hidingPlaces: [Prop] { [.cottage, .tree, .hedge, .tent].filter { fixedX[$0] != nil } }
     static let minX: CGFloat = 20
@@ -279,6 +281,8 @@ struct WorldState: Equatable {
     var rocketT: Double?           // moon: seconds into a launch (0-8 up, 8-38 away, 38-44 landing)
     var scanT: Double?             // sea: seconds into a scan of the glowing plants
     var templeGlow = false         // jungle: Claude meditates and the shrine brightens
+    var mineT: Double?             // blocks: seconds into digging out the diamond
+    var oreBack: Double?           // blocks: seconds until the diamond ore grows back
     var vendT: Double?             // city: seconds since Claude put a coin in the machine
     var arcadeOn = false           // city: Claude is playing
 }

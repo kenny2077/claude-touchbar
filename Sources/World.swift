@@ -9,7 +9,6 @@ enum Prop: Int, CaseIterable {
     case scanner, reef                   // under the sea
     case ship                            // the pirate island
     case temple                          // the dino jungle
-    case mine, tub                       // the wild west
     case vending, arcade                 // the neon city
 }
 
@@ -25,7 +24,6 @@ enum World {
         .riverside: [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915],
         .pirate: [.hedge: 40, .tree: 165, .cottage: 300, .tent: 500, .campfire: 610, .ship: 722],
         .village: [.hedge: 40, .tree: 160, .cottage: 300, .river: 600, .tent: 790, .campfire: 915],
-        .western: [.tree: 70, .mine: 175, .cottage: 300, .tub: 565, .tent: 780, .campfire: 910],
         .jungle: [.hedge: 40, .tree: 170, .cottage: 320, .temple: 790, .campfire: 920],
         .moon: [.tree: 120, .cottage: 290, .dish: 610, .garage: 750, .rocket: 890],
         .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .reef: 810],
@@ -39,17 +37,16 @@ enum World {
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
     static var hasPet: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
-    static var hasFruit: Bool { ![.ocean, .cyber, .western].contains(layout) }
+    static var hasFruit: Bool { ![.ocean, .cyber].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
-    static var hasFire: Bool { [.riverside, .pirate, .western, .jungle].contains(layout) }   // the village brazier only holds a teapot
+    static var hasFire: Bool { [.riverside, .pirate, .jungle].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
-                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 56, .tub: 28,
+                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50,
                                   .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140
         case .ocean: w[.cottage] = 80; w[.tree] = 30
-        case .western: w[.tree] = 30; w[.cottage] = 70
         case .cyber: w[.tree] = 40; w[.tent] = 56
         default: break
         }
@@ -102,7 +99,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, western, jungle, cyber
+    case riverside, moon, ocean, pirate, village, jungle, cyber
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -110,7 +107,6 @@ enum WorldTheme: String, CaseIterable {
         case .ocean: return "Under the sea"
         case .pirate: return "Pirate island"
         case .village: return "Tea village"
-        case .western: return "Wild west"
         case .jungle: return "Dino jungle"
         case .cyber: return "Neon city"
         }
@@ -197,7 +193,7 @@ func nestStage(daysSinceStart d: Int) -> Int { [0, 0, 1, 1, 2, 2, 2][((d % 7) + 
 
 /// Rare surprises crossing the bar. Positions are a function of time, shared by the director and the renderer.
 struct Surprise: Equatable {
-    enum Kind: Equatable { case star, balloon, plane, ufoTake, ufoReturn, whale, train }
+    enum Kind: Equatable { case star, balloon, plane, ufoTake, ufoReturn, whale }
     var kind: Kind
     var t: Double = 0               // seconds since it began
     var at: CGFloat = 0             // UFO: the ball's spot
@@ -208,7 +204,6 @@ struct Surprise: Equatable {
         case .plane: return 9.5
         case .ufoTake, .ufoReturn: return 6
         case .whale: return 60
-        case .train: return 26
         }
     }
     /// Stage x of a balloon (drifting right) or a paper plane (flying left).
@@ -219,7 +214,6 @@ struct Surprise: Equatable {
         case .star: return 760 - 260 * CGFloat(t / 1.4)
         case .ufoTake, .ufoReturn: return at
         case .whale: return 1200 - 23 * CGFloat(t)
-        case .train: return 1080 - 40 * CGFloat(t)          // into the gold mine's mouth at x 175
         }
     }
 }
@@ -282,8 +276,6 @@ struct WorldState: Equatable {
     var rocketT: Double?           // moon: seconds into a launch (0-8 up, 8-38 away, 38-44 landing)
     var scanT: Double?             // sea: seconds into a scan of the glowing plants
     var templeGlow = false         // jungle: Claude meditates and the shrine brightens
-    var bathing = false            // west: Claude is in the tub
-    var mineT: Double?             // west: seconds into a dig at the gold mine
     var vendT: Double?             // city: seconds since Claude put a coin in the machine
     var arcadeOn = false           // city: Claude is playing
 }
@@ -364,7 +356,6 @@ enum Scenery {
             else { themedHide(p, bounds.minX + World.fixedX[.hedge]!, w, t) }
         }
         if w.theme == .pirate { shipHull(p, bounds.minX + World.fixedX[.ship]!, w, t) }   // hides Claude's feet on deck
-        if w.bathing, let tx = World.fixedX[.tub] { tubFront(p, bounds.minX + tx, t) }      // Claude sits in the tub
         if let s = w.surprise { surprise(p, bounds.minX, s, w, t) }   // in the sky, in front of Claude
         if w.theme.hasSeasons { weather(p, bounds, w, t) } else { themedWeather(p, bounds, w, t) }
     }
@@ -638,7 +629,7 @@ enum Scenery {
             let y = 19 + CGFloat(sin(s.t * 2.2)) * 3
             p.poly([(x, y), (x + 8, y + 2.5), (x + 8, y - 0.5)], 0xF4F1EA)
             p.poly([(x + 2, y + 0.3), (x + 8, y - 0.5), (x + 6, y - 2)], 0xC9C4BD)
-        case .whale, .train: break                                          // drawn behind Claude, by their worlds
+        case .whale: break                                                  // drawn behind Claude, by its world
         case .ufoTake, .ufoReturn:
             let down = s.kind == .ufoTake ? CGFloat(seg(s.t, 0, 2) - seg(s.t, 4, 6)) : CGFloat(seg(s.t, 0, 2) - seg(s.t, 3.5, 5.5))
             let y = 40 - 14 * down, beamOn = (s.kind == .ufoTake && s.t > 1.8 && s.t < 4.2) || (s.kind == .ufoReturn && s.t > 1.8 && s.t < 3.7)

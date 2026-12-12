@@ -78,8 +78,8 @@ func testHolidays() {
 func testWeeklyWorlds() {
     var repeats = 0
     for block in 0..<30 {
-        let ws = (0..<8).map { weeklyTheme(week: block * 8 + $0) }
-        check(Set(ws).count == 8, "every 8 weeks show all 8 worlds (block \(block))")
+        let ws = (0..<7).map { weeklyTheme(week: block * 7 + $0) }
+        check(Set(ws).count == 7, "every 7 weeks show all 7 worlds (block \(block))")
     }
     for w in 0..<400 where weeklyTheme(week: w) == weeklyTheme(week: w + 1) { repeats += 1 }
     check(repeats == 0, "never the same world two weeks in a row")
@@ -97,10 +97,6 @@ func testOwnPlacesPerWorld() {
     check(!World.hasPet && !World.has(.hedge), "moon: no pet, no lander")
     World.layout = .pirate
     check(World.has(.ship) && !World.has(.river), "pirate: a ship on the sea, no pier")
-    World.layout = .western
-    check(!World.has(.river) && !World.has(.hedge) && !World.hidingPlaces.contains(.hedge), "west: no creek, no barrels")
-    check(World.has(.mine) && World.has(.tub) && Surprise(kind: .train, t: Surprise(kind: .train).length).x + 55 < World.fixedX[.mine]! - 9,
-          "west: a gold mine, a tub, and the train runs all the way into the mine")
     World.layout = .jungle
     check(World.has(.temple) && !World.has(.tent) && !World.hasBall && !World.has(.river), "jungle: a temple, sleeps at home, no ball, no bridge")
     World.layout = .village
@@ -108,8 +104,8 @@ func testOwnPlacesPerWorld() {
     World.layout = .cyber
     check(!World.has(.river) && !World.has(.campfire) && !World.hasBall && !World.hasPet && World.has(.vending) && World.has(.arcade)
           && World.hidingPlaces.contains(.cottage), "city: no water, fire, ball or pet; a vending machine, an arcade, a home to hide in")
-    for th in [WorldTheme.village, .western] { World.layout = th; check(!World.hasBall, "\(th): no football") }
-    for th in [WorldTheme.western, .jungle, .village] { World.layout = th; check(!World.hasPet, "\(th): no pet") }
+    World.layout = .village; check(!World.hasBall, "village: no football")
+    for th in [WorldTheme.jungle, .village] { World.layout = th; check(!World.hasPet, "\(th): no pet") }
     for th in WorldTheme.allCases {
         World.layout = th
         let xs = World.fixedX.map { ($0.value - World.width[$0.key]! / 2, $0.value + World.width[$0.key]! / 2, $0.key) }.sorted { $0.0 < $1.0 }

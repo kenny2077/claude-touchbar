@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, bathing, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -81,6 +81,8 @@ enum Mood: String, CaseIterable {
         case .scanning: return "Scanning plants (sea)"
         case .captain: return "On the ship (pirate)"
         case .meditate: return "Meditating (jungle)"
+        case .mining: return "Gold mining (west)"
+        case .bathing: return "Bath (west)"
         case .noodles: return "Noodles (city)"
         case .vending: return "Vending machine (city)"
         case .arcade: return "Arcade (city)"
@@ -116,7 +118,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .bathing, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -708,6 +710,22 @@ private func scanPose(_ t: Double) -> Pose {
     return p
 }
 
+/// West: digging for gold: six pick swings (the hammer swing), then a nugget held high with a little hop.
+let mineSwings = 6 * 0.72, mineCycle = 6 * 0.72 + 1.5
+private func nuggetPose(_ t: Double) -> Pose {
+    var p = Pose()
+    let k = CGFloat(sin(min(1, t / 0.5) * .pi))
+    p.gy = -6 * k; p.rArm.rot = -30 * CGFloat(min(1, t / 0.2)); p.eyeDY = 1; p.eyeDX = 4
+    return p
+}
+
+/// West: soaking in the tub, eyes closed, swaying slowly.
+private func bathPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    p.blink = 0.12; p.bodyRot = CGFloat(sin(t * 0.6)) * 2
+    return p
+}
+
 /// Jungle: standing still before the temple, eyes closed, hands together; a slow breath.
 private func meditatePose(_ t: Double) -> Pose {
     var p = Pose(); breathe(&p, t)
@@ -971,7 +989,7 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bandana, ninjaHood, cowboyHat, pithHelmet, visor }
+enum Costume { case santaHat, ghost, spaceHelmet, bandana, ninjaHood, cowboyHat, pithHelmet, visor, towel }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
@@ -1038,6 +1056,9 @@ enum Renderer {
                 c.addPath(CGPath(roundedRect: CGRect(x: ex - 5, y: ey - 4, width: G.eyeSize + 10, height: G.eyeSize + 9), cornerWidth: 6, cornerHeight: 6, transform: nil)); c.fillPath()
                 c.setFillColor(rgb(0x4A3A30)); c.fill(CGRect(x: ex - 1, y: ey - 1, width: 5, height: 2))   // a little shine
             }
+        case .towel:                                        // a folded white towel on the head
+            c.setFillColor(rgb(0xF4F1EA)); c.fill(CGRect(x: 24, y: -9, width: 58, height: 10)); c.fill(CGRect(x: 30, y: -13, width: 46, height: 5))
+            c.setFillColor(rgb(0xC9C4BD)); c.fill(CGRect(x: 24, y: -3, width: 58, height: 2))
         case .ninjaHood:                                    // a black ninja hood with two tails tied at the back
             let cloth = rgb(0x34384E), light = rgb(0x6A7090)         // indigo-black, with a light edge so it reads on black
             c.setFillColor(light); c.fill(CGRect(x: 7, y: -12, width: 93, height: 23)); c.fill(CGRect(x: -16, y: 0, width: 28, height: 13))
@@ -1066,6 +1087,7 @@ enum Renderer {
         costume = snap.world.holiday == .christmas ? .santaHat
             : snap.world.holiday == .halloween && playMoods.contains(snap.mood) ? .ghost : themeCostume(snap.world.theme)
         fruit = Scenery.fruitColor(snap.world.theme)
+        if snap.mood == .bathing && costume != .santaHat { costume = .towel }
         defer { costume = nil; suit = false }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
@@ -1080,7 +1102,7 @@ enum Renderer {
         let visible = mascot && (snap.world.inside == nil || snap.world.inside == .hedge)
         c.saveGState()
         let cx = bounds.minX + snap.x
-        c.translateBy(x: 0, y: -World.lift(snap.x))   // up onto the bridge deck when Claude stands on it
+        c.translateBy(x: 0, y: -World.lift(snap.x) + (snap.mood == .bathing ? 4 : 0))   // up onto a deck; down into the tub
         if snap.mood == .roaming && (snap.world.theme == .moon || snap.world.theme == .ocean) {   // floaty steps
             let hop = snap.world.theme == .moon ? 3.5 : 1.2
             c.translateBy(x: 0, y: -CGFloat(abs(sin(snap.t * (snap.world.theme == .moon ? 3 : 4)))) * CGFloat(hop))
@@ -1189,6 +1211,14 @@ enum Renderer {
 
         case .meditate:
             drawMascot(c, meditatePose(t))
+
+        case .mining:                                       // six swings of the pick, then a gold nugget held up
+            let u = fmod(t, mineCycle)
+            if u < mineSwings { drawMascot(c, workingPose(u), prop: { c in drawPickaxe(c) }) }
+            else { drawMascot(c, nuggetPose(u - mineSwings), prop: { c in drawNugget(c, u - mineSwings) }) }
+
+        case .bathing:
+            drawMascot(c, bathPose(t))
 
         case .captain:                                      // on deck, looking out to sea
             drawMascot(c, watchPose(t))
@@ -1525,6 +1555,26 @@ enum Renderer {
         c.fill(CGRect(x: 104 - s / 2, y: 30 - s / 2, width: s, height: s))
         c.setFillColor(rgb(0x5A3E2A))
         c.fill(CGRect(x: 103, y: 30 - s / 2 - 4, width: 2, height: 4))
+    }
+
+    /// A pickaxe for the reaching arm: a wooden handle and a curved iron head with two points.
+    private static func drawPickaxe(_ c: CGContext) {
+        c.setFillColor(C.wood); c.fill(CGRect(x: 110, y: 2, width: 5, height: 32))
+        c.setFillColor(C.steel)
+        c.beginPath(); c.move(to: CGPoint(x: 92, y: 4)); c.addQuadCurve(to: CGPoint(x: 133, y: 4), control: CGPoint(x: 112.5, y: -10))
+        c.addLine(to: CGPoint(x: 112.5, y: 2)); c.closePath(); c.fillPath()
+        c.setFillColor(C.steelDark); c.fill(CGRect(x: 109, y: -3, width: 7, height: 6))
+        c.setFillColor(C.clay)
+        c.fill(CGRect(x: G.rArm.minX, y: G.rArm.minY, width: G.rArm.width + 11, height: G.rArm.height))
+    }
+
+    /// A gold nugget in the raised hand, with a glint.
+    private static func drawNugget(_ c: CGContext, _ t: Double) {
+        let x = G.rArm.maxX - 2, y = G.rArm.midY - 5                                 // in the hand, held out in front
+        c.setFillColor(rgb(0xE8B83A)); c.fill(CGRect(x: x, y: y, width: 13, height: 10)); c.fill(CGRect(x: x + 2, y: y - 2, width: 8, height: 2))
+        c.setFillColor(rgb(0xF7E08A)); c.fill(CGRect(x: x + 2, y: y + 1, width: 4, height: 3))
+        c.setFillColor(rgb(0xB8862A)); c.fill(CGRect(x: x + 8, y: y + 6, width: 5, height: 4))
+        if Int(t * 6) % 2 == 0 { c.setFillColor(rgb(0xFFF6C8)); c.fill(CGRect(x: x + 14, y: y - 4, width: 3, height: 3)); c.fill(CGRect(x: x - 4, y: y + 2, width: 2, height: 2)) }
     }
 
     private static func drawHammer(_ c: CGContext) {

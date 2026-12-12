@@ -99,6 +99,8 @@ func testOwnPlacesPerWorld() {
     check(World.has(.ship) && !World.has(.river), "pirate: a ship on the sea, no pier")
     World.layout = .western
     check(!World.has(.river) && !World.has(.hedge) && !World.hidingPlaces.contains(.hedge), "west: no creek, no barrels")
+    check(World.has(.mine) && World.has(.tub) && Surprise(kind: .train, t: Surprise(kind: .train).length).x + 55 < World.fixedX[.mine]! - 9,
+          "west: a gold mine, a tub, and the train runs all the way into the mine")
     World.layout = .jungle
     check(World.has(.temple) && !World.has(.tent) && !World.hasBall && !World.has(.river), "jungle: a temple, sleeps at home, no ball, no bridge")
     World.layout = .village

@@ -585,16 +585,40 @@ extension Scenery {
     private static func western(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
         let X = World.fixedX
         p.px(x0, -1, 1004, 1, 0xA88A5A, 0.4)
-        let ridge: [(CGFloat, CGFloat)] = [(0, 4), (60, 9), (130, 6), (200, 12), (290, 7), (380, 11), (470, 8), (560, 13), (650, 9), (740, 12), (830, 7), (920, 10), (1004, 6)]
-        for (a, b) in zip(ridge, ridge.dropFirst()) {                   // far mountains, very faint
-            p.poly([(x0 + a.0, 0), (x0 + b.0, 0), (x0 + b.0, b.1), (x0 + a.0, a.1)], 0x3A4A5A, 0.22)
+        // Far off: red-rock mesas and buttes, faint.
+        for (mx, mw, mh, top) in [(10.0, 70.0, 11.0, 50.0), (130, 30, 16, 14), (230, 110, 9, 80), (420, 26, 18, 12), (520, 90, 12, 64),
+                                  (660, 40, 15, 22), (740, 120, 10, 90), (900, 34, 17, 16), (950, 60, 9, 44)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+            let x = x0 + mx
+            p.poly([(x, 0), (x + mw, 0), (x + mw - (mw - top) / 2, mh), (x + (mw - top) / 2, mh)], 0x7A4030, 0.3)
+            p.px(x + (mw - top) / 2, mh - 1.2, top, 1.2, 0x8A4A32, 0.35)
+            p.px(x + (mw - top) / 2 + 2, mh * 0.55, top * 0.6, 0.6, 0x4A2A20, 0.3)
         }
-        for i in 0..<18 { let px = x0 + CGFloat(i) * 57 + 8; p.poly([(px, 0), (px + 4, 0), (px + 2, 5 + CGFloat(i % 3))], 0x2A3A2A, 0.3) }   // pines
         for i in 0..<9 {                                                 // a telegraph line along the back
             let px = x0 + 20 + CGFloat(i) * 120
             p.px(px, 0, 1, 18, 0x4A3A2A, 0.55); p.px(px - 3, 16, 7, 0.8, 0x4A3A2A, 0.55)
             if i < 8 { p.c.setStrokeColor(rgb(0x4A3A2A).copy(alpha: 0.4)!); p.c.setLineWidth(0.4)
                 p.c.move(to: CGPoint(x: px + 3, y: p.groundY - 16.5)); p.c.addQuadCurve(to: CGPoint(x: px + 117, y: p.groundY - 16.5), control: CGPoint(x: px + 60, y: p.groundY - 13)); p.c.strokePath() }
+        }
+        // The mine railway: rails and ties from the gold mine to the right edge.
+        let mc = x0 + X[.mine]!
+        for k in stride(from: mc - 4, to: x0 + 1004, by: 5) { p.px(k, -0.4, 2.4, 0.8, 0x4A3220, 0.8) }
+        p.px(mc - 4, 0.4, x0 + 1004 - mc + 4, 0.5, 0x8A8E96, 0.8)
+        // The gold mine: a rocky hill, a dark mouth framed with timber, a lamp; the train goes in here.
+        p.c.setFillColor(rgb(0x7A5A3A)); p.c.fillEllipse(in: CGRect(x: mc - 28, y: p.groundY - 22, width: 56, height: 44))
+        p.c.setFillColor(rgb(0x8A6A44)); p.c.fillEllipse(in: CGRect(x: mc - 20, y: p.groundY - 18, width: 26, height: 20))
+        for (rx, ry) in [(-20.0, 4.0), (12, 9), (-8, 15), (18, 3)] as [(CGFloat, CGFloat)] { p.px(mc + rx, ry, 4, 2, 0x5A4228) }
+        p.px(mc - 9, 0, 18, 14, 0x0A0806)
+        if let s = w.surprise, s.kind == .train {
+            p.c.saveGState(); p.c.clip(to: CGRect(x: mc - 9, y: 0, width: 2000, height: p.groundY + 2))
+            mineTrain(p, x0 + s.x, t); p.c.restoreGState()
+            p.px(mc - 9, 0, 18, 14, 0x0A0806, 0.75)                     // the train fades into the dark
+        }
+        p.px(mc - 11, 0, 2.2, 15, 0x6A4A2A); p.px(mc + 8.8, 0, 2.2, 15, 0x6A4A2A); p.px(mc - 12, 14, 24, 2.4, 0x5A3A20)
+        p.px(mc - 12, 16.2, 24, 0.5, 0x3A2818)
+        p.px(mc + 12, 9, 0.6, 3, 0x3A3A3A); p.px(mc + 11.2, 6.5, 2.2, 2.6, 0xF2C14E, 0.55 + 0.2 * CGFloat(sin(t * 3)))   // lamp
+        if let m = w.mineT, fmod(m, mineCycle) < mineSwings, fmod(fmod(m, mineCycle), 0.72) > 0.58 {                         // chips fly off the rock
+            let u = CGFloat((fmod(fmod(m, mineCycle), 0.72) - 0.58) / 0.14)
+            for k in 0..<4 { p.px(mc + 16 + CGFloat(k) * 1.5 * u, 6 + CGFloat(k) * 1.6 * u, 1, 1, k == 1 ? 0xF2C14E : 0xA88A5A) }
         }
         // Tall: a railroad water tower: a wooden tank with iron bands on a trestle, a spout.
         let wx = x0 + X[.tree]!, dx = shake(w, .tree, dur: 0.6)
@@ -623,14 +647,41 @@ extension Scenery {
             p.px(sk - 2, 14, 4, 2.4, 0x1A1A20); p.px(sk + 1.6, 15.6, 1.8, 1.6, 0x1A1A20); p.px(sk + 3.2, 16, 1, 0.6, 0x5A5A50)
             p.px(sk - 3.6, 14.6, 1.8, 0.8, 0x1A1A20); p.px(sk + 2.2, 16.4, 0.5, 0.5, 0xC9C4BD)
         }
-        // A gunsmith's rack by the house: two rifles, a hat and a gun belt hung on pegs.
-        let gr = x0 + 392
-        p.px(gr - 9, 0, 1.4, 14, 0x5A3A20); p.px(gr + 8, 0, 1.4, 14, 0x5A3A20); p.px(gr - 10, 13, 20, 1.4, 0x6A4A2A); p.px(gr - 9, 2, 18, 1, 0x6A4A2A)
-        for rx in [gr - 5, gr + 1] {
-            p.px(rx, 3, 1.6, 4, 0x7A4A22); p.px(rx + 0.4, 7, 0.9, 6.5, 0x3A3A40); p.px(rx - 0.4, 3, 2.2, 1.2, 0x7A4A22)
+        // A gunsmith's armory cabinet: a tall wooden case with four rifles standing, two revolvers hanging, ammo
+        // boxes below and a crossed-rifles sign on top (no words).
+        let ac = x0 + 400
+        p.px(ac - 13, 0, 26, 20, 0x5A3A20); p.px(ac - 11.5, 6, 23, 12.5, 0x2A1A10); p.px(ac - 13, 20, 26, 1.4, 0x6A4A2A)
+        p.px(ac - 11.5, 5, 23, 1, 0x6A4A2A)
+        for k in 0..<4 {
+            let rx = ac - 9.5 + CGFloat(k) * 4.2
+            p.px(rx, 6.5, 2, 3.5, 0x8A5A2A); p.px(rx + 0.6, 10, 0.9, 7.5, 0x5A5E66); p.px(rx + 0.4, 17, 1.3, 0.6, 0x8A8E96)
         }
-        p.px(gr + 4.5, 6, 3, 5, 0x6A4228); for k in 0..<3 { p.px(gr + 5, 6.8 + CGFloat(k) * 1.4, 2, 0.6, 0xC9A25A) }   // gun belt with cartridges
-        p.px(gr - 8.5, 14.4, 6, 1, 0x4A3020); p.px(gr - 7.5, 15.4, 4, 1.6, 0x4A3020)                                    // a hat on top
+        p.px(ac + 5.5, 12, 3.4, 1.8, 0x5A5E66); p.px(ac + 5.5, 10.5, 1.4, 1.6, 0x8A5A2A)                                      // revolvers
+        p.px(ac + 5.5, 15.5, 3.4, 1.8, 0x5A5E66); p.px(ac + 5.5, 14, 1.4, 1.6, 0x8A5A2A)
+        for k in 0..<3 { p.px(ac - 11 + CGFloat(k) * 7.5, 0.6, 6, 3.8, k == 1 ? 0x8A6A3A : 0x7A5A30); p.px(ac - 9.5 + CGFloat(k) * 7.5, 2, 3, 1, 0xC9A25A) }
+        p.px(ac - 7, 21.4, 14, 5, 0x6A4A2A); p.px(ac - 6, 22.4, 12, 3, 0xC9B48A)                                               // the sign
+        p.c.setStrokeColor(rgb(0x3A2818)); p.c.setLineWidth(0.7)
+        p.c.move(to: CGPoint(x: ac - 4, y: p.groundY - 22.8)); p.c.addLine(to: CGPoint(x: ac + 4, y: p.groundY - 25.2)); p.c.strokePath()
+        p.c.move(to: CGPoint(x: ac - 4, y: p.groundY - 25.2)); p.c.addLine(to: CGPoint(x: ac + 4, y: p.groundY - 22.8)); p.c.strokePath()
+        // Saguaros and a prickly pear in the open (behind Claude).
+        for (cx, h) in [(455.0, 17.0), (700, 14)] as [(CGFloat, CGFloat)] {
+            let x = x0 + cx
+            p.px(x - 1.6, 0, 3.2, h, 0x4E7A3A); p.px(x - 0.4, 0, 0.8, h, 0x5E8A46)
+            p.px(x - 6, h * 0.45, 4.4, 2.4, 0x4E7A3A); p.px(x - 6, h * 0.45, 2.4, h * 0.35, 0x4E7A3A)
+            p.px(x + 1.6, h * 0.6, 4, 2.2, 0x4E7A3A); p.px(x + 3.4, h * 0.6, 2.2, h * 0.3, 0x4E7A3A)
+            p.px(x - 1.2, h, 2.4, 0.8, 0xE8668C, 0.8)
+        }
+        let pp = x0 + 610
+        for (bx, by) in [(-3.0, 0.0), (1.5, 1.5), (-1, 4.5)] as [(CGFloat, CGFloat)] {
+            p.c.setFillColor(rgb(0x5E8A46)); p.c.fillEllipse(in: CGRect(x: pp + bx - 2.4, y: p.groundY - by - 5, width: 4.8, height: 5))
+        }
+        p.px(pp - 1.4, 9, 1.4, 1.2, 0xC8305A); p.px(pp + 2.4, 6.4, 1.4, 1.2, 0xC8305A)
+        // The bathtub: a wooden tub with iron hoops, a stool with soap beside it.
+        let tc = x0 + X[.tub]!, td = shake(w, .tub)
+        if !w.bathing { tubFront(p, tc + td, t) } else { p.px(tc - 11, 0, 22, 9, 0x5A3A20) }
+        p.px(tc + 15, 0, 1, 4, 0x6A4A2A); p.px(tc + 20, 0, 1, 4, 0x6A4A2A); p.px(tc + 14, 4, 8, 1, 0x7A5A3A); p.px(tc + 16, 5, 3, 1.4, 0xE8C8D8)
+        // A horse tied to a post by the wagon: it swishes its tail and now and then lowers its head to graze.
+        horse(p, x0 + 842, t)
         // A wanted-poster board: blank sketches pinned up (no words).
         let wb = x0 + 500
         p.px(wb - 1, 0, 1.2, 10, 0x5A3A20); p.px(wb + 12, 0, 1.2, 10, 0x5A3A20); p.px(wb - 2, 9, 16, 9, 0x6A4A2A); p.px(wb - 2.5, 17.6, 17, 1.2, 0x4A3020)
@@ -669,6 +720,54 @@ extension Scenery {
         campfire(p, fc, w, t)
         p.px(fc - 10, 0, 1, 24, 0x4A3020); p.px(fc + 9, 0, 1, 24, 0x4A3020); p.px(fc - 10, 23, 20, 1, 0x4A3020)
         p.px(fc - 3, 19, 6, 4, 0x5A6670); p.px(fc + 3, 20.5, 2, 1, 0x5A6670)
+    }
+
+    /// The tub's front: drawn in front of Claude while it bathes, so only its top half shows; bubbles on top.
+    static func tubFront(_ p: Pen, _ x: CGFloat, _ t: Double) {
+        p.px(x - 12, 0, 24, 9, 0x8A5A2A); p.px(x - 12.5, 8.4, 25, 1.2, 0x6A4228)
+        for k in stride(from: -10.0, to: 12.0, by: 4.0) { p.px(x + CGFloat(k), 0, 0.5, 8.4, 0x6A4228) }
+        for y in [2.0, 6.0] as [CGFloat] { p.px(x - 12, y, 24, 0.9, 0x4A4E56) }
+        for k in 0..<5 {
+            let u = (t * 0.4 + Double(k) / 5).truncatingRemainder(dividingBy: 1)
+            p.c.setFillColor(rgb(0xF4F1EA).copy(alpha: 0.85 * (1 - CGFloat(u)))!)
+            p.c.fillEllipse(in: CGRect(x: x - 10 + CGFloat(k) * 4.6, y: p.groundY - 10.5 - CGFloat(u) * 5, width: 2.6, height: 2.6))
+        }
+        p.px(x - 11, 9.6, 22, 1, 0xF4F1EA, 0.9)                                                       // foam
+    }
+
+    /// A little steam engine pulling three ore carts, chuffing smoke.
+    private static func mineTrain(_ p: Pen, _ x: CGFloat, _ t: Double) {
+        p.px(x, 1, 16, 7, 0x2A2A30); p.px(x + 10, 1, 7, 11, 0x3A3A42); p.px(x + 10.5, 7.5, 5, 2.6, 0xF2C14E, 0.6)   // engine, cab
+        p.px(x + 2, 8, 2.4, 4, 0x2A2A30); p.px(x + 1.4, 12, 3.6, 1.2, 0x2A2A30); p.px(x - 1.5, 1, 2, 2.4, 0x8A2A22)  // stack, cowcatcher
+        p.px(x + 1, 3.6, 15, 0.6, 0xC9A25A)
+        for wx in [x + 3, x + 8, x + 13] { p.c.setFillColor(rgb(0x5A1A16)); p.c.fillEllipse(in: CGRect(x: wx - 1.6, y: p.groundY - 3.2, width: 3.2, height: 3.2)) }
+        for k in 0..<3 {
+            let cx = x + 19 + CGFloat(k) * 11
+            p.px(cx, 1.4, 9, 4.5, 0x6A4A2A); p.px(cx + 0.5, 5.9, 8, 1.4, 0xC9A25A); p.px(cx + 2, 7, 2, 1, 0xE8C23D)
+            for wx in [cx + 2, cx + 7] { p.c.setFillColor(rgb(0x2A2A30)); p.c.fillEllipse(in: CGRect(x: wx - 1.3, y: p.groundY - 2.6, width: 2.6, height: 2.6)) }
+            p.px(cx - 2, 2.4, 2, 0.6, 0x3A3A3A)
+        }
+        for j in 0..<4 {
+            let u = (t * 0.9 + Double(j) / 4).truncatingRemainder(dividingBy: 1)
+            p.px(x + 2.5 + CGFloat(u) * 12, 13 + CGFloat(u) * 8, 3 + CGFloat(u) * 3, 2, 0xC9C4BD, 0.5 * (1 - CGFloat(u)))
+        }
+    }
+
+    /// A brown horse standing by a tie post.
+    private static func horse(_ p: Pen, _ x: CGFloat, _ t: Double) {
+        let graze = fmod(t, 14) > 10, tail = CGFloat(sin(t * 2.2)) * (fmod(t, 5) < 1.5 ? 1.2 : 0.3)
+        p.px(x + 19, 0, 1.4, 9, 0x5A3A20); p.px(x + 18.4, 8.4, 2.6, 0.8, 0x4A3020)                       // tie post
+        for lx in [x - 9, x - 6, x + 5, x + 8] { p.px(lx, 0, 1.8, 7, 0x6A3A20); p.px(lx - 0.2, 0, 2.2, 1, 0x2A1A10) }
+        p.c.setFillColor(rgb(0x8A4A26)); p.c.fillEllipse(in: CGRect(x: x - 11, y: p.groundY - 13, width: 23, height: 7.5))
+        p.px(x - 7, 9.4, 12, 1, 0xA85A30, 0.6)
+        let hy: CGFloat = graze ? 3 : 0
+        p.poly([(x + 8, 11), (x + 11, 9), (x + 15, 15 - hy), (x + 12.5, 16.5 - hy)], 0x8A4A26)               // neck
+        p.px(x + 12, 14 - hy, 6.5, 3, 0x8A4A26); p.px(x + 17, 14.2 - hy, 1.5, 1.6, 0x6A3A20)                   // head, muzzle
+        p.px(x + 13.4, 16.6 - hy, 1, 1.4, 0x6A3A20); p.px(x + 14.4, 15.6 - hy, 0.8, 0.8, 0x1A1410)             // ear, eye
+        p.poly([(x + 9, 11), (x + 12.5, 16.5 - hy), (x + 11.5, 17 - hy), (x + 7.5, 12)], 0x2A1A10)              // mane
+        p.poly([(x - 11, 10.5), (x - 12, 10), (x - 14.5 + tail, 3), (x - 12.5 + tail, 3.2)], 0x2A1A10)          // tail
+        p.px(x + 17, 13.5 - hy, 2.2, 0.5, 0x4A3020); p.px(x + 19, 8.8, 0.5, 5, 0x4A3020, 0.7)                   // rope to the post
+        p.px(x - 4, 12, 7, 2, 0x5A3A20); p.px(x - 3, 13.4, 5, 0.8, 0x7A5A3A)                                    // saddle blanket
     }
 
     // MARK: Dino jungle: rainforest plants on the left, a cycad, a hut on stilts, a swamp with a log bridge,

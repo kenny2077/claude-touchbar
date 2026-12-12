@@ -703,6 +703,7 @@ func testWorldSpecials() {
     check(j.contains(.meditate) && !j.contains(.kicking), "jungle: meditating at the temple; no football")
     let (we, _, _) = seen(.western)
     check(!we.contains(.fishing) && !we.contains(.kicking) && !we.contains(.eating), "west: no water, football or fruit")
+    check(we.contains(.mining) && we.contains(.bathing), "west: digging for gold and a bath in the tub")
     let (c, _, _) = seen(.cyber)
     check(c.contains(.noodles) && c.contains(.vending) && c.contains(.arcade) && c.contains(.visiting) && !c.contains(.fishing),
           "city: noodles, vending machine, arcade, a home to visit; no fishing")

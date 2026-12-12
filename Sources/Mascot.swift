@@ -989,6 +989,7 @@ enum Renderer {
         case .village: return nil
         case .jungle: return .pithHelmet
         case .cyber: return .visor
+        case .blocks: return nil
         }
     }
     private static let playMoods: Set<Mood> = Set(Mood.groups.filter { ["Idle", "World", "Seasons & surprises", "World specials", "Touch"].contains($0.0) }

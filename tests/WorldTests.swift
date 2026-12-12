@@ -78,8 +78,8 @@ func testHolidays() {
 func testWeeklyWorlds() {
     var repeats = 0
     for block in 0..<30 {
-        let ws = (0..<7).map { weeklyTheme(week: block * 7 + $0) }
-        check(Set(ws).count == 7, "every 7 weeks show all 7 worlds (block \(block))")
+        let n = WorldTheme.allCases.count, ws = (0..<n).map { weeklyTheme(week: block * n + $0) }
+        check(Set(ws).count == n, "every block of weeks shows every world once (block \(block))")
     }
     for w in 0..<400 where weeklyTheme(week: w) == weeklyTheme(week: w + 1) { repeats += 1 }
     check(repeats == 0, "never the same world two weeks in a row")

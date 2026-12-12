@@ -338,7 +338,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         }
         item("A new world every week", "auto", choice == "auto", #selector(pickWorld(_:)))
         for (group, worlds) in [("Home and nearby", [WorldTheme.riverside, .village]),
-                                ("Adventures", [WorldTheme.pirate, .jungle]),
+                                ("Adventures", [WorldTheme.pirate, .jungle, .blocks]),
                                 ("Far away", [WorldTheme.moon, .ocean, .cyber])] {
             worldMenu.addItem(.separator()); worldMenu.addItem(.sectionHeader(title: group))
             for th in worlds { item(th.title, th.rawValue, choice == th.rawValue, #selector(pickWorld(_:))) }

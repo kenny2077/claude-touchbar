@@ -441,7 +441,7 @@ final class Director {
         if catNext == nil { catNext = now + 300 + ambient.unit() * 600 }
         guard World.hasPet else { world.cat = nil; return }
         guard var cat = world.cat else {
-            if now >= catNext! { world.cat = Cat(x: World.maxX + 30, phase: .walkIn); catWillFollow = ambient.next() % 3 == 0 }
+            if now >= catNext! { world.cat = Cat(x: World.maxX + 30, phase: .walkIn); catWillFollow = ambient.next() % 3 == 0 && world.theme != .blocks }   // the chicken only wanders
             return
         }
         func move(to target: CGFloat, speed: CGFloat) -> Bool {
@@ -550,7 +550,7 @@ final class Director {
 
     /// The bird: lands on the tree every 3-7 min, stays up to 2 min, flies off when Claude comes near the tree.
     private func stepBird(now: Double, dt: Double) {
-        guard world.theme != .cyber else { world.bird = nil; return }   // no drones over the city
+        guard world.theme != .cyber && world.theme != .blocks else { world.bird = nil; return }   // no drones over the city
         if birdNext == nil { birdNext = now + 180 + ambient.unit() * 240 }
         guard var b = world.bird else {
             if now >= birdNext! && abs(x - World.fixedX[.tree]!) > 60 { world.bird = Bird(phase: .flyIn, k: 0) }

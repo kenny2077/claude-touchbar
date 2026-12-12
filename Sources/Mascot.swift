@@ -988,8 +988,6 @@ enum Renderer {
     static var costume: Costume?
     static var fruit: UInt32 = 0xC8463D
     static var suit = false             // the moon: Claude in a white spacesuit
-    /// How far a hat may rise above the head (body units) without leaving the bar: less on a bridge or a deck.
-    static var hatRoom: CGFloat = 16
     private static let suitWhite = rgb(0xE8E8EC)
     /// What Claude wears in each world.
     static func themeCostume(_ t: WorldTheme) -> Costume? {
@@ -1051,15 +1049,14 @@ enum Renderer {
                 c.addPath(CGPath(roundedRect: CGRect(x: ex - 5, y: ey - 4, width: G.eyeSize + 10, height: G.eyeSize + 9), cornerWidth: 6, cornerHeight: 6, transform: nil)); c.fillPath()
                 c.setFillColor(rgb(0x4A3A30)); c.fill(CGRect(x: ex - 1, y: ey - 1, width: 5, height: 2))   // a little shine
             }
-        case .wizardHat:                                    // a blue wizard's hat standing up, its tip leaning a little, gold stars
-            let h = hatRoom, mid = 5 - (5 + h) * 0.55
+        case .wizardHat:                                    // a blue wizard's hat, its tip flopped over, gold stars
             c.setFillColor(rgb(0x2A3A9A))
             c.fill(CGRect(x: -6, y: 5, width: 119, height: 5))
-            c.beginPath(); c.move(to: CGPoint(x: 18, y: 5)); c.addLine(to: CGPoint(x: 90, y: 5)); c.addLine(to: CGPoint(x: 80, y: mid))
-            c.addLine(to: CGPoint(x: 74, y: -h)); c.addLine(to: CGPoint(x: 66, y: -h + 2)); c.addLine(to: CGPoint(x: 50, y: mid)); c.closePath(); c.fillPath()
-            c.setFillColor(rgb(0x3A4CB8)); c.fill(CGRect(x: 36, y: mid + 2, width: 10, height: 5))           // light on the left side
+            c.beginPath(); c.move(to: CGPoint(x: 18, y: 5)); c.addLine(to: CGPoint(x: 90, y: 5)); c.addLine(to: CGPoint(x: 72, y: -10))
+            c.addLine(to: CGPoint(x: 100, y: -8)); c.addLine(to: CGPoint(x: 104, y: -14)); c.addLine(to: CGPoint(x: 60, y: -17)); c.closePath(); c.fillPath()
+            c.setFillColor(rgb(0x3A4CB8)); c.fill(CGRect(x: 30, y: -6, width: 14, height: 5))
             c.setFillColor(rgb(0xE8C25A)); c.fill(CGRect(x: 18, y: 1, width: 72, height: 4))
-            c.fill(CGRect(x: 58, y: mid + 1, width: 5, height: 5)); c.fill(CGRect(x: 72, y: -3, width: 4, height: 4)); c.fill(CGRect(x: 70, y: -h + 1, width: 5, height: 5))
+            c.fill(CGRect(x: 52, y: -9, width: 5, height: 5)); c.fill(CGRect(x: 70, y: -3, width: 4, height: 4)); c.fill(CGRect(x: 100, y: -10, width: 6, height: 6))
         case .minerHat:                                     // a yellow hard hat with a lamp
             c.setFillColor(rgb(0xE8B82A)); c.fill(CGRect(x: 12, y: -14, width: 83, height: 14)); c.fill(CGRect(x: 4, y: -3, width: 99, height: 4))
             c.setFillColor(rgb(0xC89820)); c.fill(CGRect(x: 50, y: -14, width: 7, height: 11))
@@ -1088,7 +1085,6 @@ enum Renderer {
         let s = bounds.height / (G.ground + 3 - top)
         let s0 = bounds.height / G.viewUnits
         let groundY = bounds.minY + (G.ground - G.viewTop) * s0
-        hatRoom = max(5, min(16, -G.viewTop - 4 - World.lift(snap.x) / s0))
 
         c.saveGState()
         c.clip(to: bounds)

@@ -16,6 +16,7 @@ extension Scenery {
         case .pirate, .jungle: return 0x8A6A3A   // a coconut
         case .cyber: return 0x4FD8E8       // a can
         case .blocks: return 0xD8303A      // an apple
+        case .dungeon: return 0x9A4FE8     // a potion
         }
     }
 
@@ -76,6 +77,7 @@ extension Scenery {
         case .jungle: jungle(p, x0, w, t)
         case .cyber: cyber(p, x0, w, t)
         case .blocks: blocks(p, x0, w, t)
+        case .dungeon: dungeon(p, x0, w, t)
         }
     }
 
@@ -85,6 +87,7 @@ extension Scenery {
         switch w.theme {
         case .riverside: break
         case .moon, .blocks: break                                     // no hiding spot on the left
+        case .dungeon: portcullis(p, cx, w, t)
         case .ocean:                                                   // a kelp bed: tall golden fronds with little gas bladders
             for (i, bx) in ([-13, -7, -1, 5, 11] as [CGFloat]).enumerated() {
                 let h = CGFloat([24, 28, 22, 27, 20][i])
@@ -811,7 +814,7 @@ extension Scenery {
             let hx = d < 0 ? x - 9 : x + 4
             p.px(hx, 5, 5, 4, 0x6AAA4A); p.px(hx + (d < 0 ? 1 : 3), 7, 1, 1, 0x1A1410)
             p.px(d < 0 ? x + 4 : x - 9, 2.5 + wag, 5, 2, 0x5A9A3A)
-        case .blocks: break                                             // no pet here
+        case .blocks, .dungeon: break                                   // no pet here
         case .cyber:                                                    // a robot cat
             let d: CGFloat = moving ? cat.dir : 1
             p.px(x - 5, 2.5, 10, 3.5, 0x8A929C)
@@ -837,7 +840,7 @@ extension Scenery {
     /// The bird's role: a little drone, a fish, a parrot, a swallow, a hawk, a pterosaur or a neon drone.
     static func themedFlyer(_ p: Pen, _ treeX: CGFloat, _ w: WorldState, _ t: Double) {
         guard let b = w.bird else { return }
-        let perch = w.theme == .moon ? (treeX + 104, CGFloat(14)) : (treeX + 31, CGFloat(19))   // moon: beside the greenhouse
+        let perch = w.theme == .moon ? (treeX + 104, CGFloat(14)) : w.theme == .dungeon ? (treeX + 77, CGFloat(26)) : (treeX + 31, CGFloat(19))   // moon: beside the greenhouse; dungeon: hanging from the ceiling
         var bx = perch.0, by = perch.1
         switch b.phase {
         case .flyIn: let k = CGFloat(power2Out(b.k)); bx = perch.0 - 120 * (1 - k); by = perch.1 + 9 * (1 - k) * (1 - k)
@@ -846,6 +849,7 @@ extension Scenery {
         }
         let up = b.phase != .perched && Int(t * 12) % 2 == 0
         switch w.theme {
+        case .dungeon: bat(p, bx, by, flying: b.phase != .perched, up: up)
         case .moon, .cyber, .blocks:                                    // a drone with a blinking light
             p.px(bx - 1, by + 1, 5, 2, 0x8A929C); p.px(bx - 3, by + 3, 9, 0.6, 0x5E6670)
             p.px(bx - 3, by + 3.6, 2, 0.5, 0xC9CED6, up ? 1 : 0.4); p.px(bx + 4, by + 3.6, 2, 0.5, 0xC9CED6, up ? 0.4 : 1)
@@ -877,7 +881,7 @@ extension Scenery {
         case .pirate, .jungle: round(theme: w.theme)
         case .village: round(0xF4F1EA); p.px(x + 1, b + 2.5, 5, 1, 0xC8302A); p.px(x + 3 - CGFloat(spin) * 0.5, b + 0.5, 1, 5, 0x3A7AD8)
         case .cyber: round(0x15161E); p.px(x + 1, b + 2.5, 5, 1, 0xE84FA8, 0.9); p.px(x + 3, b + 0.5, 1, 5, 0x4FD8E8, 0.6)
-        case .riverside, .blocks: break
+        case .riverside, .blocks, .dungeon: break
         }
         func round(theme: WorldTheme) {
             round(theme == .pirate ? 0x6A4A2A : 0xC9B84A)

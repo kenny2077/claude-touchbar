@@ -10,6 +10,7 @@ enum Prop: Int, CaseIterable {
     case ship                            // the pirate island
     case temple                          // the dino jungle
     case mine                            // the block world
+    case die, chests, dragon             // the dungeon
     case vending, arcade                 // the neon city
 }
 
@@ -28,6 +29,7 @@ enum World {
         .jungle: [.hedge: 40, .tree: 170, .cottage: 320, .temple: 790, .campfire: 920],
         .moon: [.tree: 120, .cottage: 290, .dish: 610, .garage: 750, .rocket: 890],
         .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .reef: 810],
+        .dungeon: [.hedge: 40, .tree: 120, .cottage: 220, .die: 480, .river: 610, .chests: 730, .dragon: 900],
         .blocks: [.tree: 70, .cottage: 190, .river: 580, .mine: 895],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
     ]
@@ -44,7 +46,7 @@ enum World {
     static var hasFire: Bool { [.riverside, .pirate, .jungle].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
-                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110,
+                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110, .die: 16, .chests: 44, .dragon: 110,
                                   .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140
@@ -103,7 +105,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks
+    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -114,6 +116,7 @@ enum WorldTheme: String, CaseIterable {
         case .jungle: return "Dino jungle"
         case .cyber: return "Neon city"
         case .blocks: return "Block world"
+        case .dungeon: return "Dungeon"
         }
     }
     /// Only these worlds turn through the four seasons; the others keep one look.

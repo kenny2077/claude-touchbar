@@ -369,8 +369,8 @@ extension Scenery {
         if s == .winter { x = -a + 4; while x < a - 4 { p.px(rc + x, World.archLift(rc + x, rc) + 3.1, 1, 0.4, Vz.snow, 0.8); x += 1 } }
     }
 
-    /// The sleeping spot: a pavilion with vermilion pillars, a tiled roof with turned-up eaves and a bamboo blind, in
-    /// a grove of bamboo whose leaves sway.
+    /// The sleeping spot: a pavilion with vermilion pillars and a tiled roof with turned-up eaves, in a grove of bamboo
+    /// whose leaves sway.
     private static func pavilion(_ p: Pen, _ sc: CGFloat, _ w: WorldState, _ t: Double) {
         let s = w.season, sd = shake(w, .tent), door = sc - 11
         for (i, (bx, h)) in [(-44.0, 25.0), (-38, 21), (-48, 17), (33, 24), (39, 27), (45, 20), (50, 15)].enumerated() as EnumeratedSequence<[(CGFloat, CGFloat)]> {
@@ -407,10 +407,8 @@ extension Scenery {
                 return x >= 2 && x <= 53 ? Vz.stone : nil
             }
             for c in [8, 27, 46] where x >= c && x <= c + 1 { return x == c ? Vz.redHi : Vz.red }                // pillars
-            if x >= 10 && x <= 26 && y >= 10 && y <= 15 { return y % 2 == 0 ? 0xC8A86A : 0xA88A4A }            // a bamboo blind
             return nil
         }, sc - 28 + sd)
-        p.px(door - 6, 3, 12, 6, 0x2A2420, 0.35)
         sleepState(p, door, w, t, top: 18)
     }
 

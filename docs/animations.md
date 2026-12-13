@@ -76,7 +76,7 @@ the planks.
 
 ## Worlds
 
-Nine worlds take turns, one a week in a random order (each block of nine weeks shows all of them, never the
+Ten worlds take turns, one a week in a random order (each block of ten weeks shows all of them, never the
 same one twice in a row), or pick one in the menu bar under **World**. Each world has its own places, and Claude
 only does what makes sense there (no football on the moon, no fishing in the city). Only the riverside and the tea
 village turn through the seasons: winter 0-6 h, spring 6-12 h, summer 12-18 h, autumn 18-24 h, or one season picked in
@@ -93,6 +93,7 @@ the menu under **World > Season**.
 | Neon city | Concrete apartment with a neon strip | A slim neon tower | - | Capsule hotel | - | - | - | - | Visor |
 | Block world | A plank house with a cobble footing, a glass window, a spruce roof and a torch | An oak of logs and leaves | Stream, plank bridge | (the house) | - | - | - | - | A miner's hard hat while digging |
 | Dungeon | Claude's room in the wall: an arched door, a barred candle-lit window, a banner | A stone pillar with a torch (a potion drops when tapped) | Channel with glowing cave fish, stone bridge | (the room) | - | - | A bat | - | A wizard's hat |
+| Desert ruins | A temple half-buried in sand: columns, a stone door, two niches that light up | An obelisk with a gilded tip and a red ribbon | A dry gully under a broken stone bridge (Claude hops the gap; sand pours through it) | (the temple) | - | - | A falcon | - | A linen hood and an indigo scarf whose tail streams behind |
 
 World specials:
 
@@ -105,6 +106,7 @@ World specials:
 | Neon city | Claude eats takeout noodles outside its apartment, buys a can, plays the arcade cabinet and climbs the neon tower. Far off: hazy concrete towers and a huge stepped pyramid. Signs are colour fields only, no text. |
 | Block world | An original blocky sandbox: every block has its own pixel texture, lit from the top left. The house and the oak use fine 5 pt blocks; the workshop (a big chest, a furnace with a crafting table on top) is drawn at triple size and the stone hill at double size so they read at a glance. Far hills of blocks in a blue haze. Claude digs out the diamond ore low on the hill with a pickaxe: cracks spread in four stages, the block bursts, Claude holds up the diamond; the ore grows back after four minutes. |
 | Dungeon | An original fantasy dungeon in big pixels with selective outlines. Torches light flickering pools of brick wall; stalactites drip. A portcullis to hide behind, a crystal ball on a clawed stand with purple mist swirling inside, the sword in the stone glowing blue, and a long red dragon asleep along a glinting hoard of coins, gems, a crown and a goblet: its horned head on its front paw, a folded bat wing, spikes down its spine, and a tail that curls up into an arrowhead tip that flicks in its sleep. An open chest of gold stands on the floor beyond. Claude tiptoes up to the hoard for a coin until the dragon opens an eye and lashes its tail, and Claude leaps away; gazes into the crystal ball until a vision flashes; and heaves at the sword (a tired slump, or one time in twenty the sword comes free in a shaft of golden light and Claude dances). Nothing flies by from the sky down here. |
+| Desert ruins | An original sun-washed desert in big pixels: a smooth blue sky, high wisps of cloud, a sun that crosses the bar with the hours, hazy far mesas with a lone ruined tower, pale dunes. Sandstone ruins lit from the upper left carry carved runes of our own (a sun, a wanderer, a river, a gate, a star, a seed): a stone gate to hide behind with cloth banners in the wind, the obelisk, the temple, a dais with broken column stumps, the big dune (ripples on the windward slope, sand blowing off the crest), the broken bridge, and five steles. Claude slides down the dune's slip face sitting, hands up, leaving a track (one time in four it rolls at the foot and wobbles, dizzy); sits on the dais to meditate while its rune glows and gold motes rise; and lays a palm on the first stele: its rune lights and fades, and Claude shrugs, or one time in twenty all five steles wake one after another, pillars of light rise, and the wake runs left through every ruin to the gate, lighting each rune and the far tower's beacon, while Claude watches and dances. A fennec fox peeks out of its burrow and sometimes sits outside; a lizard does push-ups on a fallen column; now and then a loose silk ribbon blows across the sky. Nothing else flies by. |
 
 ## Special days and surprises
 

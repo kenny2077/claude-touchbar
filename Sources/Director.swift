@@ -65,7 +65,8 @@ final class Director {
         (.listening, 3), (.roverRide, 2), (.moonJump, 2),    // the moon
         (.scanning, 3),                                      // under the sea
         (.captain, 3),                                       // the pirate island
-        (.meditate, 3),                                      // the dino jungle
+        (.meditate, 3),                                      // the dino jungle, the desert
+        (.sandSlide, 3), (.activating, 3),                   // the desert
         (.mining, 3),                                        // the block world
         (.sneaking, 2), (.swordPull, 3), (.gazing, 3),       // the dungeon
         (.noodles, 3), (.vending, 2), (.arcade, 2)]          // the neon city
@@ -76,6 +77,7 @@ final class Director {
     static let hopFor = 0.35
     static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2, leafFor = 6.0, bootFor = 1.6, firecrackerFor = 5.0
     static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5, mineFor = mineBreak + 1.8
+    static let slideSpeed: CGFloat = 46, slideCrouch = 0.7, runeFor = 4.6, runeAwakeFor = 8.2
     static let thinkVariants: [Mood] = [.thinking, .pacing]
     static let variantEvery = 5.0, deepThinkingAfter = 20.0
     static let ballFriction: CGFloat = 300, maxFlick: CGFloat = 500, kickSpeed: CGFloat = 220, tapKick: CGFloat = 120
@@ -239,7 +241,11 @@ final class Director {
         case .swordPull: return Plan(mood: m, prop: nil, stand: World.fixedX[.sword]! - 22, facing: 1, duration: 5.6)
         case .gazing: return Plan(mood: m, prop: nil, stand: World.fixedX[.orb]! - 20, facing: 1, duration: 5.2)
         case .mining: return Plan(mood: m, prop: nil, stand: World.diamondX - 21, facing: 1, duration: Self.mineFor)
-        case .meditate: return Plan(mood: m, prop: nil, stand: World.fixedX[.temple]! - 38, facing: 1, duration: randomDuration(10, 16))
+        case .meditate:                                      // before the jungle temple; on the desert dais
+            return Plan(mood: m, prop: nil, stand: World.fixedX[.temple].map { $0 - 38 } ?? World.fixedX[.dais]!, facing: 1,
+                        duration: randomDuration(10, 16))
+        case .sandSlide: return Plan(mood: m, prop: nil, stand: World.fixedX[.dune]! + World.duneCrest, facing: 1, duration: .infinity)
+        case .activating: return Plan(mood: m, prop: nil, stand: World.fixedX[.steles]! - 50, facing: 1, duration: Self.runeFor)
         case .noodles: return Plan(mood: m, prop: nil, stand: World.fixedX[.cottage]! + 40, facing: -1, duration: randomDuration(8, 12))
         case .vending: return Plan(mood: m, prop: nil, stand: World.fixedX[.vending]! - 18, facing: 1, duration: Self.vendFor)
         case .arcade: return Plan(mood: m, prop: nil, stand: World.fixedX[.arcade]! - 20, facing: 1, duration: randomDuration(10, 16))
@@ -295,7 +301,7 @@ final class Director {
         case .visiting: return World.has(.cottage)
         case .climbing: return World.has(.tree)
         case .eating: return World.has(.tree) && World.hasFruit
-        case .fishing: return World.has(.river) || World.has(.ship)
+        case .fishing: return (World.has(.river) && world.theme != .desert) || World.has(.ship)   // the desert gully is dry
         case .warming: return World.has(.campfire)
         case .roasting: return World.has(.campfire) && World.hasFire
         case .kicking, .juggling: return World.hasBall
@@ -307,7 +313,9 @@ final class Director {
         case .moonJump: return world.theme == .moon
         case .scanning: return World.has(.scanner)
         case .captain: return World.has(.ship)
-        case .meditate: return World.has(.temple)
+        case .meditate: return World.has(.temple) || World.has(.dais)
+        case .sandSlide: return World.has(.dune)
+        case .activating: return World.has(.steles)
         case .mining: return World.has(.mine) && world.oreBack == nil
         case .sneaking: return World.has(.dragon)
         case .swordPull: return World.has(.sword)
@@ -333,6 +341,10 @@ final class Director {
         case .sneaking: world.dragonT = 0
         case .swordPull: world.swordT = 0; world.swordFree = rng.next() % 20 == 0
         case .gazing: world.gazeT = 0
+        case .sandSlide: world.slideT = 0; world.slideLand = nil; world.slideTumble = rng.next() % 4 == 0
+        case .activating:                                   // one time in twenty the steles wake
+            world.runeT = 0; world.runeAwake = rng.next() % 20 == 0
+            if world.runeAwake { actEnd = now + Self.runeAwakeFor }
         case .vending: world.vendT = 0
         case .arcade: world.arcadeOn = true
         case .placeBoot:                                            // set down by the door: the flower starts to grow
@@ -350,6 +362,7 @@ final class Director {
         world.doorOpen = false; world.fireBright = false; world.reading = false
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
+        world.slideT = nil; world.slideLand = nil; world.runeT = nil
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -385,6 +398,9 @@ final class Director {
         if let c = world.dragonT { world.dragonT = c + dt }
         if let c = world.swordT { world.swordT = c + dt }
         if let c = world.gazeT { world.gazeT = c + dt }
+        if let c = world.slideT { world.slideT = c + dt }
+        if let c = world.slideLand { world.slideLand = c + dt }
+        if let c = world.runeT { world.runeT = c + dt }
         if let m = world.mineT {                                 // the diamond breaks on the last swing
             if m < mineBreak && m + dt >= mineBreak { world.oreBack = 240 }
             world.mineT = shown == .mining ? m + dt : nil
@@ -537,7 +553,7 @@ final class Director {
         for (kind, at) in surpriseNext where now >= at {
             let ok: Bool, th = world.theme
             switch kind {
-            case _ where th == .dungeon: ok = false                // underground: no sky surprises
+            case _ where th == .dungeon || th == .desert: ok = false   // underground / the open desert: no sky surprises
             case .star: ok = (world.night || th == .moon) && th != .ocean && th != .cyber
             case .ufoTake: ok = World.hasBall && !world.ballHeld && !world.ballTaken && act != .kicking && act != .juggling && activity == .idle
             case .balloon, .plane: ok = th != .moon && th != .ocean
@@ -632,6 +648,13 @@ final class Director {
                [.sleep, .follow].contains(cat.phase), abs(cat.x - x) < 200 {
                 snackGiven = true                                    // a piece for the cat
                 world.snack = Snack(from: x + facing * 10, to: cat.x, t: 0); catWagStart = now + 0.8
+            }
+            if p.mood == .sandSlide {                                // crouch at the crest, slide down the slip face
+                if world.slideLand == nil && now - phaseStart >= Self.slideCrouch,
+                   walk(to: clamp(World.fixedX[.dune]! + World.duneFoot + 4), speed: Self.slideSpeed, dt: dt) { world.slideLand = 0 }
+                if let l = world.slideLand, l >= (world.slideTumble ? 2.4 : 1.6) { plan = nil; pickIdleAct(now); return updateIdle(now: now, dt: 0) }
+                setMood(.sandSlide, now)
+                return
             }
             if p.mood == .kicking {
                 if updateKick(now: now, dt: dt) { plan = nil; pickIdleAct(now) }

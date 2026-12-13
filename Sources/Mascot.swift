@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -80,11 +80,13 @@ enum Mood: String, CaseIterable {
         case .moonJump: return "Moon jump (moon)"
         case .scanning: return "Scanning plants (sea)"
         case .captain: return "On the ship (pirate)"
-        case .meditate: return "Meditating (jungle)"
+        case .meditate: return "Meditating (jungle, desert)"
         case .mining: return "Mining a diamond (blocks)"
         case .sneaking: return "Sneaking up on the dragon (dungeon)"
         case .swordPull: return "The sword in the stone (dungeon)"
         case .gazing: return "Crystal ball (dungeon)"
+        case .sandSlide: return "Sliding down the dune (desert)"
+        case .activating: return "Waking the steles (desert)"
         case .noodles: return "Noodles (city)"
         case .vending: return "Vending machine (city)"
         case .arcade: return "Arcade (city)"
@@ -120,7 +122,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -766,13 +768,55 @@ private func gazePose(_ t: Double) -> Pose {
     return p
 }
 
-/// Jungle: standing still before the temple, eyes closed, hands together; a slow breath.
-private func meditatePose(_ t: Double) -> Pose {
+/// Desert: crouch at the crest, then slide down the dune sitting, hands up; at the foot, up again with a cheer, or
+/// one time in four a roll and a dizzy wobble.
+private func slidePose(_ t: Double, _ w: WorldState) -> Pose {
+    var p = Pose()
+    func sit(_ k: CGFloat) { p.bodyDY = 18 * k; p.legSY = Array(repeating: 1 - 0.68 * k, count: 4) }
+    if t < Director.slideCrouch {
+        let k = CGFloat(power2Out(seg(t, 0, 0.5))); sit(k); p.lArm.rot = 25 * k; p.rArm.rot = -25 * k; p.eyes = .focused; p.eyeDX = 4
+        return p
+    }
+    guard let l = w.slideLand else {                                  // whee
+        sit(1); p.bodyRot = -5; p.lArm.rot = 120; p.rArm.rot = -120; p.eyeDY = -2; p.eyeDX = 3
+        p.bodyDY += CGFloat(sin(t * 31)) * 0.9
+        return p
+    }
+    if w.slideTumble && l < 0.7 {                                     // a roll at the foot
+        let k = l / 0.7
+        sit(1); p.bodyRot = CGFloat(360 * k); p.gy = -10 * CGFloat(sin(k * .pi)); p.eyes = .cross
+        return p
+    }
+    let u = w.slideTumble ? l - 0.7 : l
+    if u < 0.35 { sit(1 - CGFloat(seg(u, 0, 0.35))); if w.slideTumble { p.eyes = .cross }; return p }
+    if w.slideTumble { p = Pose(); p.eyes = .cross; p.bodyRot = CGFloat(sin(u * 9)) * 4; p.bodyDX = CGFloat(sin(u * 9)) * 2; return p }
+    return happyPose(u - 0.35)
+}
+
+/// Desert: a palm on the first stele while its rune lights; most times it fades and Claude shrugs; when the steles
+/// wake, wide eyes following the light along the ruins, then a happy dance.
+private func runePose(_ t: Double, awake: Bool) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let reach = CGFloat(power2Out(seg(t, 0, 0.5))) * CGFloat(1 - seg(t, awake ? 3.0 : 1.8, awake ? 3.3 : 2.1))
+    p.rArmReach = 7 * reach; p.rArm.rot = 4 * reach; p.eyeDX = 4; p.eyeDY = 1
+    if t < 1.6 { p.eyes = .focused; return p }
+    if !awake {
+        let k = CGFloat(seg(t, 2.2, 2.6)) * CGFloat(1 - seg(t, 3.8, 4.2))
+        p.bodyRot = 4 * k; p.lArm.rot = 40 * k; p.rArm.rot = -40 * k; p.eyeDY = 2; blink(&p, t)
+        return p
+    }
+    if t < 5.6 { p.eyes = .wide; p.eyeDX = t < 3.0 ? 4 : -4; p.bodyRot = t < 3.0 ? 0 : -2; return p }
+    return happyPose(t - 5.6)
+}
+
+/// Jungle: standing still before the temple, eyes closed, hands together; a slow breath. Desert: the same, sitting.
+private func meditatePose(_ t: Double, seated: Bool = false) -> Pose {
     var p = Pose(); breathe(&p, t)
     let k = CGFloat(power2Out(seg(t, 0, 0.8)))
     p.lArm.rot = 60 * k; p.rArm.rot = -60 * k; p.lArm.dx = 12 * k; p.rArm.dx = -12 * k
     p.blink = t > 0.8 ? 0.12 : 1; p.eyeDY = 2 * k
     p.bodyDY = CGFloat(sin(t * 0.9)) * 0.8
+    if seated { p.bodyDY += 18; p.legSY = Array(repeating: 0.32, count: 4) }
     return p
 }
 
@@ -1029,11 +1073,12 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bandana, pithHelmet, visor, minerHat, wizardHat }
+enum Costume { case santaHat, ghost, spaceHelmet, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
     static var costume: Costume?
+    static var costumeT = 0.0          // seconds, for what moves on a costume (the desert scarf's tail)
     static var fruit: UInt32 = 0xC8463D
     static var suit = false             // the moon: Claude in a white spacesuit
     private static let suitWhite = rgb(0xE8E8EC)
@@ -1049,6 +1094,7 @@ enum Renderer {
         case .cyber: return .visor
         case .blocks: return nil
         case .dungeon: return .wizardHat
+        case .desert: return .desertHood
         }
     }
     private static let playMoods: Set<Mood> = Set(Mood.groups.filter { ["Idle", "World", "Seasons & surprises", "World specials", "Touch"].contains($0.0) }
@@ -1105,6 +1151,36 @@ enum Renderer {
             c.setFillColor(rgb(0x3A4CB8)); c.fill(CGRect(x: 30, y: -6, width: 14, height: 5))
             c.setFillColor(rgb(0xE8C25A)); c.fill(CGRect(x: 18, y: 1, width: 72, height: 4))
             c.fill(CGRect(x: 52, y: -9, width: 5, height: 5)); c.fill(CGRect(x: 70, y: -3, width: 4, height: 4)); c.fill(CGRect(x: 100, y: -10, width: 6, height: 6))
+        case .desertHood:                                   // a linen hood, an indigo scarf over the mouth, its tail streaming behind
+            let u: CGFloat = 30 / 11                        // about one stage point, so the cloth moves in whole pixels
+            func snap(_ v: CGFloat) -> CGFloat { (v / u).rounded() * u }
+            let tails: [(Int, Int, CGFloat, Double, UInt32)] = [(1, 5, 8, 1.7, 0x24327A), (0, 8, 0, 0, 0x2E3E8E)]   // the lower one behind
+            for (row, len, dy, phase, col) in tails {
+                for k in 0..<len {                          // the scarf's tails, waving more toward the end
+                    let kk = CGFloat(k), wave = CGFloat(sin(costumeT * 6.5 - Double(k) * 0.85 + phase)) * (1 + kk * 0.8)
+                    let y = 30 + dy + snap(wave + kk * 0.9), h = max(u * 1.5, 8 - kk * 0.4 - CGFloat(row) * 2)
+                    c.setFillColor(rgb(row == 0 && k % 2 == 1 ? 0x3A4CA8 : col)); c.fill(CGRect(x: 4 - 7 * (kk + 1), y: y, width: 7.5, height: h))
+                    c.setFillColor(rgb(0x1F2B6A)); c.fill(CGRect(x: 4 - 7 * (kk + 1), y: y + h - 1.6, width: 7.5, height: 1.6))
+                    if k == len - 1 { c.fill(CGRect(x: -3 - 7 * kk - 2, y: y + 1, width: 2, height: 1.4)); c.fill(CGRect(x: -3 - 7 * kk - 2, y: y + h - 3, width: 2, height: 1.4)) }
+                }
+            }
+            c.setFillColor(rgb(0xE8D6B2))                                                               // the hood, low on the head
+            c.beginPath(); c.move(to: CGPoint(x: 4, y: 14)); c.addLine(to: CGPoint(x: 4, y: 0)); c.addLine(to: CGPoint(x: -9, y: 3))
+            c.addLine(to: CGPoint(x: -4, y: -3)); c.addLine(to: CGPoint(x: 10, y: -6)); c.addLine(to: CGPoint(x: 97, y: -6))
+            c.addLine(to: CGPoint(x: 103, y: -1)); c.addLine(to: CGPoint(x: 103, y: 14)); c.addLine(to: CGPoint(x: 96, y: 14))
+            c.addLine(to: CGPoint(x: 96, y: 7)); c.addLine(to: CGPoint(x: 11, y: 7)); c.addLine(to: CGPoint(x: 11, y: 14)); c.closePath(); c.fillPath()
+            c.fill(CGRect(x: 3, y: 7, width: 12, height: 23)); c.fill(CGRect(x: 92, y: 7, width: 12, height: 23))   // drapes framing the face
+            c.setFillColor(rgb(0xC8AC80)); c.fill(CGRect(x: 13, y: 7, width: 2, height: 22)); c.fill(CGRect(x: 92, y: 7, width: 2, height: 22))
+            c.fill(CGRect(x: 100, y: 7, width: 4, height: 23))
+            c.setFillColor(rgb(0xF6EAD0)); c.fill(CGRect(x: 12, y: -6, width: 78, height: 2.5))          // sun on the crown
+            c.setFillColor(rgb(0xC8AC80)); c.fill(CGRect(x: 11, y: 3.5, width: 85, height: 3.5))         // the brim's fold
+            c.fill(CGRect(x: 96, y: -1, width: 7, height: 15)); c.fill(CGRect(x: -9, y: 1.5, width: 13, height: 1.5))
+            c.setFillColor(rgb(0xA88A60)); c.fill(CGRect(x: 52.5, y: -6, width: 1.6, height: 9.5))       // a seam
+            c.setFillColor(rgb(0x2E3E8E)); c.fill(CGRect(x: 8, y: 29, width: 91, height: 10))          // the wrap
+            c.setFillColor(rgb(0x4C60C4)); c.fill(CGRect(x: 8, y: 29, width: 91, height: 2))
+            c.setFillColor(rgb(0x1F2B6A)); c.fill(CGRect(x: 8, y: 35, width: 91, height: 1.5))
+            c.setFillColor(rgb(0x3A4CA8)); c.fill(CGRect(x: 0, y: 27, width: 12, height: 14))          // the knot
+            c.setFillColor(rgb(0x1F2B6A)); c.fill(CGRect(x: 0, y: 39, width: 12, height: 2))
         case .minerHat:                                     // a yellow hard hat with a lamp
             c.setFillColor(rgb(0xE8B82A)); c.fill(CGRect(x: 12, y: -14, width: 83, height: 14)); c.fill(CGRect(x: 4, y: -3, width: 99, height: 4))
             c.setFillColor(rgb(0xC89820)); c.fill(CGRect(x: 50, y: -14, width: 7, height: 11))
@@ -1127,6 +1203,7 @@ enum Renderer {
         costume = snap.world.holiday == .christmas ? .santaHat
             : snap.world.holiday == .halloween && playMoods.contains(snap.mood) ? .ghost : themeCostume(snap.world.theme)
         fruit = Scenery.fruitColor(snap.world.theme)
+        costumeT = snap.t
         if snap.mood == .mining && costume != .santaHat { costume = .minerHat }
         defer { costume = nil; suit = false }
         let top = viewTop(sc)
@@ -1250,7 +1327,13 @@ enum Renderer {
             drawMascot(c, scanPose(t), prop: { c in drawScanner(c, t) })
 
         case .meditate:
-            drawMascot(c, meditatePose(t))
+            drawMascot(c, meditatePose(t, seated: sc.world.theme == .desert))
+
+        case .sandSlide:
+            drawMascot(c, slidePose(t, sc.world))
+
+        case .activating:
+            drawMascot(c, runePose(t, awake: sc.world.runeAwake))
 
         case .sneaking:
             drawMascot(c, sneakPose(t))

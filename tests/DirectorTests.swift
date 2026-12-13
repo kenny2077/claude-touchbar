@@ -713,10 +713,32 @@ func testWorldSpecials() {
     let (dg, _, _) = seen(.dungeon)
     check(dg.contains(.sneaking) && dg.contains(.swordPull) && dg.contains(.gazing) && dg.contains(.fishing),
           "dungeon: sneaking up on the dragon, the sword in the stone, the crystal ball, fishing")
-    let nd = Director(seed: 5); nd.theme = .dungeon
-    var sky = false, nt = 0.0
-    while nt < 7200 { nt += 1; if nd.update(.idle, now: nt).world.surprise != nil { sky = true } }
-    check(!sky, "dungeon: nothing flies by from the sky")
+    for th in [WorldTheme.dungeon, .desert] {
+        let nd = Director(seed: 5); nd.theme = th
+        var sky = false, nt = 0.0
+        while nt < 7200 { nt += 1; if nd.update(.idle, now: nt).world.surprise != nil { sky = true } }
+        check(!sky, "\(th): nothing flies by from the sky")
+    }
+    let (ds, _, _) = seen(.desert)
+    check(ds.contains(.sandSlide) && ds.contains(.activating) && ds.contains(.meditate) && !ds.contains(.fishing) && !ds.contains(.eating),
+          "desert: sliding down the dune, waking the steles, meditating on the dais; no fishing in the dry gully, no fruit")
+    // A slide: up to the crest, a crouch, then down the slip face without a jump, ending at the dune's foot.
+    let sd = Director(seed: 2); sd.theme = .desert
+    var st = 0.0, slid = false, landed: CGFloat?, worst: CGFloat = 0, lastX: CGFloat?
+    while st < 3600 && landed == nil {
+        st += 0.1
+        let s = sd.update(.idle, now: st)
+        if let l = lastX { worst = max(worst, abs(s.x - l)) }; lastX = s.x
+        if s.mood == .sandSlide && s.world.slideLand == nil && s.t > Director.slideCrouch + 0.2 { slid = true }
+        if s.mood == .sandSlide && s.world.slideLand != nil { landed = s.x }
+    }
+    check(slid && landed.map { abs($0 - (World.fixedX[.dune]! + World.duneFoot + 4)) < 1 } == true && worst <= 6,
+          "desert: Claude slides down the dune to its foot, no jumps (worst \(worst))")
+    // The steles: a preview lights the first rune and ends; when they wake, the act runs longer.
+    let rd = Director(seed: 3); rd.theme = .desert; rd.preview(.activating, now: 0)
+    var rt = 0.0, lit = false
+    while rt < 3 { rt += 0.1; if (rd.update(.idle, now: rt).world.runeT ?? 0) > 1 { lit = true } }
+    check(lit, "desert: a palm on the stele starts its rune")
     let md = Director(seed: 3); md.theme = .blocks; md.preview(.mining, now: 0)
     var mt = 0.0, broke = false
     while mt < 12 { mt += 0.1; let s = md.update(.idle, now: mt); if s.world.oreBack != nil { broke = true } }

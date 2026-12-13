@@ -11,6 +11,7 @@ enum Prop: Int, CaseIterable {
     case temple                          // the dino jungle
     case mine                            // the block world
     case orb, sword, dragon              // the dungeon
+    case dais, dune, steles              // the desert ruins
     case vending, arcade                 // the neon city
 }
 
@@ -31,6 +32,7 @@ enum World {
         .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .reef: 810],
         .dungeon: [.hedge: 40, .tree: 120, .cottage: 220, .orb: 480, .river: 610, .sword: 730, .dragon: 890],
         .blocks: [.tree: 70, .cottage: 190, .river: 580, .mine: 895],
+        .desert: [.hedge: 40, .tree: 140, .cottage: 270, .dais: 370, .dune: 490, .river: 665, .steles: 845],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -41,12 +43,12 @@ enum World {
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
     static var hasPet: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
-    static var hasFruit: Bool { ![.ocean, .cyber].contains(layout) }
+    static var hasFruit: Bool { ![.ocean, .cyber, .desert].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
     static var hasFire: Bool { [.riverside, .pirate, .jungle].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
-                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110, .orb: 18, .sword: 30, .dragon: 150,
+                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110, .orb: 18, .sword: 30, .dragon: 150, .dais: 40, .dune: 120, .steles: 80,
                                   .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140
@@ -80,7 +82,27 @@ enum World {
     static let deck: CGFloat = 4
     /// How high the ship's deck sits, and the gangplank up to it from the beach.
     static let shipDeck: CGFloat = 4
+    /// The desert's big dune: a long gentle windward slope up from the left, a sharp crest, a steeper slip face down
+    /// to the right (the one Claude slides down). `u` is x from the dune's centre.
+    static let duneTop: CGFloat = 10, duneCrest: CGFloat = 15, duneFoot: CGFloat = 55
+    /// Claude crosses the dune on its near face, lower than the crest, so it stays inside the bar.
+    static let duneWalk: CGFloat = 0.4
+    static func duneHeight(_ u: CGFloat) -> CGFloat {
+        if u <= -70 || u >= duneFoot { return 0 }
+        if u <= duneCrest { let k = (u + 70) / (duneCrest + 70); return duneTop * k * k * (3 - 2 * k) }
+        let k = (u - duneCrest) / (duneFoot - duneCrest); return duneTop * (1 - k) * (1 - k)
+    }
+    /// The desert's stone dais (Claude meditates on it) and the gap in its broken bridge (Claude hops over it).
+    static let daisTop: CGFloat = 2.5
+    static var bridgeGap: CGFloat? { layout == .desert ? fixedX[.river].map { $0 + 9 } : nil }
     static func lift(_ x: CGFloat) -> CGFloat {
+        var ground: CGFloat = 0
+        if let d = fixedX[.dune] { ground = duneHeight(x - d) * duneWalk }
+        if let d = fixedX[.dais] { ground = max(ground, daisTop * min(1, max(0, (18 - abs(x - d)) / 4))) }
+        if let g = bridgeGap, abs(x - g) < 7 { return deck + 3 * sin(.pi * (x - g + 7) / 14) }   // a hop over the gap
+        return max(ground, waterLift(x))
+    }
+    private static func waterLift(_ x: CGFloat) -> CGFloat {
         if let s = fixedX[.ship] {
             let d = x - (s - 34)
             if d >= 0 { return shipDeck }
@@ -105,7 +127,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon
+    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -117,13 +139,14 @@ enum WorldTheme: String, CaseIterable {
         case .cyber: return "Neon city"
         case .blocks: return "Block world"
         case .dungeon: return "Dungeon"
+        case .desert: return "Desert ruins"
         }
     }
     /// Only these worlds turn through the four seasons; the others keep one look.
     var hasSeasons: Bool { self == .riverside || self == .village }
 }
 
-/// The world for a week: each block of 8 weeks is a fresh shuffle of all worlds, and a new block never starts
+/// The world for a week: each block of weeks (one per world) is a fresh shuffle of all worlds, and a new block never starts
 /// with the world the last one ended on.
 func weeklyTheme(week: Int) -> WorldTheme {
     func order(_ cycle: Int) -> [WorldTheme] {
@@ -292,6 +315,11 @@ struct WorldState: Equatable {
     var gazeT: Double?             // dungeon: seconds into gazing into the crystal ball
     var vendT: Double?             // city: seconds since Claude put a coin in the machine
     var arcadeOn = false           // city: Claude is playing
+    var slideT: Double?            // desert: seconds into a slide down the dune (crouch at the crest, then down)
+    var slideLand: Double?         // desert: seconds since Claude reached the foot of the dune
+    var slideTumble = false        // desert: this slide ends in a roll
+    var runeT: Double?             // desert: seconds since Claude laid a hand on the first stele
+    var runeAwake = false          // desert: this time the steles wake, and every ruin's runes light in turn
 }
 
 /// A 0.35 s hop into or out of an object (k runs 0...1).

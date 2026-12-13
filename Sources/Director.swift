@@ -235,7 +235,7 @@ final class Director {
         case .moonJump: return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: Self.moonJumpFor)
         case .scanning: return Plan(mood: m, prop: nil, stand: World.fixedX[.scanner]! - 28, facing: 1, duration: randomDuration(6, 9))
         case .captain: return Plan(mood: m, prop: nil, stand: World.fixedX[.ship]! - 14, facing: 1, duration: randomDuration(15, 25))
-        case .sneaking: return Plan(mood: m, prop: nil, stand: World.fixedX[.dragon]! - 78, facing: 1, duration: 4.8)
+        case .sneaking: return Plan(mood: m, prop: nil, stand: World.fixedX[.dragon]! - 90, facing: 1, duration: 4.8)
         case .swordPull: return Plan(mood: m, prop: nil, stand: World.fixedX[.sword]! - 22, facing: 1, duration: 5.6)
         case .gazing: return Plan(mood: m, prop: nil, stand: World.fixedX[.orb]! - 20, facing: 1, duration: 5.2)
         case .mining: return Plan(mood: m, prop: nil, stand: World.diamondX - 21, facing: 1, duration: Self.mineFor)

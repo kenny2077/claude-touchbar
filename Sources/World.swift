@@ -10,7 +10,7 @@ enum Prop: Int, CaseIterable {
     case ship                            // the pirate island
     case temple                          // the dino jungle
     case mine                            // the block world
-    case die, chests, dragon             // the dungeon
+    case orb, sword, dragon              // the dungeon
     case vending, arcade                 // the neon city
 }
 
@@ -29,7 +29,7 @@ enum World {
         .jungle: [.hedge: 40, .tree: 170, .cottage: 320, .temple: 790, .campfire: 920],
         .moon: [.tree: 120, .cottage: 290, .dish: 610, .garage: 750, .rocket: 890],
         .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .reef: 810],
-        .dungeon: [.hedge: 40, .tree: 120, .cottage: 220, .die: 480, .river: 610, .chests: 730, .dragon: 900],
+        .dungeon: [.hedge: 40, .tree: 120, .cottage: 220, .orb: 480, .river: 610, .sword: 730, .dragon: 890],
         .blocks: [.tree: 70, .cottage: 190, .river: 580, .mine: 895],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
     ]
@@ -46,7 +46,7 @@ enum World {
     static var hasFire: Bool { [.riverside, .pirate, .jungle].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
-                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110, .die: 16, .chests: 44, .dragon: 110,
+                                  .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110, .orb: 18, .sword: 30, .dragon: 110,
                                   .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140
@@ -287,10 +287,9 @@ struct WorldState: Equatable {
     var mineT: Double?             // blocks: seconds into digging out the diamond
     var oreBack: Double?           // blocks: seconds until the diamond ore grows back
     var dragonT: Double?           // dungeon: seconds into sneaking up on the dragon
-    var chestT: Double?            // dungeon: seconds since Claude began opening a chest
-    var mimic = false              // dungeon: the chest being opened is the mimic
-    var dieT: Double?              // dungeon: seconds into rolling the big die
-    var crit = false               // dungeon: this roll is a critical success
+    var swordT: Double?            // dungeon: seconds into pulling at the sword in the stone
+    var swordFree = false          // dungeon: this time the sword comes out
+    var gazeT: Double?             // dungeon: seconds into gazing into the crystal ball
     var vendT: Double?             // city: seconds since Claude put a coin in the machine
     var arcadeOn = false           // city: Claude is playing
 }

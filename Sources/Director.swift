@@ -67,7 +67,7 @@ final class Director {
         (.captain, 3),                                       // the pirate island
         (.meditate, 3),                                      // the dino jungle
         (.mining, 3),                                        // the block world
-        (.sneaking, 2), (.chestOpen, 3), (.rolling, 3),      // the dungeon
+        (.sneaking, 2), (.swordPull, 3), (.gazing, 3),       // the dungeon
         (.noodles, 3), (.vending, 2), (.arcade, 2)]          // the neon city
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
@@ -124,7 +124,6 @@ final class Director {
     private var surpriseNext: [Surprise.Kind: Double] = [:], ufoReturnAt: Double?, surpriseSeen = false
     private var keepBoot = false
     private var rideTarget: CGFloat?, rideBack = false
-    private var nextMimic = false                 // dungeon: which chest the next opening goes to
     private var rocketNext: Double?
     /// Called when Claude lands a fish (not in menu previews): the app keeps the fish journal.
     var onCatch: ((Fish) -> Void)?
@@ -237,11 +236,8 @@ final class Director {
         case .scanning: return Plan(mood: m, prop: nil, stand: World.fixedX[.scanner]! - 28, facing: 1, duration: randomDuration(6, 9))
         case .captain: return Plan(mood: m, prop: nil, stand: World.fixedX[.ship]! - 14, facing: 1, duration: randomDuration(15, 25))
         case .sneaking: return Plan(mood: m, prop: nil, stand: World.fixedX[.dragon]! - 58, facing: 1, duration: 4.8)
-        case .chestOpen:
-            nextMimic = rng.next() % 2 == 0
-            return Plan(mood: m, prop: nil, stand: World.fixedX[.chests]! + (nextMimic ? 35 : -35), facing: nextMimic ? -1 : 1,
-                        duration: nextMimic ? 4.2 : 4.8)
-        case .rolling: return Plan(mood: m, prop: nil, stand: World.fixedX[.die]! - 22, facing: 1, duration: 4.6)
+        case .swordPull: return Plan(mood: m, prop: nil, stand: World.fixedX[.sword]! - 22, facing: 1, duration: 5.6)
+        case .gazing: return Plan(mood: m, prop: nil, stand: World.fixedX[.orb]! - 20, facing: 1, duration: 5.2)
         case .mining: return Plan(mood: m, prop: nil, stand: World.diamondX - 21, facing: 1, duration: Self.mineFor)
         case .meditate: return Plan(mood: m, prop: nil, stand: World.fixedX[.temple]! - 38, facing: 1, duration: randomDuration(10, 16))
         case .noodles: return Plan(mood: m, prop: nil, stand: World.fixedX[.cottage]! + 40, facing: -1, duration: randomDuration(8, 12))
@@ -314,8 +310,8 @@ final class Director {
         case .meditate: return World.has(.temple)
         case .mining: return World.has(.mine) && world.oreBack == nil
         case .sneaking: return World.has(.dragon)
-        case .chestOpen: return World.has(.chests)
-        case .rolling: return World.has(.die)
+        case .swordPull: return World.has(.sword)
+        case .gazing: return World.has(.orb)
         case .noodles: return world.theme == .cyber
         case .vending: return World.has(.vending)
         case .arcade: return World.has(.arcade)
@@ -335,8 +331,8 @@ final class Director {
         case .meditate: world.templeGlow = true
         case .mining: world.mineT = 0
         case .sneaking: world.dragonT = 0
-        case .chestOpen: world.chestT = 0; world.mimic = nextMimic
-        case .rolling: world.dieT = 0; world.crit = rng.next() % 20 == 0
+        case .swordPull: world.swordT = 0; world.swordFree = rng.next() % 20 == 0
+        case .gazing: world.gazeT = 0
         case .vending: world.vendT = 0
         case .arcade: world.arcadeOn = true
         case .placeBoot:                                            // set down by the door: the flower starts to grow
@@ -353,7 +349,7 @@ final class Director {
         world.inside = nil; world.hop = nil; world.peek = false; world.lit = false; world.asleep = false
         world.doorOpen = false; world.fireBright = false; world.reading = false
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
-        world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.chestT = nil; world.dieT = nil; rideTarget = nil
+        world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -387,8 +383,8 @@ final class Director {
         if world.bootPotT < 99 { world.bootPotT += dt }
         if let c = world.scanT { world.scanT = c + dt }
         if let c = world.dragonT { world.dragonT = c + dt }
-        if let c = world.chestT { world.chestT = c + dt }
-        if let c = world.dieT { world.dieT = c + dt }
+        if let c = world.swordT { world.swordT = c + dt }
+        if let c = world.gazeT { world.gazeT = c + dt }
         if let m = world.mineT {                                 // the diamond breaks on the last swing
             if m < mineBreak && m + dt >= mineBreak { world.oreBack = 240 }
             world.mineT = shown == .mining ? m + dt : nil
@@ -541,6 +537,7 @@ final class Director {
         for (kind, at) in surpriseNext where now >= at {
             let ok: Bool, th = world.theme
             switch kind {
+            case _ where th == .dungeon: ok = false                // underground: no sky surprises
             case .star: ok = (world.night || th == .moon) && th != .ocean && th != .cyber
             case .ufoTake: ok = World.hasBall && !world.ballHeld && !world.ballTaken && act != .kicking && act != .juggling && activity == .idle
             case .balloon, .plane: ok = th != .moon && th != .ocean

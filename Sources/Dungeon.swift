@@ -116,26 +116,34 @@ extension Scenery {
             return abs(x - 3) == (y / 2) % 4 ? 0xE8C25A : 0x5A2A8A
         }, hx + 52, 10)
         homeState(p, hx, w, t, windows: [36], wy: 7, chimney: (41, 16))
-        // The giant twenty-sided die, resting in the open.
-        let dc = x0 + X[.die]!, ds = shake(w, .die)
-        if let r = w.dieT, r > 0.6 && r < 2.4 {
-            let u = (r - 0.6) / 1.8, hop = CGFloat(sin(u * .pi)) * 11
-            p.c.setFillColor(rgb(0x000000).copy(alpha: 0.4)!); p.c.fillEllipse(in: CGRect(x: dc - 6 + hop * 0.2, y: p.groundY - 1, width: 12 - hop * 0.4, height: 2))
-            putTurned(p, d20Sprite(), dc - 8 + ds, (hop * 2).rounded() / 2, quarter: Int(r / 0.15))
-        } else { put(p, d20Sprite(), dc - 8 + ds) }
-        if let r = w.dieT, r >= 2.4 && r < 2.8 {                                                               // it lands with a puff
-            let u = CGFloat((r - 2.4) / 0.4)
-            for k in 0..<4 { p.px(dc - 10 - u * 4 + CGFloat(k) * 7 + u * CGFloat(k) * 2.5, 0.5 + u * 2, 2, 1, 0x6A6660, 0.6 * (1 - u)) }
+        // A crystal ball on a clawed stand: purple mist swirling inside; brighter and faster while Claude gazes.
+        let bc = x0 + X[.orb]!, bs = shake(w, .orb), g = w.gazeT
+        let power = g.map { CGFloat(min(1, $0 / 1.2)) * (($0 > 4.6) ? CGFloat(max(0, (5.2 - $0) / 0.6)) : 1) } ?? 0
+        put(p, pixelArt("d.stand", 12, 6) { x, y in
+            if y >= 4 { return x >= 1 && x <= 10 ? 0x5A3A20 : nil }                                           // foot
+            if y >= 2 { return x >= 3 && x <= 8 ? 0x6A4A2A : nil }
+            if y == 1 { return x == 1 || x == 10 || (x >= 3 && x <= 8) ? 0xC9A24A : nil }                     // gold claws
+            return x == 0 || x == 2 || x == 9 || x == 11 ? 0xC9A24A : nil
+        }, bc - 6 + bs)
+        if power > 0 { p.c.setFillColor(rgb(0xB88AF8).copy(alpha: 0.18 * power)!); p.c.fillEllipse(in: CGRect(x: bc - 12 + bs, y: p.groundY - 25, width: 24, height: 22)) }
+        put(p, pixelArt("d.ball", 14, 14) { x, y in
+            guard inEllipse(x, y, 7, 7, 7, 7) else { return nil }
+            return inEllipse(x, y, 7, 7, 6, 6) ? 0x2A1E4A : 0x6A5A9A
+        }, bc - 7 + bs, 5)
+        let spin = t * (0.9 + 3 * Double(power))
+        for k in 0..<9 {                                                                                      // the mist
+            let a = spin + Double(k) * 0.7, r = 1.5 + Double(k % 3) * 1.4
+            p.px(bc - 0.5 + bs + CGFloat(cos(a) * r).rounded(), 11.5 + CGFloat(sin(a) * r * 0.8).rounded(), 1, 1, [0xB88AF8, 0x8A5AD8, 0xE0C8FF][k % 3], 0.6 + 0.4 * power)
         }
-        if let r = w.dieT, w.crit, r >= 2.4 {                                                                   // a critical success
-            let u = CGFloat((r - 2.4) / 1.4)
-            p.px(dc - 7, 1, 14, 14, 0xFFE07A, 0.35 * max(0, 1 - u * 1.5))                                    // the die flashes gold
-            for k in 0..<14 {
-                let a = Double(k) / 14 * 2 * .pi, d = 6 + u * 18
-                p.px(dc + (CGFloat(cos(a)) * d).rounded(), 8 + (CGFloat(sin(a)) * d * 0.55).rounded(), 2, 2, k % 2 == 0 ? 0xFFE07A : 0xFFFFFF, max(0, 1 - u))
+        p.px(bc - 4 + bs, 15, 2, 2, 0xFFFFFF, 0.75); p.px(bc - 2 + bs, 16, 1, 1, 0xFFFFFF, 0.5)                   // a shine on the glass
+        if let g, g > 2.8 && g < 4 {                                                                           // the vision: a flash and stars
+            let u = CGFloat((g - 2.8) / 1.2)
+            p.c.setFillColor(rgb(0xFFF4FF).copy(alpha: 0.5 * (1 - u))!); p.c.fillEllipse(in: CGRect(x: bc - 6 + bs, y: p.groundY - 18, width: 12, height: 12))
+            for k in 0..<8 {
+                let a = Double(k) / 8 * 2 * .pi, d = 8 + u * 8
+                p.px(bc + (CGFloat(cos(a)) * d).rounded(), 12 + (CGFloat(sin(a)) * d * 0.6).rounded(), 1, 1, k % 2 == 0 ? 0xE0C8FF : 0xFFF4B0, 1 - u)
             }
         }
-        if w.dieT == nil && fmod(t, 7) < 0.6 { let u = CGFloat(fmod(t, 7) / 0.6); p.px(dc - 5 + ds + u * 9, 3 + u * 9, 1, 1, 0xFFFFFF, 0.9) }   // a gleam
         // Water: an underground channel with glowing cave fish, a stone bridge with steps.
         let rc = x0 + X[.river]!, half = World.width[.river]! / 2
         p.px(rc - half, 0, half * 2, 2.5, 0x123A44); p.px(rc - half, 2, half * 2, 0.5, 0x2A6A78)
@@ -155,38 +163,34 @@ extension Scenery {
             for px in [14.0, 64, 114] { q.px(CGFloat(px), 0, 4, 2, 0x55524C); q.px(CGFloat(px), 0, 1, 2, 0x6E6A62) }
         }, rc - 66, 0)
         if let r = w.reactions[.river], r < 1 { p.px(rc + 10 - CGFloat(r) * 14, 2.5, 2 + CGFloat(r) * 28, 1, 0x6FF2E0, 0.6 * (1 - CGFloat(r))) }
-        // Two chests: one is a mimic. Now and then its lid lifts a crack and teeth show.
-        let cc = x0 + X[.chests]!, cs = shake(w, .chests)
-        let ct = w.chestT, realOpen = ct.map { !w.mimic && $0 > 0.8 && $0 < 4.4 } ?? false
-        let mimicOpen = ct.map { w.mimic && $0 > 0.8 && $0 < 3.7 } ?? false
-        put(p, chestBody(), cc - 22 + cs)
-        if realOpen {                                                                                         // treasure!
-            p.px(cc - 21 + cs, 5, 16, 2, 0x1A0E06)
-            for k in 0..<8 { p.px(cc - 20 + cs + CGFloat(k) * 2, 6 + CGFloat(k % 2), 2, 1, [0xF2C84A, 0xFFE07A, 0xE8B030][k % 3]) }
-            let r = ct! - 0.8, glow = CGFloat(min(1, r / 0.3))
-            p.px(cc - 21 + cs, 7, 16, 6, 0xFFE07A, 0.18 * glow)
-            for k in 0..<5 {
-                let u = CGFloat((r * 0.7 + Double(k) / 5).truncatingRemainder(dividingBy: 1))
-                p.px(cc - 19 + cs + CGFloat(k) * 3, 7 + u * 12, 1, 1, 0xFFF4B0, glow * (1 - u))
+        // The sword in the stone: a boulder, the blade glowing blue, a gold guard, a gem in the pommel. Claude heaves at
+        // it; it wobbles; now and then it comes free, rises in a shaft of gold light and slides back once Claude leaves.
+        let sc = x0 + X[.sword]!, ss = shake(w, .sword), st = w.swordT ?? 0
+        let pulling = w.swordT != nil && st < 3, rise: CGFloat = (w.swordFree && st >= 3) ? CGFloat(min(1, (st - 3) / 0.6)) * 2 : 0
+        let wob = pulling ? CGFloat(Int(st * 18) % 2) * 0.5 : 0
+        if rise > 0 {                                                                                          // a shaft of light
+            p.px(sc - 4 + ss, 8, 8, 22, 0xFFE07A, 0.14 * rise / 2); p.px(sc - 2 + ss, 8, 4, 22, 0xFFF4B0, 0.18 * rise / 2)
+        }
+        let glow = 0.55 + 0.25 * CGFloat(sin(t * 2.2)), sx = sc + ss + wob
+        p.px(sx - 2, 8 + rise, 5, 14, 0x6FC8FF, 0.16 * glow)                                                   // the blade's glow
+        p.px(sx - 1, 8 + rise, 2, 13, 0xD8E8F0); p.px(sx, 8 + rise, 1, 13, 0xA8C4D8); p.px(sx - 1, 21 + rise, 1, 1, 0xFFFFFF, glow)
+        p.px(sx - 1, 8 + rise, 2, 1, 0x9AB8CC)
+        p.px(sx - 5, 20.5 + rise, 10, 1.5, 0xE8C25A); p.px(sx - 5, 20.5 + rise, 1, 1.5, 0xFFE08A); p.px(sx + 4, 20.5 + rise, 1, 1.5, 0xB8902A)   // guard
+        p.px(sx - 1, 22 + rise, 2, 4, 0x3A5AA8); p.px(sx - 1, 23 + rise, 2, 0.5, 0x5A7AC8)                       // grip
+        p.px(sx - 1.5, 26 + rise, 3, 2, 0xD83A4A); p.px(sx - 1, 27 + rise, 1, 1, 0xFF9AA8)                       // pommel gem
+        put(p, pixelArt("d.stone", 32, 11) { x, y in
+            let top = 11 - y, hgt = 10 * sqrt(max(0, 1 - pow((Double(x) + 0.5 - 16) / 16, 2))) + Double(hash3(x / 4, 2, 2) % 2)
+            guard Double(top) <= hgt else { return nil }
+            if x >= 15 && x <= 16 && top >= Int(hgt) - 1 { return 0x2A2826 }                                    // the slot
+            if hash3(x, y, 11) % 9 == 0 { return 0x5E7A4A }                                                      // moss
+            return [0x8A867E, 0x7A766E, 0x6E6A62][Int(hash3(x / 3, y / 2, 4) % 3)]
+        }, sc - 16 + ss)
+        if pulling && Int(st * 6) % 3 == 0 { for k in 0..<3 { p.px(sc - 6 + CGFloat(k) * 6 + ss, 9 + CGFloat(k % 2), 1, 1, 0x9A968E, 0.7) } }   // grit
+        if rise > 0 {
+            for k in 0..<8 {
+                let a = Double(k) / 8 * 2 * .pi + t, d = 6 + CGFloat(st - 3).truncatingRemainder(dividingBy: 1.2) * 8
+                p.px(sc + (CGFloat(cos(a)) * d).rounded(), 16 + rise / 2 + (CGFloat(sin(a)) * d * 0.5).rounded(), 1, 1, k % 2 == 0 ? 0xFFE07A : 0xFFFFFF, 0.9)
             }
-            p.px(cc - 21 + cs, 9, 16, 7, 0x4A2E14); p.px(cc - 21 + cs, 15, 16, 1, 0x6A4220)              // the lid, swung up: its inside
-            p.px(cc - 20 + cs, 9, 1, 7, 0x3A3E46); p.px(cc - 7 + cs, 9, 1, 7, 0x3A3E46)
-        } else { put(p, chestLid(), cc - 22 + cs, 6) }
-        let mx = cc + 4 + cs
-        put(p, chestBody(), mx)
-        if mimicOpen {                                                                                        // the mimic
-            let r = ct! - 0.8, gape = 2 + (r < 0.25 ? CGFloat(r / 0.25) * 4 : 3 + CGFloat(abs(sin(r * 7))) * 2)
-            p.px(mx + 1, 6, 16, gape, 0x4A0A12)
-            for k in 0..<8 { p.px(mx + 1 + CGFloat(k) * 2, 6, 1, 1, 0xF4F1EA); p.px(mx + 2 + CGFloat(k) * 2, 5 + gape, 1, 1, 0xF4F1EA) }   // teeth
-            let wag = CGFloat(sin(r * 9)) * 1.5                                                                      // the tongue, out toward Claude
-            p.px(mx + 14, 6.5, 6, 1.5, 0xE8506A); p.px(mx + 19, 6.5 + wag * 0.5, 3, 1.5, 0xE8506A); p.px(mx + 21, 7 + wag, 2, 1, 0xC83A54)
-            put(p, chestLid(), mx, 6 + gape)
-            p.px(mx + 5, 8 + gape, 2, 2, 0xF2D040); p.px(mx + 11, 8 + gape, 2, 2, 0xF2D040)                   // eyes on the lid
-            p.px(mx + 6, 8 + gape, 1, 1, 0x1A0606); p.px(mx + 12, 8 + gape, 1, 1, 0x1A0606)
-        } else {
-            let twitch = fmod(t, 13) > 12.5
-            put(p, chestLid(), mx, 6 + (twitch ? 1.5 : 0))
-            if twitch { for k in 0..<4 { p.px(mx + 2 + CGFloat(k) * 3, 6, 1, 1, 0xF4F1EA) }; p.px(mx, 6, 16, 0.5, 0x2A0A0A) }
         }
         // The hoard and the dragon asleep on it: breathing, smoke from its nose, glinting gold.
         let gx = x0 + X[.dragon]!
@@ -198,6 +202,17 @@ extension Scenery {
         }
         let breath = sin(t * 0.8) > 0.2 ? 1.0 : 0 as CGFloat
         let dl = gx - 36
+        // An open treasure chest on the hoard, behind the dragon's head: full of gold, glinting.
+        let oc = gx - 50
+        put(p, chestBody(), oc, 3)
+        p.px(oc + 1, 15, 16, 7, 0x4A2E14); p.px(oc + 1, 21, 16, 1, 0x6A4220); p.px(oc + 2, 15, 1, 7, 0x3A3E46); p.px(oc + 15, 15, 1, 7, 0x3A3E46)
+        for k in 0..<8 { p.px(oc + 1 + CGFloat(k) * 2, 9 + CGFloat(k % 2), 2, 1.5, [0xF2C84A, 0xFFE07A, 0xE8B030][k % 3]) }
+        p.px(oc + 1, 10, 16, 6, 0xFFE07A, 0.15 + 0.05 * CGFloat(sin(t * 2)))
+        for k in 0..<4 {
+            let u = CGFloat((t * 0.5 + Double(k) / 4).truncatingRemainder(dividingBy: 1))
+            p.px(oc + 3 + CGFloat(k) * 4, 11 + u * 12, 1, 1, 0xFFF4B0, 1 - u)
+        }
+        dragonTail(p, dl, 3 + breath, t, awake: (w.dragonT ?? 0) > 2.45)
         put(p, dragonSprite(), dl, 3 + breath)
         for j in 0..<3 {                                                                                         // smoke
             let u = (t * 0.25 + Double(j) / 3).truncatingRemainder(dividingBy: 1)
@@ -221,17 +236,6 @@ extension Scenery {
             p.px(x0 + tx2 - 1, ty - 3, 2, 3, 0x5A3A20); p.px(x0 + tx2 - 2, ty - 0.5, 4, 1, 0x3A3E46)
             flame(p, x0 + tx2, ty + 0.5, t, seed: i + 1)
         }
-    }
-
-    /// Puts a sprite turned by `quarter` quarter turns about its centre (crisp: right angles only).
-    private static func putTurned(_ p: Pen, _ img: CGImage?, _ x: CGFloat, _ y: CGFloat, quarter: Int) {
-        guard let img else { return }
-        let w = CGFloat(img.width) / 2, h = CGFloat(img.height) / 2
-        p.c.saveGState(); p.c.interpolationQuality = .none
-        p.c.translateBy(x: (x * 2).rounded() / 2 + w / 2, y: ((p.groundY - y) * 2).rounded() / 2 - h / 2)
-        p.c.rotate(by: CGFloat(quarter % 4) * .pi / 2); p.c.scaleBy(x: 1, y: -1)
-        p.c.draw(img, in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h))
-        p.c.restoreGState()
     }
 
     /// A small fire: a bowl of flame texels, flickering.
@@ -262,44 +266,11 @@ extension Scenery {
         }
     }
 
-    private static func d20Sprite() -> CGImage? {
-        // A twenty-sided die seen face-on: a hexagon, a central upward triangle, the faces round it shaded by
-        // how much they face the light (top left), edges picked out. A gold mark instead of a number.
-        pixelArt("d.d20", 16, 16) { x, y in
-            let fx = Double(x) + 0.5, fy = Double(y) + 0.5
-            let corners = [(8.0, 0.0), (15.5, 4.0), (15.5, 12.0), (8.0, 16.0), (0.5, 12.0), (0.5, 4.0)]
-            func side(_ a: (Double, Double), _ b: (Double, Double)) -> Double { (b.0 - a.0) * (fy - a.1) - (b.1 - a.1) * (fx - a.0) }
-            for i in 0..<6 where side(corners[i], corners[(i + 1) % 6]) < 0 { return nil }
-            let p1 = (8.0, 4.0), p2 = (2.8, 12.0), p3 = (13.2, 12.0)
-            func seg(_ a: (Double, Double), _ b: (Double, Double)) -> Double {
-                let s = max(0, min(1, ((fx - a.0) * (b.0 - a.0) + (fy - a.1) * (b.1 - a.1)) / ((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1))))
-                return hypot(fx - (a.0 + s * (b.0 - a.0)), fy - (a.1 + s * (b.1 - a.1)))
-            }
-            let edges = [(p1, p2), (p2, p3), (p3, p1), (p1, corners[5]), (p1, corners[1]), (p1, corners[0]), (p2, corners[5]),
-                         (p2, corners[4]), (p2, corners[3]), (p3, corners[1]), (p3, corners[2]), (p3, corners[3])]
-            if edges.contains(where: { seg($0.0, $0.1) < 0.36 }) { return 0xC4A8F8 }
-            let inCentre = side(p1, p2) <= 0 && side(p2, p3) <= 0 && side(p3, p1) <= 0
-            if inCentre { return abs(fx - 8) < 1.1 && abs(fy - 9.3) < 1.1 ? 0xE8C25A : 0x9A6AE8 }
-            if fy < 6 { return fx < 8 ? 0x8A5ADC : 0x7A4AC8 }
-            if fy > 12 { return 0x4A2A88 }
-            return fx < 8 ? 0x6E3EBC : 0x5A2EA0
-        }
-    }
-
     private static func chestBody() -> CGImage? {
         pixelArt("d.chestBody", 18, 6) { x, _ in
             if x == 2 || x == 15 { return 0x4A4E56 }
             if x >= 8 && x <= 9 { return 0xE8C23D }
             return x % 4 == 0 ? 0x6A4220 : 0x8A5A2A
-        }
-    }
-
-    private static func chestLid() -> CGImage? {
-        pixelArt("d.chestLid", 18, 5) { x, y in
-            if y == 0 && (x == 0 || x == 17) { return nil }
-            if x == 2 || x == 15 { return 0x4A4E56 }
-            if x >= 8 && x <= 9 && y >= 3 { return 0xE8C23D }
-            return y == 0 ? 0x9A6A32 : 0x8A5A2A
         }
     }
 
@@ -359,11 +330,33 @@ extension Scenery {
                 let topY = 15 - 8 * sqrt(max(0, 1 - pow((Double(x) + 0.5 - 44) / 20, 2)))
                 if Double(y) >= topY - 3 && Double(y) < topY { return 0xE07040 }
             }
-            // the tail, curling round the front, a spade at the tip
-            if nearCurve(x, y, (62, 16), (73, 23), (44, 22), { s in 3.2 - s * 2 }) { return red }
-            if x >= 36 && x <= 44 && y >= 19 && y <= 23 && abs(Double(x) - 40) + abs(Double(y) - 21) <= 3 { return 0xE07040 }
             return nil
         }
+    }
+
+    /// The dragon's long tail: from its back, over the hoard and down onto the floor, spikes along the top, a tan
+    /// underside, a spade at the tip. Cached in six poses; it swishes now and then and lashes when the dragon wakes.
+    private static func dragonTail(_ p: Pen, _ dl: CGFloat, _ base: CGFloat, _ t: Double, awake: Bool) {
+        let swish = awake ? (sin(t * 9) + 1) * 2.5 : (fmod(t, 6) < 1.2 ? sin(fmod(t, 6) / 1.2 * .pi) * 3 : 0)
+        let k = max(0, min(5, Int(swish.rounded())))
+        put(p, pixelArt("d.tail\(k)", 58, 24) { x, y in
+            let a = (2.0, 12.0), b = (28.0, 6.0), c = (50.0, 22.0 - Double(k))
+            func at(_ s: Double) -> (Double, Double) {
+                let u = 1 - s; return (u * u * a.0 + 2 * u * s * b.0 + s * s * c.0, u * u * a.1 + 2 * u * s * b.1 + s * s * c.1)
+            }
+            var best = 99.0, bestS = 0.0, below = false
+            for i in 0...60 {
+                let s = Double(i) / 60, q = at(s), d = hypot(Double(x) + 0.5 - q.0, Double(y) + 0.5 - q.1)
+                if d < best { best = d; bestS = s; below = Double(y) + 0.5 > q.1 }
+            }
+            let r = 3.4 - bestS * 2.4
+            if best <= r { return below && best > r * 0.35 ? 0xD89850 : (bestS < 0.5 && !below ? 0x9A2420 : 0xC0302A) }
+            let q = at(bestS)                                                                                    // spikes on top
+            if !below && bestS < 0.85 && Int(bestS * 60) % 7 == 3 && best <= r + 2 && abs(Double(x) + 0.5 - q.0) < 1 { return 0xE07040 }
+            let tip = (c.0 + 3, c.1)                                                                              // the spade
+            if abs(Double(x) + 0.5 - tip.0) + abs(Double(y) + 0.5 - tip.1) * 0.8 <= 3.2 && Double(x) > c.0 - 1 { return 0xB82A24 }
+            return nil
+        }, dl + 56, 0)
     }
 
     /// A bat: hanging asleep (folded), or flying with flapping wings.

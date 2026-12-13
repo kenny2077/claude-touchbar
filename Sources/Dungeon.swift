@@ -192,44 +192,51 @@ extension Scenery {
                 p.px(sc + (CGFloat(cos(a)) * d).rounded(), 16 + rise / 2 + (CGFloat(sin(a)) * d * 0.5).rounded(), 1, 1, k % 2 == 0 ? 0xFFE07A : 0xFFFFFF, 0.9)
             }
         }
-        // The hoard and the dragon asleep on it: breathing, smoke from its nose, glinting gold.
+        // The hoard and the dragon curled up asleep on it: breathing, smoke from its nose, a tail-tip that flicks,
+        // glinting gold. An open chest of gold stands on the floor beyond.
         let gx = x0 + X[.dragon]!
-        put(p, hoardSprite(), gx - 50)
-        for k in 0..<7 {
-            let gxk = gx - 40 + CGFloat(Int(hash3(k, Int(t / 1.7), 4) % 80)), gyk = 1 + CGFloat(Int(hash3(k, Int(t / 1.7), 8) % 6))
+        put(p, hoardSprite(), gx - 65)
+        for k in 0..<9 {
+            let gxk = gx - 55 + CGFloat(Int(hash3(k, Int(t / 1.7), 4) % 110)), gyk = 2 + CGFloat(Int(hash3(k, Int(t / 1.7), 8) % 8))
             let a = CGFloat(max(0, sin((t / 1.7).truncatingRemainder(dividingBy: 1) * .pi)))
             p.px(gxk, gyk, 1, 1, 0xFFFFF0, a); p.px(gxk - 1, gyk, 3, 1, 0xFFF4B0, a * 0.3); p.px(gxk, gyk - 1, 1, 3, 0xFFF4B0, a * 0.3)
         }
-        let breath = sin(t * 0.8) > 0.2 ? 1.0 : 0 as CGFloat
-        let dl = gx - 36
-        // An open treasure chest on the hoard, behind the dragon's head: full of gold, glinting.
-        let oc = gx - 50
-        put(p, chestBody(), oc, 3)
-        p.px(oc + 1, 15, 16, 7, 0x4A2E14); p.px(oc + 1, 21, 16, 1, 0x6A4220); p.px(oc + 2, 15, 1, 7, 0x3A3E46); p.px(oc + 15, 15, 1, 7, 0x3A3E46)
-        for k in 0..<8 { p.px(oc + 1 + CGFloat(k) * 2, 9 + CGFloat(k % 2), 2, 1.5, [0xF2C84A, 0xFFE07A, 0xE8B030][k % 3]) }
-        p.px(oc + 1, 10, 16, 6, 0xFFE07A, 0.15 + 0.05 * CGFloat(sin(t * 2)))
+        let oc = gx + 62                                                                                        // the open chest
+        put(p, chestBody(), oc, 0)
+        p.px(oc + 1, 6, 16, 7, 0x4A2E14); p.px(oc + 1, 12, 16, 1, 0x6A4220); p.px(oc + 2, 6, 1, 7, 0x3A3E46); p.px(oc + 15, 6, 1, 7, 0x3A3E46)
+        for k in 0..<8 { p.px(oc + 1 + CGFloat(k) * 2, 6 + CGFloat(k % 2), 2, 1.5, [0xF2C84A, 0xFFE07A, 0xE8B030][k % 3]) }
+        p.px(oc + 1, 7, 16, 6, 0xFFE07A, 0.15 + 0.05 * CGFloat(sin(t * 2)))
         for k in 0..<4 {
             let u = CGFloat((t * 0.5 + Double(k) / 4).truncatingRemainder(dividingBy: 1))
-            p.px(oc + 3 + CGFloat(k) * 4, 11 + u * 12, 1, 1, 0xFFF4B0, 1 - u)
+            p.px(oc + 3 + CGFloat(k) * 4, 8 + u * 12, 1, 1, 0xFFF4B0, 1 - u)
         }
-        dragonTail(p, dl, 3 + breath, t, awake: (w.dragonT ?? 0) > 2.45)
-        put(p, dragonSprite(), dl, 3 + breath)
+        let breath = sin(t * 0.8) > 0.2 ? 1.0 : 0 as CGFloat, base = 3 + breath
+        let dl = gx - 43, awake = (w.dragonT ?? 0) > 2.45
+        put(p, dragonSprite(), dl, base)
+        // the tail's spade tip, by the nose: it flicks now and then, and lashes up when the dragon wakes
+        let flick = awake ? (sin(t * 10) + 1) * 1.5 : (fmod(t, 6) < 1 ? sin(fmod(t, 6) * .pi) * 2 : 0)
+        let tipY = base + 4 + CGFloat(flick).rounded()
+        if flick > 0.5 { p.px(dl + 26, base + 4, 2, CGFloat(flick).rounded() + 1, 0xB8302A) }                  // the tail's end, lifted
+        for (dy, x0, x1) in [(0, 20, 27), (1, 21, 26), (-1, 21, 26), (2, 23, 25), (-2, 23, 25)] as [(CGFloat, CGFloat, CGFloat)] {   // the spade
+            p.px(dl + x0, tipY + dy, x1 - x0, 1, abs(dy) == 2 ? 0xC0402A : 0xE8743A)
+            p.px(dl + x0, tipY + dy, 1, 1, 0x4A0E18)
+        }
+        p.px(dl + 22, tipY + 1, 2, 1, 0xF8A060)
         for j in 0..<3 {                                                                                         // smoke
             let u = (t * 0.25 + Double(j) / 3).truncatingRemainder(dividingBy: 1)
-            p.px(dl + 2 - CGFloat(u) * 8, 9 + breath + CGFloat(u) * 9, 2 + CGFloat(u) * 2, 2, 0x8A8680, 0.45 * (1 - CGFloat(u)))
+            p.px(dl + 1 - CGFloat(u) * 8, base + 5 + CGFloat(u) * 9, 2 + CGFloat(u) * 2, 2, 0x8A8680, 0.45 * (1 - CGFloat(u)))
         }
-        let awake = (w.dragonT ?? 0) > 2.45
         if awake {                                                                                                // one eye opens
-            p.px(dl + 9, 3 + breath + 7, 3, 1, 0xF2D040); p.px(dl + 10, 3 + breath + 7, 1, 1, 0x1A0606)
-            p.px(dl + 9, 3 + breath + 8, 3, 0.5, 0x8E2220)
+            p.px(dl + 9, base + 7, 5, 1, 0xF2D040); p.px(dl + 11, base + 7, 1, 1, 0x1A0606)
+            p.px(dl + 8, base + 8, 7, 1, 0x86202A)
             if let d = w.dragonT, d < 3.2 {                                                                      // and snorts
                 let u = CGFloat((d - 2.45) / 0.75)
-                p.px(dl - 2 - u * 10, 6 + breath + u * 3, 3 + u * 3, 2, 0x9A968E, 0.7 * (1 - u))
+                p.px(dl - 3 - u * 10, base + 5 + u * 3, 3 + u * 3, 2, 0x9A968E, 0.7 * (1 - u))
             }
         }
         for i in 0..<3 where !awake {                                                                            // z z z
             let u = (t * 0.4 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
-            zee(p, dl + 4 + CGFloat(u) * 6, 22 + CGFloat(u) * 5, 0.7 * (1 - CGFloat(u)))
+            zee(p, dl + 4 + CGFloat(u) * 6, base + 12 + CGFloat(u) * 8, 0.7 * (1 - CGFloat(u)))
         }
         // Wall torches.
         for (i, (tx2, ty)) in torches.dropFirst().enumerated() {
@@ -274,89 +281,113 @@ extension Scenery {
         }
     }
 
+    /// The hoard: a wide mound of coins (each coin a lit texel over a shadowed one), gems, a crown and a goblet.
     private static func hoardSprite() -> CGImage? {
-        pixelArt("d.hoard", 100, 12) { x, y in
-            let top = 12 - y, hgt = 11 * sqrt(max(0, 1 - pow((Double(x) + 0.5 - 50) / 50, 2))) + Double(hash3(x / 3, 1, 1) % 2)
+        pixelArt("d.hoard", 130, 15) { x, y in
+            let top = 15 - y, fx = Double(x) + 0.5
+            let hgt = 12.5 * sqrt(max(0, 1 - pow((fx - 65) / 65, 2))) + Double(hash3(x / 4, 1, 1) % 2)
+            // a crown on the left slope, a goblet on the right
+            if x >= 14 && x <= 21 && top >= Int(hgt) && top <= Int(hgt) + 3 {
+                if top == Int(hgt) + 3 { return x % 2 == 0 ? 0xFFD84A : nil }
+                return x == 17 && top == Int(hgt) + 1 ? 0xD83A4A : 0xE8B030
+            }
+            if x >= 104 && x <= 108 && top >= Int(hgt) && top <= Int(hgt) + 4 {
+                if top == Int(hgt) + 4 { return 0xF2C84A }
+                if top >= Int(hgt) + 2 { return x >= 104 && x <= 108 ? 0xE8B030 : nil }
+                return x == 106 ? 0xD89820 : nil
+            }
             guard Double(top) <= hgt else { return nil }
-            let h = hash3(x, y, 77) % 40
-            if h == 0 { return 0xD83A4A } else if h == 1 { return 0x3A8AE8 } else if h == 2 { return 0x3AC87A }         // gems
-            return [0xF2C84A, 0xE8B030, 0xD89820, 0xFFE07A, 0xE8B030][Int(hash3(x, y, 5) % 5)]
+            let h = hash3(x / 2, y, 77) % 45
+            if h == 0 { return 0xD83A4A } else if h == 1 { return 0x3A8AE8 } else if h == 2 { return 0x3AC87A }
+            let coinTop = (y + (x / 2) % 2) % 2 == 0
+            return coinTop ? [0xFFE07A, 0xF2C84A, 0xFFEC9A][Int(hash3(x, y, 5) % 3)] : [0xD89820, 0xC88A1A, 0xE8B030][Int(hash3(x, y, 6) % 3)]
         }
     }
 
-    /// The dragon, curled up asleep facing left: a scaled red body, a folded wing, back spikes, horns, a tail that
-    /// wraps round the front with a spade tip.
+    /// The dragon, curled up asleep like a cat, facing left: a round scaled body lit from the top left, a folded wing
+    /// on top, the head low on its front paws (closed eye, horns, a fin), the hind foot tucked up, a pale ridged belly,
+    /// and the tail wrapped round the front of it toward the nose (its spade tip is drawn live, so it can flick).
     private static func dragonSprite() -> CGImage? {
-        pixelArt("d.dragon", 72, 24) { x, y in
-            let red: UInt32 = 0xC0302A, dark: UInt32 = 0x8E2220, belly: UInt32 = 0xE0A458, horn: UInt32 = 0xE8DCC0
-            // the head, resting on its paw
-            if inEllipse(x, y, 10.5, 17, 7.5, 4.6) || (x >= 1 && x <= 7 && y >= 16 && y <= 21) {
-                if (x == 9 || x == 10 || x == 11) && y == 16 { return 0x2A0A0A }                                  // closed eye
-                if x == 2 && y == 17 { return 0x2A0A0A }                                                          // nostril
-                if y >= 20 { return belly }
-                return y <= 14 ? dark : red
+        pixelArt("d.dragon2", 86, 26) { x, y in
+            let fx = Double(x) + 0.5, fy = Double(y) + 0.5
+            let hi: UInt32 = 0xDE4A30, mid: UInt32 = 0xB8302A, lo: UInt32 = 0x86202A, belly: UInt32 = 0xEAB86A
+            let horn: UInt32 = 0xF0E4CA, claw: UInt32 = 0xF6EEDC
+            func lit(_ nx: Double, _ ny: Double) -> UInt32 { let l = -(nx * 0.5 + ny * 0.85); return l > 0.3 ? hi : l < -0.4 ? lo : mid }
+            func seg(_ a: (Double, Double), _ b: (Double, Double)) -> (Double, Double) {
+                let s = max(0, min(1, ((fx - a.0) * (b.0 - a.0) + (fy - a.1) * (b.1 - a.1)) / ((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1))))
+                return (hypot(fx - (a.0 + s * (b.0 - a.0)), fy - (a.1 + s * (b.1 - a.1))), s)
             }
-            // horns sweeping back
-            for (a, b) in [((13.0, 13.5), (19.0, 9.5)), ((10.5, 13.0), (14.0, 9.0))] {
-                let s = max(0, min(1, ((Double(x) - a.0) * (b.0 - a.0) + (Double(y) - a.1) * (b.1 - a.1)) / ((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1))))
-                let px = a.0 + s * (b.0 - a.0), py = a.1 + s * (b.1 - a.1)
-                if hypot(Double(x) + 0.5 - px, Double(y) + 0.5 - py) <= 0.85 - s * 0.35 { return s > 0.6 ? horn : 0xC8BCA0 }
+            // front paws under the chin, claws out
+            if x >= 8 && x <= 22 && y >= 23 && y <= 25 {
+                if y == 25 { return [9, 12, 15, 18].contains(x) ? claw : (x <= 20 ? lo : nil) }
+                return y == 23 ? mid : lo
             }
-            // a paw under the chin, claws out
-            if x >= 14 && x <= 20 && y >= 20 && y <= 23 { return y == 23 && x % 2 == 0 ? horn : red }
-            // the wing, folded on the back
-            let inWing: Bool = {
-                func side(_ p1: (Double, Double), _ p2: (Double, Double)) -> Double {
-                    (p2.0 - p1.0) * (Double(y) + 0.5 - p1.1) - (p2.1 - p1.1) * (Double(x) + 0.5 - p1.0)
-                }
-                let a = (30.0, 7.0), b = (54.0, 1.5), c = (58.0, 11.0), d = (36.0, 12.0)
-                return side(a, b) >= 0 && side(b, c) >= 0 && side(c, d) >= 0 && side(d, a) >= 0
-            }()
+            // the head, low on its paws
+            let inHead = inEllipse(x, y, 13, 19, 9.5, 4.6) || (x >= 1 && x <= 9 && y >= 18 && y <= 23 && !(x == 1 && (y == 18 || y == 23)))
+            if inHead {
+                if y == 18 && x >= 9 && x <= 14 { return 0x2A0A0A }                                             // closed eye
+                if y == 17 && x >= 8 && x <= 15 { return lo }                                                    // heavy brow
+                if x == 3 && y == 19 { return 0x2A0A0A }                                                         // nostril
+                if y >= 22 { return belly }                                                                       // jaw
+                if y == 21 && x <= 13 { return x % 3 == 1 ? horn : lo }                                          // teeth peeking
+                return lit((fx - 13) / 9.5, (fy - 19) / 4.6)
+            }
+            for (a, b, w) in [((18.5, 16.0), (29.0, 8.5), 1.4), ((15.5, 15.0), (22.0, 9.5), 1.0)] {           // horns sweeping back
+                let (d, s) = seg(a, b)
+                if d <= w - s * 0.6 { return s > 0.5 ? horn : 0xC8BCA0 }
+            }
+            if x >= 20 && x <= 24 && y >= 14 && y <= 17 && (x - 20) <= (17 - y) * 2 { return 0xF08A3A }        // fin
+            // the wing, folded on top: three bones fanning out, darker membrane between
+            let corners = [(33.0, 10.0), (44.0, 2.0), (58.0, 0.5), (73.0, 5.5), (71.0, 11.0), (40.0, 12.5)]
+            var inWing = true
+            for i in 0..<corners.count {
+                let p1 = corners[i], p2 = corners[(i + 1) % corners.count]
+                if (p2.0 - p1.0) * (fy - p1.1) - (p2.1 - p1.1) * (fx - p1.0) < 0 { inWing = false; break }
+            }
             if inWing {
-                let bone = abs(Double(y) - (1.5 + (Double(x) - 54) * -0.45)) < 0.7 && x <= 54 || abs(Double(x) - 54 + (Double(y) - 1.5) * 0.4) < 0.7
-                return bone ? 0x4A0E14 : (y < 6 ? 0x8A2030 : 0x6E1A28)
+                let root = (48.0, 12.0)
+                for tip in [(44.0, 2.0), (58.0, 0.5), (73.0, 5.5)] where seg(root, tip).0 < 0.75 { return 0x4A0E1A }
+                if seg((33.0, 10.0), (44.0, 2.0)).0 < 0.8 || seg((44.0, 2.0), (58.0, 0.5)).0 < 0.8 { return 0x5A1222 }
+                return fy < 6 ? 0x9E2C44 : 0x7A1E34
             }
-            // the neck
-            if nearCurve(x, y, (30, 13), (22, 10), (13, 15), { _ in 4.6 }) { return y <= 11 ? dark : red }
-            if x >= 14 && x <= 32 && y >= 16 && y <= 22 { return 0x6E1A18 }                                     // tucked in, in shadow
-            // the body, with back spikes
-            if inEllipse(x, y, 44, 15, 20, 8) {
-                if y >= 19 && x < 52 { return belly }
-                let scale = (x + y * 2) % 6 == 0 && y < 18
-                let c: UInt32 = y < 11 ? dark : red
-                return scale ? shade(c, 0.82) : c
+            for (sx, sy) in [(26.0, 9.0), (30.0, 8.0), (75.0, 8.0), (78.0, 11.0)] where abs(fx - sx) < 1 && fy > sy - 2.5 && fy <= sy {
+                return 0xF08A3A                                                                                    // back spikes
             }
-            if x >= 30 && x <= 60 && x % 5 == 0 {
-                let topY = 15 - 8 * sqrt(max(0, 1 - pow((Double(x) + 0.5 - 44) / 20, 2)))
-                if Double(y) >= topY - 3 && Double(y) < topY { return 0xE07040 }
+            // the tail, wrapped round the front, spikes along it, curling up toward the nose
+            func inTail(_ qx: Double, _ qy: Double) -> Bool {
+                func d(_ a: (Double, Double), _ b: (Double, Double)) -> (Double, Double) {
+                    let s = max(0, min(1, ((qx - a.0) * (b.0 - a.0) + (qy - a.1) * (b.1 - a.1)) / ((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1))))
+                    return (hypot(qx - (a.0 + s * (b.0 - a.0)), qy - (a.1 + s * (b.1 - a.1))), s)
+                }
+                let t1 = d((73, 15), (80, 21)), t2 = d((80, 21), (72, 24.3)), t3 = d((72, 24.3), (32, 23.6)), t4 = d((32, 23.6), (27, 20.5))
+                return t1.0 <= 3.4 || t2.0 <= 3.2 || t3.0 <= 3.0 - t3.1 * 0.9 || t4.0 <= 2.0 - t4.1 * 0.7
+            }
+            // the hind foot, tucked up on the tail: a dark paw, three toes, pale claws, outlined
+            if x == 55 && (y == 18 || y == 20) { return claw }                                                  // toes pointing forward
+            if x == 54 && y == 19 { return claw }
+            let inFoot = inEllipse(x, y, 62, 19, 6.5, 2.6)
+            if inFoot {
+                if !inEllipse(x, y, 62, 19, 5.5, 1.8) { return 0x4A0E18 }
+                return y <= 18 ? mid : lo
+            }
+            if inTail(fx, fy) {
+                if !inTail(fx, fy - 1) && fy > 19 { return 0x4A0E18 }                                           // a dark line where it lies on the body
+                if fy < 22 && x % 5 == 0 && !inTail(fx, fy - 1.5) { return 0xF08A3A }                           // spikes
+                return fy > 24.6 ? lo : (fy < 22.8 ? hi : mid)
+            }
+            // the neck, down from the shoulders to the head
+            let (dn, sn) = seg((32.0, 12.0), (20.0, 17.0))
+            if dn <= 5.0 - sn * 0.6 { return fy < 12 ? hi : (fy > 17 ? lo : mid) }
+            // the haunch, then the round body with a pale ridged belly
+            if inEllipse(x, y, 63, 15, 11, 8) { return lit((fx - 63) / 11, (fy - 15) / 8) }
+            if inEllipse(x, y, 50, 15, 24, 10.5) {
+                let ny = (fy - 15) / 10.5
+                if ny > 0.25 && fx < 50 { return y % 2 == 0 ? 0xC8964A : belly }
+                let c = lit((fx - 50) / 24, ny)
+                return (x + (y % 2) * 2) % 4 == 0 && y % 2 == 0 ? shade(c, 0.88) : c
             }
             return nil
         }
-    }
-
-    /// The dragon's long tail: from its back, over the hoard and down onto the floor, spikes along the top, a tan
-    /// underside, a spade at the tip. Cached in six poses; it swishes now and then and lashes when the dragon wakes.
-    private static func dragonTail(_ p: Pen, _ dl: CGFloat, _ base: CGFloat, _ t: Double, awake: Bool) {
-        let swish = awake ? (sin(t * 9) + 1) * 2.5 : (fmod(t, 6) < 1.2 ? sin(fmod(t, 6) / 1.2 * .pi) * 3 : 0)
-        let k = max(0, min(5, Int(swish.rounded())))
-        put(p, pixelArt("d.tail\(k)", 58, 24) { x, y in
-            let a = (2.0, 12.0), b = (28.0, 6.0), c = (50.0, 22.0 - Double(k))
-            func at(_ s: Double) -> (Double, Double) {
-                let u = 1 - s; return (u * u * a.0 + 2 * u * s * b.0 + s * s * c.0, u * u * a.1 + 2 * u * s * b.1 + s * s * c.1)
-            }
-            var best = 99.0, bestS = 0.0, below = false
-            for i in 0...60 {
-                let s = Double(i) / 60, q = at(s), d = hypot(Double(x) + 0.5 - q.0, Double(y) + 0.5 - q.1)
-                if d < best { best = d; bestS = s; below = Double(y) + 0.5 > q.1 }
-            }
-            let r = 3.4 - bestS * 2.4
-            if best <= r { return below && best > r * 0.35 ? 0xD89850 : (bestS < 0.5 && !below ? 0x9A2420 : 0xC0302A) }
-            let q = at(bestS)                                                                                    // spikes on top
-            if !below && bestS < 0.85 && Int(bestS * 60) % 7 == 3 && best <= r + 2 && abs(Double(x) + 0.5 - q.0) < 1 { return 0xE07040 }
-            let tip = (c.0 + 3, c.1)                                                                              // the spade
-            if abs(Double(x) + 0.5 - tip.0) + abs(Double(y) + 0.5 - tip.1) * 0.8 <= 3.2 && Double(x) > c.0 - 1 { return 0xB82A24 }
-            return nil
-        }, dl + 56, 0)
     }
 
     /// A bat: hanging asleep (folded), or flying with flapping wings.

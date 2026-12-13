@@ -12,6 +12,7 @@ enum Prop: Int, CaseIterable {
     case mine                            // the block world
     case orb, sword, dragon              // the dungeon
     case dais, dune, steles              // the desert ruins
+    case cart, furnace, arm, assembler, dock   // the factory floor
     case vending, arcade                 // the neon city
 }
 
@@ -33,6 +34,7 @@ enum World {
         .dungeon: [.hedge: 40, .tree: 120, .cottage: 220, .orb: 480, .river: 610, .sword: 730, .dragon: 890],
         .blocks: [.tree: 70, .cottage: 190, .river: 580, .mine: 895],
         .desert: [.hedge: 40, .tree: 140, .cottage: 270, .dais: 370, .dune: 490, .river: 665, .steles: 845],
+        .factory: [.hedge: 40, .tree: 130, .cottage: 250, .cart: 360, .furnace: 470, .arm: 595, .assembler: 672, .dock: 905],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -43,12 +45,13 @@ enum World {
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
     static var hasPet: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
-    static var hasFruit: Bool { ![.ocean, .cyber, .desert].contains(layout) }
+    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
     static var hasFire: Bool { [.riverside, .pirate, .jungle].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
                                   .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110, .orb: 18, .sword: 30, .dragon: 150, .dais: 40, .dune: 120, .steles: 80,
+                                  .cart: 30, .furnace: 36, .arm: 66, .assembler: 50, .dock: 90,
                                   .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140
@@ -127,7 +130,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert
+    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -140,6 +143,7 @@ enum WorldTheme: String, CaseIterable {
         case .blocks: return "Block world"
         case .dungeon: return "Dungeon"
         case .desert: return "Desert ruins"
+        case .factory: return "Factory floor"
         }
     }
     /// Only these worlds turn through the four seasons; the others keep one look.
@@ -320,6 +324,14 @@ struct WorldState: Equatable {
     var slideTumble = false        // desert: this slide ends in a roll
     var runeT: Double?             // desert: seconds since Claude laid a hand on the first stele
     var runeAwake = false          // desert: this time the steles wake, and every ruin's runes light in turn
+    var lineT = 0.0                // factory: the production line's own clock (it stops while jammed or driven by hand)
+    var jammed = false             // factory: the assembler is stuck; the line waits
+    var repairT: Double?           // factory: seconds into Claude's repair
+    var armT: Double?              // factory: seconds into Claude driving the robot arm
+    var loadT: Double?             // factory: seconds into Claude putting ore on the belt
+    var oreAt: Double?             // factory: line time when Claude's ore went on the belt
+    var botDue: Double?            // factory: line time when the assembler turns out a little robot
+    var bot: Bot?                  // factory: the little robot, riding out, following Claude, shipped off in a crate
 }
 
 /// A 0.35 s hop into or out of an object (k runs 0...1).

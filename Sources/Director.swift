@@ -67,6 +67,7 @@ final class Director {
         (.captain, 3),                                       // the pirate island
         (.meditate, 3),                                      // the dino jungle, the desert
         (.sandSlide, 3), (.activating, 3),                   // the desert
+        (.loadingOre, 3), (.repairing, 2), (.armControl, 2), // the factory floor
         (.mining, 3),                                        // the block world
         (.sneaking, 2), (.swordPull, 3), (.gazing, 3),       // the dungeon
         (.noodles, 3), (.vending, 2), (.arcade, 2)]          // the neon city
@@ -78,6 +79,7 @@ final class Director {
     static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2, leafFor = 6.0, bootFor = 1.6, firecrackerFor = 5.0
     static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5, mineFor = mineBreak + 1.8
     static let slideSpeed: CGFloat = 46, slideCrouch = 0.7, runeFor = 4.6, runeAwakeFor = 8.2
+    static let loadFor = 3.0, oreDrop = 1.8, repairFor = 5.2, repairFixed = 3.6, armFor = 5.4, botFollowFor = 45.0
     static let thinkVariants: [Mood] = [.thinking, .pacing]
     static let variantEvery = 5.0, deepThinkingAfter = 20.0
     static let ballFriction: CGFloat = 300, maxFlick: CGFloat = 500, kickSpeed: CGFloat = 220, tapKick: CGFloat = 120
@@ -246,6 +248,9 @@ final class Director {
                         duration: randomDuration(10, 16))
         case .sandSlide: return Plan(mood: m, prop: nil, stand: World.fixedX[.dune]! + World.duneCrest, facing: 1, duration: .infinity)
         case .activating: return Plan(mood: m, prop: nil, stand: World.fixedX[.steles]! - 50, facing: 1, duration: Self.runeFor)
+        case .loadingOre: return Plan(mood: m, prop: nil, stand: Line.placeX - 16, facing: 1, duration: Self.loadFor)
+        case .repairing: return Plan(mood: m, prop: nil, stand: World.fixedX[.assembler]! - 44, facing: 1, duration: Self.repairFor)
+        case .armControl: return Plan(mood: m, prop: nil, stand: Line.consoleX - 16, facing: 1, duration: Self.armFor)
         case .noodles: return Plan(mood: m, prop: nil, stand: World.fixedX[.cottage]! + 40, facing: -1, duration: randomDuration(8, 12))
         case .vending: return Plan(mood: m, prop: nil, stand: World.fixedX[.vending]! - 18, facing: 1, duration: Self.vendFor)
         case .arcade: return Plan(mood: m, prop: nil, stand: World.fixedX[.arcade]! - 20, facing: 1, duration: randomDuration(10, 16))
@@ -261,6 +266,7 @@ final class Director {
     private func start(_ p: Plan, _ now: Double) {
         popOut()   // nothing from the previous act (bright fire, hop, open door...) carries over
         plan = p; act = p.mood
+        if p.mood == .repairing { world.jammed = true }           // the assembler sticks; Claude goes to fix it
         phase = p.stand == nil ? .onSpot : .approach
         phaseStart = now
         if phase == .onSpot { beginOnSpot(p, now) }
@@ -316,6 +322,9 @@ final class Director {
         case .meditate: return World.has(.temple) || World.has(.dais)
         case .sandSlide: return World.has(.dune)
         case .activating: return World.has(.steles)
+        case .loadingOre: return World.has(.cart)
+        case .repairing: return World.has(.assembler)
+        case .armControl: return World.has(.arm)
         case .mining: return World.has(.mine) && world.oreBack == nil
         case .sneaking: return World.has(.dragon)
         case .swordPull: return World.has(.sword)
@@ -345,6 +354,9 @@ final class Director {
         case .activating:                                   // one time in twenty the steles wake
             world.runeT = 0; world.runeAwake = rng.next() % 20 == 0
             if world.runeAwake { actEnd = now + Self.runeAwakeFor }
+        case .loadingOre: world.loadT = 0
+        case .repairing: world.repairT = 0; world.jammed = true
+        case .armControl: world.armT = 0
         case .vending: world.vendT = 0
         case .arcade: world.arcadeOn = true
         case .placeBoot:                                            // set down by the door: the flower starts to grow
@@ -363,6 +375,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -401,6 +414,7 @@ final class Director {
         if let c = world.slideT { world.slideT = c + dt }
         if let c = world.slideLand { world.slideLand = c + dt }
         if let c = world.runeT { world.runeT = c + dt }
+        stepLine(dt)
         if let m = world.mineT {                                 // the diamond breaks on the last swing
             if m < mineBreak && m + dt >= mineBreak { world.oreBack = 240 }
             world.mineT = shown == .mining ? m + dt : nil
@@ -469,6 +483,59 @@ final class Director {
             world.fishT = now - catchStart
             if world.fishT >= Self.catchFor { world.fish = nil }
         }
+    }
+
+    /// The factory line: its clock runs unless the assembler is jammed or Claude drives the arm. Claude's ore goes
+    /// on the belt partway through loading; one time in fifteen it comes out of the assembler as a little robot,
+    /// which rides to the end of the line, follows Claude for a while, then climbs into a crate and is shipped off.
+    private func stepLine(_ dt: Double) {
+        guard world.theme == .factory else { world.bot = nil; world.botDue = nil; world.oreAt = nil; return }
+        if !world.jammed && world.armT == nil { world.lineT += dt }
+        if let c = world.armT { world.armT = c + dt }
+        if let r = world.repairT {
+            world.repairT = r + dt
+            if r + dt >= Self.repairFixed { world.jammed = false }
+        }
+        if let l = world.loadT {
+            world.loadT = l + dt
+            if l < Self.oreDrop && l + dt >= Self.oreDrop {                  // the ore goes on the belt
+                world.oreAt = world.lineT
+                if preview == nil && world.bot == nil && world.botDue == nil && rng.next() % 15 == 0 {
+                    world.botDue = world.lineT + Line.robotDelay
+                }
+            }
+        }
+        if let o = world.oreAt, world.lineT - o > Line.oreRide { world.oreAt = nil }
+        if let due = world.botDue, world.lineT >= due { world.botDue = nil; world.bot = Bot(x: Line.assemblerOut, phase: .ride, from: world.lineT) }
+        guard var b = world.bot else { return }
+        b.t += dt
+        func move(to target: CGFloat, speed: CGFloat) -> Bool {
+            let d = target - b.x
+            if abs(d) < 0.5 { b.x = target; return true }
+            b.dir = d > 0 ? 1 : -1
+            b.x += b.dir * min(abs(d), speed * CGFloat(dt))
+            return false
+        }
+        switch b.phase {
+        case .ride:
+            b.dir = 1; b.x = min(Line.beltEnd - 4, Line.assemblerOut + CGFloat(world.lineT - b.from) * Line.speed)
+            if b.x >= Line.beltEnd - 4 { b.phase = .hop; b.t = 0 }
+        case .hop:
+            b.x = Line.beltEnd - 4 - CGFloat(min(1, b.t / 0.5)) * 10
+            if b.t >= 0.5 { b.phase = .follow; b.t = 0 }
+        case .follow:                                                        // a few steps behind Claude
+            let goal = min(World.maxX, max(World.minX, x - facing * 18))
+            _ = move(to: goal, speed: abs(goal - b.x) > 30 ? 75 : 40)   // hurries to catch up
+            if b.t >= Self.botFollowFor { b.phase = .toCart; b.t = 0 }
+        case .toCart:                                                        // to the flatcar; in when the crate is home
+            if move(to: Line.carHome - 16, speed: 30) && Line.carWaiting(world.lineT) { b.phase = .climb; b.t = 0 }
+        case .climb:
+            b.x = Line.carHome - 16 + CGFloat(min(1, b.t / 0.6)) * 16
+            if b.t >= 0.6 { b.phase = .crated; b.t = 0 }
+        case .crated:                                                        // off with the next crate
+            if Line.carX(world.lineT) > 1010 { world.bot = nil; return }
+        }
+        world.bot = b
     }
 
     /// The cat: comes now and then (first after 5-15 min, then every 10-20 min) and sleeps by the fire 2-4 min.
@@ -553,7 +620,7 @@ final class Director {
         for (kind, at) in surpriseNext where now >= at {
             let ok: Bool, th = world.theme
             switch kind {
-            case _ where th == .dungeon || th == .desert: ok = false   // underground / the open desert: no sky surprises
+            case _ where th == .dungeon || th == .desert || th == .factory: ok = false   // underground, the open desert, indoors
             case .star: ok = (world.night || th == .moon) && th != .ocean && th != .cyber
             case .ufoTake: ok = World.hasBall && !world.ballHeld && !world.ballTaken && act != .kicking && act != .juggling && activity == .idle
             case .balloon, .plane: ok = th != .moon && th != .ocean

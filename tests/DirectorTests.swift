@@ -713,7 +713,7 @@ func testWorldSpecials() {
     let (dg, _, _) = seen(.dungeon)
     check(dg.contains(.sneaking) && dg.contains(.swordPull) && dg.contains(.gazing) && dg.contains(.fishing),
           "dungeon: sneaking up on the dragon, the sword in the stone, the crystal ball, fishing")
-    for th in [WorldTheme.dungeon, .desert] {
+    for th in [WorldTheme.dungeon, .desert, .factory] {
         let nd = Director(seed: 5); nd.theme = th
         var sky = false, nt = 0.0
         while nt < 7200 { nt += 1; if nd.update(.idle, now: nt).world.surprise != nil { sky = true } }
@@ -734,6 +734,34 @@ func testWorldSpecials() {
     }
     check(slid && landed.map { abs($0 - (World.fixedX[.dune]! + World.duneFoot + 4)) < 1 } == true && worst <= 6,
           "desert: Claude slides down the dune to its foot, no jumps (worst \(worst))")
+    // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
+    let (fs2, _, _) = seen(.factory)
+    check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),
+          "factory: loading ore, fixing the assembler, driving the arm; no fishing, no fruit")
+    let fd = Director(seed: 3); fd.theme = .factory; fd.preview(.repairing, now: 0)
+    var ft = 0.0, held = true, restarted = false, lt0 = fd.update(.idle, now: 0).world.lineT
+    while ft < 5 {
+        ft += 0.1
+        let s = fd.update(.idle, now: ft)
+        if ft < Director.repairFixed - 0.1 && (s.world.lineT != lt0 || !s.world.jammed) { held = false }
+        if ft > Director.repairFixed + 0.3 && s.world.lineT > lt0 && !s.world.jammed { restarted = true }
+    }
+    check(held && restarted, "factory: the line waits while the assembler is jammed, and runs again once fixed")
+    var phases = Set<String>(), near = true, gone = false, botSeen = false
+    for seed in UInt64(1)...8 where !gone {
+        let bd = Director(seed: seed); bd.theme = .factory
+        var bt = 0.0, had = false
+        while bt < 7200 && !gone {
+            bt += 0.1
+            let s = bd.update(.idle, now: bt)
+            if let b = s.world.bot {
+                had = true; botSeen = true; phases.insert("\(b.phase)")
+                if b.phase == .follow && b.t > 4 && s.world.inside == nil && abs(b.x - s.x) > 60 { near = false }
+            } else if had { gone = true }
+        }
+    }
+    check(botSeen && gone && near && phases.isSuperset(of: ["ride", "hop", "follow", "toCart", "climb", "crated"]),
+          "factory: now and then a little robot rides out, follows Claude, and is shipped off in a crate (\(phases))")
     // The steles: a preview lights the first rune and ends; when they wake, the act runs longer.
     let rd = Director(seed: 3); rd.theme = .desert; rd.preview(.activating, now: 0)
     var rt = 0.0, lit = false

@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -87,6 +87,9 @@ enum Mood: String, CaseIterable {
         case .gazing: return "Crystal ball (dungeon)"
         case .sandSlide: return "Sliding down the dune (desert)"
         case .activating: return "Waking the steles (desert)"
+        case .loadingOre: return "Ore on the belt (factory)"
+        case .repairing: return "Fixing the assembler (factory)"
+        case .armControl: return "Driving the robot arm (factory)"
         case .noodles: return "Noodles (city)"
         case .vending: return "Vending machine (city)"
         case .arcade: return "Arcade (city)"
@@ -122,7 +125,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -809,6 +812,55 @@ private func runePose(_ t: Double, awake: Bool) -> Pose {
     return happyPose(t - 5.6)
 }
 
+/// Factory: crouch to the ore cart, lift a lump of ore, set it on the belt, dust off the hands and watch it go.
+private func orePose(_ t: Double) -> Pose {
+    var p = Pose()
+    if t < 0.6 {
+        let k = CGFloat(power2Out(seg(t, 0, 0.45)))
+        p.bodyDY = 9 * k; p.legSY = Array(repeating: 1 - 0.3 * k, count: 4); p.lArm.rot = -30 * k; p.rArm.rot = 40 * k
+        p.eyeDX = -3; p.eyeDY = 3
+        return p
+    }
+    if t < Director.oreDrop {
+        let up = CGFloat(power2Out(seg(t, 0.6, 1.0))), down = CGFloat(power2InOut(seg(t, 1.15, Director.oreDrop)))
+        p.bodyDY = 9 * (1 - up); p.legSY = Array(repeating: 1 - 0.3 * (1 - up), count: 4)
+        p.rArm.rot = 40 - 140 * up + 125 * down; p.lArm.rot = 60 * up * (1 - down); p.rArmReach = 6 * down
+        p.eyeDX = 4; p.eyeDY = 2 * down
+        return p
+    }
+    breathe(&p, t)
+    let clap = CGFloat(abs(sin((t - Director.oreDrop) * 14))) * CGFloat(1 - seg(t, 2.3, 2.5))
+    p.lArm.rot = 20 + 15 * clap; p.rArm.rot = -20 - 15 * clap; p.eyeDX = 4
+    return p
+}
+
+/// Factory: goggles down, then the wrench: a strike every 0.45 s against the jammed assembler; when it starts up
+/// again, a step back and a happy hop.
+private func repairPose(_ t: Double) -> Pose {
+    var p = Pose()
+    if t < 0.4 { p.lArm.rot = 70 * CGFloat(sin(t / 0.4 * .pi)); p.eyeDX = 3; return p }   // goggles down
+    if t < Director.repairFixed {
+        let u = (t - 0.4).truncatingRemainder(dividingBy: 0.45) / 0.45
+        let swing = CGFloat(u < 0.7 ? power2InOut(u / 0.7) : 1 - (u - 0.7) / 0.3)
+        p.rArm.rot = -70 + 80 * swing; p.rArmReach = 4; p.lArm.rot = 15; p.eyes = .focused; p.eyeDX = 4
+        p.bodyRot = 2 * swing; p.bodyDX = 1.5 * swing
+        return p
+    }
+    if t < 4.1 { p.eyes = .wide; p.eyeDX = 4; p.bodyDX = -2; return p }
+    return happyPose(t - 4.1)
+}
+
+/// Factory: a hand on the console's joystick, eyes up on the arm as it waves back; a laugh.
+private func armPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let k = CGFloat(power2Out(seg(t, 0, 0.5))) * CGFloat(1 - seg(t, 4.8, 5.3))
+    p.rArmReach = 5 * k; p.rArm.rot = (8 + CGFloat(sin(t * 5)) * 10 * CGFloat(seg(t, 0.8, 1.2))) * k
+    p.eyeDX = 4; p.eyeDY = -3 * k
+    if t > 2.2 && t < 4.2 { p.bodyDY = CGFloat(abs(sin(t * 9))) * 2 }
+    if fmod(t, 3.1) > 2.95 { p.blink = 0.15 }
+    return p
+}
+
 /// Jungle: standing still before the temple, eyes closed, hands together; a slow breath. Desert: the same, sitting.
 private func meditatePose(_ t: Double, seated: Bool = false) -> Pose {
     var p = Pose(); breathe(&p, t)
@@ -1073,12 +1125,13 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood }
+enum Costume { case santaHat, ghost, spaceHelmet, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
     static var costume: Costume?
     static var costumeT = 0.0          // seconds, for what moves on a costume (the desert scarf's tail)
+    static var gogglesDown = false     // factory: goggles over the eyes while Claude repairs
     static var fruit: UInt32 = 0xC8463D
     static var suit = false             // the moon: Claude in a white spacesuit
     private static let suitWhite = rgb(0xE8E8EC)
@@ -1095,6 +1148,7 @@ enum Renderer {
         case .blocks: return nil
         case .dungeon: return .wizardHat
         case .desert: return .desertHood
+        case .factory: return .safetyHat
         }
     }
     private static let playMoods: Set<Mood> = Set(Mood.groups.filter { ["Idle", "World", "Seasons & surprises", "World specials", "Touch"].contains($0.0) }
@@ -1181,6 +1235,29 @@ enum Renderer {
             c.setFillColor(rgb(0x1F2B6A)); c.fill(CGRect(x: 8, y: 35, width: 91, height: 1.5))
             c.setFillColor(rgb(0x3A4CA8)); c.fill(CGRect(x: 0, y: 27, width: 12, height: 14))          // the knot
             c.setFillColor(rgb(0x1F2B6A)); c.fill(CGRect(x: 0, y: 39, width: 12, height: 2))
+        case .safetyHat:                                    // a yellow safety helmet with a ridge, goggles on its band
+            c.setFillColor(rgb(0xF2C230))
+            c.beginPath(); c.move(to: CGPoint(x: 14, y: 0)); c.addLine(to: CGPoint(x: 18, y: -8)); c.addLine(to: CGPoint(x: 28, y: -12))
+            c.addLine(to: CGPoint(x: 79, y: -12)); c.addLine(to: CGPoint(x: 89, y: -8)); c.addLine(to: CGPoint(x: 93, y: 0)); c.closePath(); c.fillPath()
+            c.fill(CGRect(x: 4, y: -1, width: 99, height: 4))                                            // the brim
+            c.setFillColor(rgb(0xFFE27A)); c.fill(CGRect(x: 28, y: -12, width: 22, height: 2.5))         // light on the dome
+            c.setFillColor(rgb(0xC89A20)); c.fill(CGRect(x: 80, y: -9, width: 11, height: 9)); c.fill(CGRect(x: 4, y: 2, width: 99, height: 1.5))
+            c.setFillColor(rgb(0xE0B028)); c.fill(CGRect(x: 50, y: -12, width: 7, height: 12))           // the ridge
+            if gogglesDown {                                                                              // goggles over the eyes
+                c.setFillColor(rgb(0x2A2E34)); c.fill(CGRect(x: 8, y: 14, width: 91, height: 5))
+                for gx in [16.0, 68] as [CGFloat] {
+                    c.setFillColor(rgb(0x2A2E34)); c.fill(CGRect(x: gx - 2, y: 8, width: 27, height: 18))
+                    c.setFillColor(rgb(0x6FB8D8).copy(alpha: 0.7)!); c.fill(CGRect(x: gx + 1, y: 11, width: 21, height: 12))
+                    c.setFillColor(rgb(0xE8F6FF).copy(alpha: 0.8)!); c.fill(CGRect(x: gx + 3, y: 12, width: 5, height: 3))
+                }
+            } else {                                                                                      // pushed up on the helmet
+                c.setFillColor(rgb(0x2A2E34)); c.fill(CGRect(x: 16, y: -6, width: 75, height: 3.5))
+                for gx in [24.0, 63] as [CGFloat] {
+                    c.setFillColor(rgb(0x2A2E34)); c.fill(CGRect(x: gx - 1.5, y: -9, width: 23, height: 9))
+                    c.setFillColor(rgb(0x6FB8D8)); c.fill(CGRect(x: gx + 1, y: -7, width: 18, height: 5))
+                    c.setFillColor(rgb(0xE8F6FF)); c.fill(CGRect(x: gx + 2.5, y: -6.5, width: 4, height: 2))
+                }
+            }
         case .minerHat:                                     // a yellow hard hat with a lamp
             c.setFillColor(rgb(0xE8B82A)); c.fill(CGRect(x: 12, y: -14, width: 83, height: 14)); c.fill(CGRect(x: 4, y: -3, width: 99, height: 4))
             c.setFillColor(rgb(0xC89820)); c.fill(CGRect(x: 50, y: -14, width: 7, height: 11))
@@ -1204,6 +1281,7 @@ enum Renderer {
             : snap.world.holiday == .halloween && playMoods.contains(snap.mood) ? .ghost : themeCostume(snap.world.theme)
         fruit = Scenery.fruitColor(snap.world.theme)
         costumeT = snap.t
+        gogglesDown = snap.mood == .repairing && snap.t > 0.4 && snap.t < 4.0
         if snap.mood == .mining && costume != .santaHat { costume = .minerHat }
         defer { costume = nil; suit = false }
         let top = viewTop(sc)
@@ -1334,6 +1412,15 @@ enum Renderer {
 
         case .activating:
             drawMascot(c, runePose(t, awake: sc.world.runeAwake))
+
+        case .loadingOre:                                   // the ore in hand until it goes on the belt
+            drawMascot(c, orePose(t), prop: t > 0.45 && t < Director.oreDrop ? { c in drawOre(c) } : nil)
+
+        case .repairing:
+            drawMascot(c, repairPose(t), prop: t > 0.3 && t < Director.repairFixed + 0.5 ? { c in drawWrench(c) } : nil)
+
+        case .armControl:
+            drawMascot(c, armPose(t))
 
         case .sneaking:
             drawMascot(c, sneakPose(t))
@@ -1516,6 +1603,23 @@ enum Renderer {
     }
 
     // MARK: Props (drawn in right-arm space; hand is around x 98...116, y 26...42)
+
+    /// A lump of ore with copper and iron flecks, held in the hand.
+    private static func drawOre(_ c: CGContext) {
+        c.setFillColor(rgb(0x5A5048)); c.fill(CGRect(x: 96, y: 12, width: 20, height: 14)); c.fill(CGRect(x: 100, y: 8, width: 12, height: 4))
+        c.setFillColor(rgb(0x7A6A5E)); c.fill(CGRect(x: 98, y: 10, width: 9, height: 6))
+        c.setFillColor(rgb(0xC87A3A)); c.fill(CGRect(x: 108, y: 14, width: 4, height: 4))
+        c.setFillColor(rgb(0xA8B4C0)); c.fill(CGRect(x: 101, y: 19, width: 4, height: 3))
+    }
+
+    /// A big spanner: a steel handle and an open jaw.
+    private static func drawWrench(_ c: CGContext) {
+        c.setStrokeColor(rgb(0x9AA4B0)); c.setLineWidth(5)
+        c.move(to: CGPoint(x: 104, y: 34)); c.addLine(to: CGPoint(x: 126, y: 16)); c.strokePath()
+        c.setFillColor(rgb(0xB8C2CC)); c.fill(CGRect(x: 121, y: 4, width: 5, height: 14)); c.fill(CGRect(x: 130, y: 4, width: 5, height: 14))   // the jaw
+        c.fill(CGRect(x: 121, y: 12, width: 14, height: 6))
+        c.setFillColor(rgb(0x6E7884)); c.fill(CGRect(x: 121, y: 16, width: 14, height: 2))
+    }
 
     /// The roasting stick and marshmallow: white -> golden over the flames; on fire and blown out if `burns`;
     /// eaten from 6.2 s (bites shrink it).

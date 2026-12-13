@@ -112,6 +112,7 @@ enum World {
             return d <= -12 ? 0 : shipDeck * (1 + d / 12)
         }
         guard let c = fixedX[.river] else { return 0 }
+        if layout == .village { return archLift(x, c) }                  // the arched bridge
         let flat = width[.river]! / 2 + 4, ramp: CGFloat = 12
         let d = abs(x - c)
         if d <= flat { return deck }
@@ -324,6 +325,7 @@ struct WorldState: Equatable {
     var slideTumble = false        // desert: this slide ends in a roll
     var runeT: Double?             // desert: seconds since Claude laid a hand on the first stele
     var runeAwake = false          // desert: this time the steles wake, and every ruin's runes light in turn
+    var teaT: Double?              // village: seconds into Claude's tea by the brazier
     var lineT = 0.0                // factory: the production line's own clock (it stops while jammed or driven by hand)
     var jammed = false             // factory: the assembler is stuck; the line waits
     var repairT: Double?           // factory: seconds into Claude's repair
@@ -526,7 +528,7 @@ enum Scenery {
     /// Falling snow (winter): a few slow flakes over the whole bar, dim.
     static func weather(_ p: Pen, _ b: CGRect, _ w: WorldState, _ t: Double) {
         if w.holiday == .newYear { fireworks(p, b, t) }
-        if w.season == .summer {                                       // fireflies over the river and the camp
+        if w.season == .summer && w.theme != .village {                // fireflies over the river and the camp (the village has dragonflies)
             for i in 0..<6 {
                 let fx = 600 + CGFloat(i) * 52 + CGFloat(sin(t * 0.7 + Double(i) * 2)) * 14
                 let fy = 6 + CGFloat(i % 3) * 5 + CGFloat(sin(t * 1.3 + Double(i))) * 3

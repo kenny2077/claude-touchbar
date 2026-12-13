@@ -31,7 +31,7 @@ extension Scenery {
     }
 
     /// True when (x, y) lies within `r` of the quadratic curve a-b-c.
-    private static func nearCurve(_ x: Int, _ y: Int, _ a: (Double, Double), _ b: (Double, Double), _ c: (Double, Double),
+    static func nearCurve(_ x: Int, _ y: Int, _ a: (Double, Double), _ b: (Double, Double), _ c: (Double, Double),
                                   _ r: (Double) -> Double) -> Bool {
         for i in 0...24 {
             let s = Double(i) / 24, u = 1 - s

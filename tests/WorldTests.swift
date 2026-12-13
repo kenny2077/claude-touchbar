@@ -61,6 +61,16 @@ func testDesertGround() {
     check(World.lift(World.bridgeGap!) > World.deck + 2 && high <= World.deck + 3, "desert: a hop over the bridge's gap")
 }
 
+func testVillageArch() {
+    World.layout = .village
+    defer { World.layout = .riverside }
+    let c = World.fixedX[.river]!
+    var last = World.lift(c - 80), steep: CGFloat = 0, high: CGFloat = 0
+    for x in stride(from: c - 79, through: c + 80, by: 1) { let l = World.lift(x); steep = max(steep, abs(l - last)); high = max(high, l); last = l }
+    check(steep <= 0.3 && high <= 5.5 && World.lift(c) > 5 && World.lift(c - 60) == 0,
+          "village: up and over the arched bridge, gently, low enough for the bar (\(steep), \(high))")
+}
+
 func testSeasonsAndNight() {
     check(season(hour: 0) == .winter && season(hour: 5) == .winter && season(hour: 6) == .spring && season(hour: 13) == .summer
           && season(hour: 18) == .autumn && season(hour: 23) == .autumn, "four seasons per day, six hours each")
@@ -126,5 +136,5 @@ func testOwnPlacesPerWorld() {
     World.layout = .riverside
 }
 
-func runWorldTests() { World.layout = .riverside; testOwnPlacesPerWorld(); testWeeklyWorlds(); testHolidays(); testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testDesertGround(); testCampfireHitWidth()
+func runWorldTests() { World.layout = .riverside; testOwnPlacesPerWorld(); testWeeklyWorlds(); testHolidays(); testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testDesertGround(); testVillageArch(); testCampfireHitWidth()
     testPropAtFixed(); testPropAtMovable(); testDoneHoldEight() }

@@ -108,10 +108,7 @@ extension Scenery {
             p.px(cx - 14 + dx, 0, 28, 12, 0x7A4A22); p.px(cx - 14 + dx, 12, 28, 5, 0x8C5A2A); p.px(cx - 12 + dx, 17, 24, 2, 0x8C5A2A)
             for bx in [cx - 14, cx + 11] { p.px(bx + dx, 0, 3, 17, 0xC9A25A) }
             p.px(cx - 2 + dx, 9, 4, 5, 0xE8C25A)
-        case .village:                                                 // a little grove of young cherry trees
-            for (bx, h, r) in [(-13.0, 11.0, 7.0), (0, 15, 9), (12, 10, 6)] as [(CGFloat, CGFloat, CGFloat)] {
-                sakura(p, cx + bx + dx, h, r, w.season, t)
-            }
+        case .village: teaGrove(p, cx, w, t)
         case .jungle:                                                  // a big fern with broad leaves around it
             for (a, l) in [(-60.0, 16.0), (-30, 20), (0, 22), (30, 20), (60, 16)] as [(Double, Double)] {
                 for k in 0..<Int(l / 2) {
@@ -130,31 +127,6 @@ extension Scenery {
     }
 
     // MARK: Shared pieces
-
-    /// A cherry tree by season: pink in spring, green in summer, red in autumn, bare with snow in winter.
-    static func sakura(_ p: Pen, _ x: CGFloat, _ h: CGFloat, _ r: CGFloat, _ season: Season, _ t: Double) {
-        // A cherry tree: a dark trunk that splits into spreading branches under a wide, layered cloud of blossom
-        // (pink in spring, green in summer, red-orange in autumn, bare with snow in winter).
-        p.px(x - 1.2, 0, 2.4, h * 0.6, 0x8A5A3A)
-        p.poly([(x - 0.8, h * 0.55), (x + 0.8, h * 0.55), (x - r * 0.7, h - 1), (x - r * 0.7 - 1.2, h - 1.5)], 0x8A5A3A)
-        p.poly([(x - 0.8, h * 0.5), (x + 0.8, h * 0.5), (x + r * 0.8 + 1, h - 2), (x + r * 0.8, h - 1.2)], 0x8A5A3A)
-        let pal: [UInt32]
-        switch season {
-        case .spring: pal = [0xF7C6D6, 0xEFA8C0, 0xFCE0EA]
-        case .summer: pal = [0x3C7038, 0x45803F, 0x5A9A4A]
-        case .autumn: pal = [0xD9622E, 0xC8463D, 0xE8863D]
-        case .winter: pal = []
-        }
-        if pal.isEmpty { p.px(x - r * 0.75, h - 1.5, r * 0.5, 0.8, snow, snowA); p.px(x + r * 0.4, h - 2, r * 0.5, 0.8, snow, snowA); return }
-        for (i, (bx, by, bw, bh)) in [(-r * 1.1, h - 2.5, r * 1.1, r * 0.45), (-r * 0.1, h - 2, r * 1.15, r * 0.45),
-                                      (-r * 0.8, h - 0.5 + r * 0.25, r * 1.6, r * 0.5), (-r * 0.4, h + r * 0.6, r * 0.9, r * 0.35)].enumerated() {
-            p.px(x + bx, by, bw, bh, pal[i % 3]); p.px(x + bx + 1, by - 0.6, bw - 2, 0.6, pal[(i + 1) % 3])
-        }
-        if season == .spring {
-            for k in 0..<5 { p.px(x - r + CGFloat((k * 7) % Int(r * 2 + 1)), h + CGFloat(k % 3) * 1.2, 0.9, 0.9, 0xFCF0F4, 0.9) }   // single blooms
-            drift(p, x - 2, t + Double(x), 0xF7C6D6)
-        }
-    }
 
     // MARK: Moon outpost (space films): no water, no fire, no ball. A long greenhouse, the hab, a radio dish,
     // a rover station, a rocket.
@@ -520,71 +492,6 @@ extension Scenery {
                 let r = CGFloat(k * 2), ang = (a + sin(t * 0.8) * 3) * .pi / 180
                 p.px(tx + r * CGFloat(cos(ang)), 24 + r * CGFloat(-sin(ang)) * 0.6 - CGFloat(k * k) * 0.12, 2.5, 1.6, 0x3F7A34)
             }
-        }
-    }
-
-    // MARK: Tea village: young cherry trees on the left, a big cherry tree, the tea house, the koi pond,
-    // the pavilion with a bamboo grove around it, the tea brazier. Seasons apply.
-
-    private static func village(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
-        let X = World.fixedX
-        p.px(x0, -1, 1004, 1, 0x8C9A6A, 0.35)
-        if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
-        sakura(p, x0 + 95, 12, 7, w.season, t + 3)                                // one more young tree
-        // Tall: a big cherry tree.
-        let tx = x0 + X[.tree]!, dx = shake(w, .tree, dur: 0.6)
-        sakura(p, tx + dx, 13, 14, w.season, t)
-        if w.season == .spring { drift(p, tx + 6, t + 2.7, 0xFCE0EA) }
-        if w.season == .spring, let n = w.nest { nest(p, tx - 17, n, t) }
-        if w.inside == .tree && w.peek { face(p, tx - 5 + dx, 16) }
-        // Home: the tea house.
-        let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
-        p.px(hx + 4, 0, 56, 15, 0x6A4A32); p.px(hx + 4, 0, 56, 1.5, 0x4A3226)
-        p.poly([(hx - 4, 17), (hx + 68, 17), (hx + 56, 23), (hx + 8, 23)], 0x3A3A44)
-        p.px(hx - 5, 17, 4, 1.5, 0x3A3A44); p.px(hx + 65, 17, 4, 1.5, 0x3A3A44); p.px(hx - 6, 18, 2, 1.5, 0x3A3A44); p.px(hx + 68, 18, 2, 1.5, 0x3A3A44)
-        p.px(hx + 12, 23, 40, 2, 0x2E2E38); p.px(hx + 4, 15, 56, 2, 0x4A3226)
-        if w.season == .winter { p.px(hx + 10, 22.5, 44, 1, snow, snowA); p.px(hx + 14, 25, 36, 1, snow, snowA) }
-        p.px(hx + 12 + hd, 0, 10, 13, w.doorOpen ? 0x1A1210 : 0xE8DCC0); p.px(hx + 16.5 + hd, 0, 1, 13, 0x6A4A32)
-        for wx in [hx + 30, hx + 44] {
-            p.px(wx, 6, 10, 8, 0x4A3226); p.px(wx + 1, 7, 8, 6, 0xD8CCB0, 0.85)
-            p.px(wx + 4.5, 7, 1, 6, 0x4A3226); p.px(wx + 1, 9.5, 8, 0.8, 0x4A3226)
-        }
-        homeState(p, hx, w, t, windows: [30, 44], chimney: (50, 25))
-        // Water: a koi pond with a flat stone bridge.
-        let rc = x0 + X[.river]!, half = World.width[.river]! / 2
-        p.px(rc - half - 4, 0, half * 2 + 8, 3, 0x24476A); p.px(rc - half, 0.5, half * 2, 2.5, 0x2E5A84)
-        for i in 0..<3 {
-            let kx = rc - half + 10 + (CGFloat(i) * 31 + CGFloat(t * (4 + Double(i)))).truncatingRemainder(dividingBy: half * 2 - 20)
-            p.px(kx, 1, 4, 1.5, i == 1 ? 0xF4F1EA : 0xE8663D); p.px(kx + (i == 1 ? 3 : 1), 1, 1.5, 1.5, 0xE8663D)
-        }
-        walkway(p, rc, deck: 0x9A9690, post: 0x6E6A64, steps: 0x8A8680)
-        if let r = w.reactions[.river], r < 1 { p.px(rc + 10 - CGFloat(r) * 14, 2.5, 2 + CGFloat(r) * 28, 0.8, 0x9CC6E8, 0.8 * (1 - CGFloat(r))) }
-        // The pavilion, in a bamboo grove.
-        let sc = x0 + X[.tent]!, door = sc - 11, sd = shake(w, .tent)
-        for (bx, h) in [(-44.0, 24.0), (-37, 20), (32, 23), (39, 26), (46, 19)] as [(CGFloat, CGFloat)] {
-            p.px(sc + bx, 0, 2.2, h, 0x5E8A3A)
-            for j in stride(from: 4, to: Int(h), by: 5) { p.px(sc + bx, CGFloat(j), 2.2, 0.7, 0x4A6E2E) }
-            let sw = CGFloat(sin(t * 0.8 + Double(bx))) * 0.5
-            p.px(sc + bx + 2 + sw, h - 5, 5, 1.3, 0x6E9E46); p.px(sc + bx - 4 + sw, h - 9, 4.5, 1.3, 0x6E9E46)
-        }
-        for (bx, h) in [(-40.5, 6.0), (35.5, 5), (43, 7)] as [(CGFloat, CGFloat)] {
-            p.px(sc + bx, 0, 1.6, h, 0x7AAA4A); p.px(sc + bx + 1, h - 2, 2.4, 1, 0x8FC05A)
-        }
-        p.px(sc - 22, 0, 44, 3, 0x6A4A32)
-        for px in [sc - 21, sc - 1, sc + 19] { p.px(px, 3, 2, 12, 0x8C2A22) }
-        p.poly([(sc - 28 + sd, 15), (sc + 28 + sd, 15), (sc + 16 + sd, 21), (sc - 16 + sd, 21)], 0x3A3A44)
-        p.px(sc - 2 + sd, 21, 4, 3, 0x3A3A44)
-        if w.season == .winter { p.px(sc - 14 + sd, 20.5, 28, 1, snow, snowA) }
-        p.px(door - 6, 3, 12, 10, 0x2A2420, 0.6)
-        sleepState(p, door, w, t, top: 18)
-        // Warm spot: a clay brazier with a kettle and steam.
-        let fc = x0 + X[.campfire]!, bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1
-        p.px(fc - 9, 0, 18, 9, 0x8A5A3A); p.px(fc - 10, 9, 20, 2, 0x6A4228)
-        p.px(fc - 6, 3, 12, 4, 0xF2A33C, bright ? 0.9 : dimFlameAlpha)
-        p.px(fc - 5, 11, 10, 6, 0x3A3A3A); p.px(fc + 5, 13, 4, 1.5, 0x3A3A3A); p.px(fc - 2, 17, 4, 1, 0x3A3A3A)
-        for j in 0..<3 {
-            let u = (t * 0.5 + Double(j) / 3).truncatingRemainder(dividingBy: 1)
-            p.px(fc + 8 + CGFloat(u * 6), 15 + CGFloat(u * 10), 2, 1.5, 0xC9C4BD, 0.6 * (1 - CGFloat(u)))
         }
     }
 

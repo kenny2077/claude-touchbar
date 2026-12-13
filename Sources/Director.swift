@@ -68,6 +68,7 @@ final class Director {
         (.meditate, 3),                                      // the dino jungle, the desert
         (.sandSlide, 3), (.activating, 3),                   // the desert
         (.loadingOre, 3), (.repairing, 2), (.armControl, 2), // the factory floor
+        (.teaTime, 3),                                       // the tea village
         (.mining, 3),                                        // the block world
         (.sneaking, 2), (.swordPull, 3), (.gazing, 3),       // the dungeon
         (.noodles, 3), (.vending, 2), (.arcade, 2)]          // the neon city
@@ -79,6 +80,7 @@ final class Director {
     static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2, leafFor = 6.0, bootFor = 1.6, firecrackerFor = 5.0
     static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5, mineFor = mineBreak + 1.8
     static let slideSpeed: CGFloat = 46, slideCrouch = 0.7, runeFor = 4.6, runeAwakeFor = 8.2
+    static let teaFor = 9.2
     static let loadFor = 3.0, oreDrop = 1.8, repairFor = 5.2, repairFixed = 3.6, armFor = 5.4, botFollowFor = 45.0
     static let thinkVariants: [Mood] = [.thinking, .pacing]
     static let variantEvery = 5.0, deepThinkingAfter = 20.0
@@ -249,6 +251,7 @@ final class Director {
         case .sandSlide: return Plan(mood: m, prop: nil, stand: World.fixedX[.dune]! + World.duneCrest, facing: 1, duration: .infinity)
         case .activating: return Plan(mood: m, prop: nil, stand: World.fixedX[.steles]! - 50, facing: 1, duration: Self.runeFor)
         case .loadingOre: return Plan(mood: m, prop: nil, stand: Line.placeX - 16, facing: 1, duration: Self.loadFor)
+        case .teaTime: return Plan(mood: m, prop: nil, stand: World.fixedX[.campfire]! - 30, facing: 1, duration: Self.teaFor)
         case .repairing: return Plan(mood: m, prop: nil, stand: World.fixedX[.assembler]! - 44, facing: 1, duration: Self.repairFor)
         case .armControl: return Plan(mood: m, prop: nil, stand: Line.consoleX - 16, facing: 1, duration: Self.armFor)
         case .noodles: return Plan(mood: m, prop: nil, stand: World.fixedX[.cottage]! + 40, facing: -1, duration: randomDuration(8, 12))
@@ -323,6 +326,7 @@ final class Director {
         case .sandSlide: return World.has(.dune)
         case .activating: return World.has(.steles)
         case .loadingOre: return World.has(.cart)
+        case .teaTime: return world.theme == .village
         case .repairing: return World.has(.assembler)
         case .armControl: return World.has(.arm)
         case .mining: return World.has(.mine) && world.oreBack == nil
@@ -355,6 +359,7 @@ final class Director {
             world.runeT = 0; world.runeAwake = rng.next() % 20 == 0
             if world.runeAwake { actEnd = now + Self.runeAwakeFor }
         case .loadingOre: world.loadT = 0
+        case .teaTime: world.teaT = 0
         case .repairing: world.repairT = 0; world.jammed = true
         case .armControl: world.armT = 0
         case .vending: world.vendT = 0
@@ -375,7 +380,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -415,6 +420,7 @@ final class Director {
         if let c = world.slideLand { world.slideLand = c + dt }
         if let c = world.runeT { world.runeT = c + dt }
         stepLine(dt)
+        if let c = world.teaT { world.teaT = c + dt }
         if let m = world.mineT {                                 // the diamond breaks on the last swing
             if m < mineBreak && m + dt >= mineBreak { world.oreBack = 240 }
             world.mineT = shown == .mining ? m + dt : nil

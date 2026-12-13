@@ -696,7 +696,7 @@ func testWorldSpecials() {
     check(o.contains(.scanning) && !o.contains(.fishing) && !o.contains(.roasting) && !o.contains(.kicking),
           "sea: scanning; no fishing, roasting or football")
     let (v, _, _) = seen(.village)
-    check(!v.contains(.roasting) && v.contains(.fishing), "village: fishing at the pond; no marshmallows at the teapot")
+    check(!v.contains(.roasting) && v.contains(.fishing) && v.contains(.teaTime), "village: fishing from the arched bridge, tea by the brazier; no marshmallows")
     let (pi, _, _) = seen(.pirate)
     check(pi.contains(.captain) && pi.contains(.fishing), "pirate: Claude sits on the ship, fishes from the shore")
     let (j, _, _) = seen(.jungle)

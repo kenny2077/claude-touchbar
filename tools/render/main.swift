@@ -93,8 +93,16 @@ special.append(th(.moon, .moonJump, 1.6, x: 470) { $0.inside = .tree; $0.peek = 
 World.layout = .ocean
 special.append(th(.ocean, .roaming, 0.3, x: 450) { $0.cat = Cat(x: 965, phase: .sleep); $0.surprise = Surprise(kind: .whale, t: 22) })
 special.append(th(.ocean, .scanning, 2.2, x: 612) { $0.scanT = 2.2; $0.surprise = Surprise(kind: .whale, t: 30) })
-special.append(th(.village, .idle, 1, x: 470) { $0.season = .spring })
-special.append(th(.village, .idle, 1, x: 470) { $0.season = .autumn })
+World.layout = .village
+for se in [Season.spring, .summer, .autumn, .winter] { special.append(th(.village, .idle, 1, x: 470) { $0.season = se; $0.bird = Bird(phase: .perched, k: 2) }) }
+special.append(th(.village, .fishing, 2, x: World.fishX) { $0.season = .summer })
+special.append(th(.village, .roaming, 0.3, x: World.fixedX[.river]!) { $0.season = .autumn })
+special.append(th(.village, .teaTime, 0.9, x: World.fixedX[.campfire]! - 30) { $0.season = .spring; $0.teaT = 0.9 })
+special.append(th(.village, .teaTime, 2.2, x: World.fixedX[.campfire]! - 30) { $0.season = .spring; $0.teaT = 2.2 })
+special.append(th(.village, .teaTime, 5.2, x: World.fixedX[.campfire]! - 30) { $0.season = .winter; $0.teaT = 5.2 })
+special.append(th(.village, .sleeping, 1, x: World.fixedX[.tent]!) { $0.season = .winter; $0.inside = .tent; $0.asleep = true })
+special.append(th(.village, .idle, 1, x: 470) { $0.season = .autumn; $0.inside = .cottage; $0.lit = true; $0.doorOpen = true })
+special.append(th(.village, .hiding, 3.6, x: 40) { $0.season = .spring; $0.inside = .hedge })
 special.append(th(.jungle, .roaming, 0.3, x: 470))
 special.append(th(.dungeon, .roaming, 0.3, x: 560) { $0.bird = Bird(phase: .perched, k: 2) })
 special.append(th(.dungeon, .fishing, 2, x: 594) { $0.bird = Bird(phase: .flyIn, k: 0.5) })

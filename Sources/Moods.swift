@@ -361,7 +361,7 @@ extension Renderer {
         p.rArm.rot = -12
         p.eyeDX = 3; p.eyeDY = 2                                           // eyes on the bobber
         if fmod(t, 3.7) > 3.58 { p.blink = 0.15 }
-        let water: CGFloat = 93                                             // the water band under the planks
+        let water = 93 + max(0, World.lift(w.claudeX) - World.deck) * 110 / 30   // the water band under the planks (or a high arch)
         var end = water + CGFloat(1.6 * sin(t * 2 * .pi / 1.8))           // where the line ends
         var fishAt: CGPoint?
         if let f = w.fish {

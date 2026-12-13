@@ -369,8 +369,8 @@ extension Scenery {
         if s == .winter { x = -a + 4; while x < a - 4 { p.px(rc + x, World.archLift(rc + x, rc) + 3.1, 1, 0.4, Vz.snow, 0.8); x += 1 } }
     }
 
-    /// The sleeping spot: a pavilion with vermilion pillars and a tiled roof with turned-up eaves, a bamboo blind,
-    /// a lantern and a wind chime, in a grove of bamboo whose leaves sway.
+    /// The sleeping spot: a pavilion with vermilion pillars, a tiled roof with turned-up eaves and a bamboo blind, in
+    /// a grove of bamboo whose leaves sway.
     private static func pavilion(_ p: Pen, _ sc: CGFloat, _ w: WorldState, _ t: Double) {
         let s = w.season, sd = shake(w, .tent), door = sc - 11
         for (i, (bx, h)) in [(-44.0, 25.0), (-38, 21), (-48, 17), (33, 24), (39, 27), (45, 20), (50, 15)].enumerated() as EnumeratedSequence<[(CGFloat, CGFloat)]> {
@@ -412,12 +412,6 @@ extension Scenery {
         }, sc - 28 + sd)
         p.px(door - 6, 3, 12, 6, 0x2A2420, 0.35)
         sleepState(p, door, w, t, top: 18)
-        let lx = sc + 10 + sd, lit = w.reading || s == .autumn || s == .winter                                   // lantern
-        p.px(lx, 13, 0.5, 2, Vz.woodLo); p.px(lx - 1.5, 10, 3.5, 3, lit ? 0xF26A3A : 0xC84A2A); p.px(lx - 1, 11.2, 2.5, 0.4, 0x8A2A1A)
-        if lit { p.px(lx - 3.5, 8.5, 7.5, 6, 0xFFB060, 0.18) }
-        let cx = sc + 24 + sd, sway = CGFloat(sin(t * 2.2)) * (s == .summer ? 1 : 0.4)                          // wind chime
-        p.px(cx, 14, 0.4, 1.5, 0x8A94A0); p.px(cx - 1, 12.5, 2.4, 1.5, 0xC8E4F0, 0.85); p.px(cx - 0.5 + sway * 0.5, 10.5, 0.4, 2, 0x8A94A0)
-        p.px(cx - 0.8 + sway, 8.5, 1.6, 2, s == .summer ? 0xE8503A : 0xE8DCC0)
     }
 
     /// The warm spot: a round clay brazier with glowing charcoal, an iron kettle steaming on it, a low tea table with a

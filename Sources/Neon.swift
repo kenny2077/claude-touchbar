@@ -5,7 +5,7 @@ import Foundation
 // night: a violet evening, a blue-black deep night, mist before dawn. Three ranges of towers with lit windows and red
 // beacons, a giant stepped tower with light bands, lanes of flying cars, picture signs (no words) that move and now
 // and then flicker, a hologram koi swimming over the roofs. Rain that splashes on wet asphalt that mirrors the neon,
-// steam from a noodle stall and a manhole. Crates, a slim neon tower, Claude's apartment, a street sign that keeps
+// steam from a manhole. Crates, a slim neon tower, Claude's apartment, a street sign that keeps
 // flickering, the vending machine, the arcade, the capsule hotel.
 
 /// The broken sign Claude fixes, and the timing of the act (seconds into it).
@@ -174,7 +174,7 @@ extension Scenery {
         p.px(cx - 15 + dx, 6, 16, 0.5, neon(1, cx, w), 0.6 + 0.2 * CGFloat(sin(t * 2)))
     }
 
-    /// The tall thing: a slim concrete tower with setbacks, a vertical neon seam, a few windows, an antenna.
+    /// The tall thing: a slim concrete tower with setbacks, a few windows, an antenna.
     private static func slimTower(_ p: Pen, _ bx: CGFloat, _ w: WorldState, _ t: Double) {
         let bd = shake(w, .tree, dur: 0.6)
         put(p, pixelArt("c.tower", 20, 26) { x, y in
@@ -185,8 +185,6 @@ extension Scenery {
             if yu % 4 == 0 { return Cz.wallLo }                                                              // floor joints
             return fx < -half + 2 ? Cz.wallHi : fx > half - 2 ? Cz.wallLo : Cz.wall
         }, bx - 10 + bd)
-        let seam = neon(0, bx, w)
-        p.px(bx + bd, 1, 1, 24, seam, 0.85); p.px(bx - 1 + bd, 1, 3, 24, seam, 0.12)
         for (i, (wx, wy)) in [(-6.0, 12.0), (3, 12), (-6, 6), (3, 6), (-4, 18), (2, 18)].enumerated() {
             p.px(bx + CGFloat(wx) + bd, CGFloat(wy), 3, 2, Int(t * 0.2 + Double(i * 3)) % 5 == 0 ? 0xE8C27A : Cz.dark, 0.9)
         }
@@ -195,7 +193,7 @@ extension Scenery {
     }
 
     /// Home: a concrete apartment block with floor slabs, a row of windows, air-con units, a balcony with washing
-    /// on a line, a neon strip over the door; next to it a noodle stall under a striped awning, steaming.
+    /// on a line, a neon strip over the door.
     private static func apartment(_ p: Pen, _ hx: CGFloat, _ w: WorldState, _ t: Double) {
         let hd = shake(w, .cottage)
         put(p, pixelArt("c.apt", 58, 28) { x, y in
@@ -224,14 +222,6 @@ extension Scenery {
         p.px(hx + 23.5, 6, 1.5, 2, Int(t * 2) % 2 == 0 ? 0x8FE8A8 : 0x3A5A40)
         for wx in [hx + 30, hx + 44] { p.px(wx, 6, 10, 8, Cz.wallLo); p.px(wx + 1, 7, 8, 6, 0x1C2430); if !w.lit { p.px(wx + 2, 11, 2, 1, 0x9FD8F0, 0.3) } }
         homeState(p, hx, w, t, windows: [30, 44], chimney: (40, 27))
-        let sx = hx + 64                                                                                          // the noodle stall
-        p.px(sx, 0, 22, 7, 0x4A3A30); p.px(sx, 6.5, 22, 0.5, 0x6A5444); p.px(sx + 1, 2, 20, 0.5, 0x3A2A22)
-        p.px(sx + 1, 7, 1, 7, 0x6E747A); p.px(sx + 20, 7, 1, 7, 0x6E747A)
-        for k in 0..<6 { p.px(sx - 1 + CGFloat(k) * 4, 14, 4, 2, k % 2 == 0 ? neon(0, sx, w) : 0xE8E4F0, 0.9) }    // the awning
-        for k in 0..<6 { p.px(sx - 1 + CGFloat(k) * 4 + 1, 13.5, 2, 0.5, k % 2 == 0 ? neon(0, sx, w) : 0xE8E4F0, 0.9) }
-        p.px(sx + 3, 7, 5, 2, 0x9A6A3A); p.px(sx + 3, 9, 5, 0.5, 0xE8D8B8)                                       // a pot
-        p.px(sx + 14, 10, 3, 3, 0xE8463D, 0.9); p.px(sx + 15, 13, 1, 1, 0x6E747A); p.px(sx + 13, 9, 5, 5, 0xE8463D, 0.12)   // a lantern
-        steam(p, sx + 5.5, 9.5, t, 0.9)
     }
 
     /// The broken sign on its post: a blade with a picture of a bowl and chopsticks that flickers and buzzes until

@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -100,6 +100,8 @@ enum Mood: String, CaseIterable {
         case .noodles: return "Noodles (city)"
         case .vending: return "Vending machine (city)"
         case .arcade: return "Arcade (city)"
+        case .skiing: return "Snowboarding (alpine)"
+        case .gondola: return "Cable car (alpine)"
         case .pacing: return "Pacing"
         case .giggle: return "Giggle"
         case .hopHop: return "Hop hop"
@@ -132,7 +134,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -803,6 +805,44 @@ private func slidePose(_ t: Double, _ w: WorldState) -> Pose {
     return happyPose(u - 0.35)
 }
 
+/// Alpine: climbing the ice cliff's face, seen from behind: the axes swing up in turn, the legs push.
+private func climbPose(_ k: Double) -> Pose {
+    var p = Pose(); p.back = true
+    let ph = k * 7 * 2 * .pi, s = CGFloat(sin(ph))
+    p.lArm.rot = 120 + 25 * s; p.rArm.rot = -(120 - 25 * s)
+    p.legSY = [1 - 0.12 * max(0, s), 1 - 0.12 * max(0, -s), 1 - 0.12 * max(0, s), 1 - 0.12 * max(0, -s)]
+    p.gy = -2 * abs(s)
+    return p
+}
+
+/// Alpine: goggles down and a crouch at the start; down the run in a rider's stance, arms out; over the kicker in a
+/// tuck (the big trick: a flat spin with a grab, seen from behind halfway round); land, absorb, and a cheer.
+private func skiPose(_ t: Double, _ w: WorldState) -> Pose {
+    var p = Pose()
+    if t < Director.slideCrouch {
+        let k = CGFloat(power2Out(seg(t, 0, 0.5))); p.bodyDY = 8 * k; p.legSY = Array(repeating: 1 - 0.3 * k, count: 4)
+        p.lArm.rot = 25 * k; p.rArm.rot = -25 * k; p.eyes = .focused; p.eyeDX = 4
+        return p
+    }
+    guard let l = w.slideLand else {
+        let u = World.fixedX[.dune].map { (w.claudeX - $0 - World.duneFoot - Alpine.kickerTo) / 26 } ?? -1
+        if u >= 0 && u <= 1 {                                         // in the air off the kicker
+            let air = Alpine.kickerTop * (1 - u) + 5.5 * CGFloat(sin(Double(u) * .pi))
+            p.gy = -air * G.viewUnits / 30; p.bodyDY = 10; p.legSY = Array(repeating: 0.75, count: 4)
+            p.lArm.rot = 70; p.rArm.rot = -70; p.eyeDX = 3; p.eyeDY = 1
+            if w.slideTumble && u > 0.25 && u < 0.75 { p.back = true; p.rArm.rot = 35; p.lArm.rot = 90 }
+            return p
+        }
+        p.bodyDY = 8 + CGFloat(sin(t * 31)) * 0.6; p.legSY = Array(repeating: 0.8, count: 4)
+        p.lArm.rot = 60; p.rArm.rot = -30; p.bodyRot = -3; p.eyes = .focused; p.eyeDX = 4
+        return p
+    }
+    if l < 0.3 { let k = CGFloat(1 - l / 0.3); p.bodyDY = 12 * k; p.legSY = Array(repeating: 1 - 0.35 * k, count: 4); p.lArm.rot = 50 * k; p.rArm.rot = -50 * k; return p }
+    if w.slideTumble { return happyPose(l - 0.3) }
+    if l < 1.1 { let k = CGFloat(sin(seg(l, 0.3, 1.1) * .pi)); p.rArm.rot = -130 * k; p.eyeDY = -2 * k; return p }   // a fist up
+    return p
+}
+
 /// Desert: a palm on the first stele while its rune lights; most times it fades and Claude shrugs; when the steles
 /// wake, wide eyes following the light along the ruins, then a happy dance.
 private func runePose(_ t: Double, awake: Bool) -> Pose {
@@ -1254,7 +1294,7 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
+enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
@@ -1263,6 +1303,7 @@ enum Renderer {
     static var gogglesDown = false     // factory: goggles over the eyes while Claude repairs
     static var fruit: UInt32 = 0xC8463D
     static var suit = false             // the moon: Claude in a white spacesuit
+    static var jacket = false           // the alpine summit: red sleeves, navy snow pants, boots
     private static let suitWhite = rgb(0xE8E8EC)
     /// What Claude wears in each world.
     static func themeCostume(_ t: WorldTheme) -> Costume? {
@@ -1278,6 +1319,7 @@ enum Renderer {
         case .dungeon: return .wizardHat
         case .desert: return .desertHood
         case .factory: return .safetyHat
+        case .alpine: return .downJacket
         }
     }
     private static let playMoods: Set<Mood> = Set(Mood.groups.filter { ["Idle", "World", "Seasons & surprises", "World specials", "Touch"].contains($0.0) }
@@ -1328,6 +1370,28 @@ enum Renderer {
             let u = CGFloat((costumeT * 0.8).truncatingRemainder(dividingBy: 1))
             c.setFillColor(rgb(0xE8F8FF).copy(alpha: 0.8 * (1 - u))!)
             c.fill(CGRect(x: 72 + u * 4, y: -20 - u * 1, width: 3, height: 3)); c.fill(CGRect(x: 80 - u * 3, y: -19 + (1 - u) * 2, width: 2, height: 2))
+        case .downJacket:                                   // a red quilted down jacket with a collar; ski goggles
+            c.setFillColor(rgb(0xD8342C)); c.fill(CGRect(x: 11, y: 30, width: 85, height: 30))
+            c.setFillColor(rgb(0xA82420)); for y in [39.0, 48, 57] as [CGFloat] { c.fill(CGRect(x: 11, y: y, width: 85, height: 2)) }   // quilting
+            c.setFillColor(rgb(0xE8564A)); c.fill(CGRect(x: 11, y: 30, width: 85, height: 3)); c.fill(CGRect(x: 11, y: 30, width: 6, height: 30))
+            c.setFillColor(rgb(0xC02C26)); c.fill(CGRect(x: 11, y: 27, width: 85, height: 4))                    // the collar
+            if !p.back { c.setFillColor(rgb(0xF4F1EA)); c.fill(CGRect(x: 52, y: 31, width: 3, height: 29)) }      // the zip
+            if gogglesDown {                                                                              // one wide lens over the eyes
+                c.setFillColor(rgb(0x2A2E34)); c.fill(CGRect(x: 6, y: 13, width: 95, height: 6))
+                if !p.back {
+                    c.fill(CGRect(x: 13, y: 7, width: 81, height: 20))
+                    c.setFillColor(rgb(0xF29A4A)); c.fill(CGRect(x: 16, y: 10, width: 75, height: 14))
+                    c.setFillColor(rgb(0xE8648A)); c.fill(CGRect(x: 16, y: 18, width: 75, height: 6))
+                    c.setFillColor(rgb(0xFFF0D8).copy(alpha: 0.85)!); c.fill(CGRect(x: 20, y: 11, width: 12, height: 3))
+                }
+            } else {                                                                                      // pushed up on the forehead
+                c.setFillColor(rgb(0x2A2E34)); c.fill(CGRect(x: 6, y: -2, width: 95, height: 4))
+                if !p.back {
+                    c.fill(CGRect(x: 22, y: -7, width: 63, height: 10))
+                    c.setFillColor(rgb(0xF29A4A)); c.fill(CGRect(x: 25, y: -5, width: 57, height: 6))
+                    c.setFillColor(rgb(0xFFF0D8).copy(alpha: 0.85)!); c.fill(CGRect(x: 28, y: -4.5, width: 9, height: 2))
+                }
+            }
         case .bandana:                                      // a red bandana knotted at the back
             c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 9, y: -6, width: 89, height: 10))
             c.setFillColor(rgb(0xF4F1EA)); for k in 0..<5 { c.fill(CGRect(x: 18 + CGFloat(k) * 16, y: -3, width: 4, height: 3)) }
@@ -1427,9 +1491,10 @@ enum Renderer {
             : snap.world.holiday == .halloween && playMoods.contains(snap.mood) ? .ghost : themeCostume(snap.world.theme)
         fruit = Scenery.fruitColor(snap.world.theme)
         costumeT = snap.t
-        gogglesDown = snap.mood == .repairing && snap.t > 0.4 && snap.t < 4.0
+        gogglesDown = snap.mood == .repairing && snap.t > 0.4 && snap.t < 4.0 || snap.mood == .skiing && snap.t > 0.35
         if snap.mood == .mining && costume != .santaHat { costume = .minerHat }
-        defer { costume = nil; suit = false }
+        jacket = costume == .downJacket
+        defer { costume = nil; suit = false; jacket = false }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
         let s0 = bounds.height / G.viewUnits
@@ -1453,6 +1518,15 @@ enum Renderer {
         c.translateBy(x: cx - G.body.midX * s, y: bounds.minY - top * s)
         c.scaleBy(x: s, y: s)
         if !mascot {
+        } else if let h = snap.world.hop, h.prop == .tree, snap.world.theme == .alpine {   // up the ice cliff with two axes, away to the top
+            let k = CGFloat(h.entering ? h.k : 1 - h.k), rise = Alpine.climbRise * k * G.viewUnits / 30, sc = 1 - 0.55 * k
+            c.translateBy(x: G.body.midX, y: G.ground - rise); c.scaleBy(x: sc, y: sc); c.translateBy(x: -G.body.midX, y: -G.ground)
+            c.setAlpha(k > 0.85 ? max(0, (1 - k) / 0.15) : 1)
+            let pose = climbPose(Double(k))
+            drawMascot(c, pose, prop: { c in drawAxe(c, left: false) }, bodyProp: { c in
+                c.saveGState(); applyArm(c, pose.lArm, pivot: G.lPivot); drawAxe(c, left: true); c.restoreGState()
+            })
+            c.setAlpha(1)
         } else if let h = snap.world.hop {   // hopping into / out of an object: an arc that fades at the far end
             let k = h.entering ? h.k : 1 - h.k
             c.setAlpha(CGFloat(k < 0.5 ? 1 : max(0, 1 - (k - 0.5) * 2)))
@@ -1556,6 +1630,11 @@ enum Renderer {
         case .sandSlide:
             drawMascot(c, slidePose(t, sc.world))
 
+        case .skiing:                                       // on the board the whole way
+            let pose = skiPose(t, sc.world)
+            drawMascot(c, pose)
+            drawBoard(c, pose)
+
         case .activating:
             drawMascot(c, runePose(t, awake: sc.world.runeAwake))
 
@@ -1622,7 +1701,7 @@ enum Renderer {
             drawMascot(c, arcadePose(t))
 
 
-        case .visiting, .climbing, .reading, .roverRide:   // only seen on the way in / out
+        case .visiting, .climbing, .reading, .roverRide, .gondola:   // only seen on the way in / out
             drawMascot(c, standPose(t))
 
         case .waiting:
@@ -1690,8 +1769,10 @@ enum Renderer {
         // Legs pivot at the feet and are clipped at the ground so stretching never pokes through.
         c.saveGState()
         c.clip(to: CGRect(x: -60, y: -80, width: 300, height: 80 + G.ground))
-        let skin = suit ? suitWhite : C.clay, boot = rgb(0x8A929C)
-        c.setFillColor(skin)
+        let skin = suit ? suitWhite : C.clay, boot = jacket ? rgb(0x3A2A2A) : rgb(0x8A929C)
+        let legColour = jacket ? rgb(0x2A3A5A) : skin
+        c.setFillColor(legColour)
+        let booted = suit || jacket
         for i in 0..<4 {
             c.saveGState()
             if p.legHipPivot {
@@ -1699,7 +1780,7 @@ enum Renderer {
                 c.rotate(by: rad(p.legRot[i]))
                 let len = G.ground - G.hip - p.legLift[i]
                 c.fill(CGRect(x: -G.legW / 2, y: -6, width: G.legW, height: len + 6))
-                if suit { c.setFillColor(boot); c.fill(CGRect(x: -G.legW / 2, y: len - 7, width: G.legW, height: 7)); c.setFillColor(skin) }
+                if booted { c.setFillColor(boot); c.fill(CGRect(x: -G.legW / 2, y: len - 7, width: G.legW, height: 7)); c.setFillColor(legColour) }
                 c.restoreGState()
                 continue
             }
@@ -1714,7 +1795,7 @@ enum Renderer {
             } else {
                 c.fill(CGRect(x: -G.legW / 2, y: -full, width: G.legW, height: full - p.legLift[i]))
             }
-            if suit { c.setFillColor(boot); c.fill(CGRect(x: -G.legW / 2, y: -7, width: G.legW, height: 7)); c.setFillColor(skin) }
+            if booted { c.setFillColor(boot); c.fill(CGRect(x: -G.legW / 2, y: -7, width: G.legW, height: 7)); c.setFillColor(legColour) }
             c.restoreGState()
         }
         c.restoreGState()
@@ -1727,9 +1808,13 @@ enum Renderer {
             var r = G.rArm; r.size.width += p.rArmReach
             arms.append((p.rArm, r, G.rPivot))
         }
+        if jacket { c.setFillColor(rgb(0xD8342C)) }
         for (arm, rect, pivot) in arms {
-            c.saveGState(); applyArm(c, arm, pivot: pivot); c.fill(rect); c.restoreGState()
+            c.saveGState(); applyArm(c, arm, pivot: pivot); c.fill(rect)
+            if jacket { c.setFillColor(rgb(0xA82420)); c.fill(CGRect(x: rect.minX, y: rect.maxY - 5, width: rect.width, height: 5)); c.setFillColor(rgb(0xD8342C)) }   // a cuff
+            c.restoreGState()
         }
+        c.setFillColor(skin)
         c.fill(G.body)
         if suit && !p.back {                                // the visor: Claude's own face behind the glass
             c.setFillColor(C.clay); c.fill(CGRect(x: 14, y: 4, width: 79, height: 26))
@@ -1818,6 +1903,27 @@ enum Renderer {
         c.setFillColor(rgb(0xE8EEF4)); c.fill(CGRect(x: 102, y: 16, width: 18, height: 3))
         c.setFillColor(rgb(0x8A929C)); c.fill(CGRect(x: 100, y: 23, width: 22, height: 2))
         if Int(t * 5) % 3 == 0 { c.setFillColor(rgb(0xFFFFFF)); c.fill(CGRect(x: 104, y: 15, width: 3, height: 3)) }
+    }
+
+    /// An ice axe in the hand: a wooden shaft out along the arm, a steel pick at its end.
+    private static func drawAxe(_ c: CGContext, left: Bool) {
+        let s: CGFloat = left ? -1 : 1, base: CGFloat = left ? 7 : 100
+        c.setFillColor(rgb(0x6E4628)); c.fill(CGRect(x: min(base, base + s * 26), y: 31, width: 26, height: 4))
+        let hx = base + s * 24
+        c.setFillColor(rgb(0x9AA2AC)); c.fill(CGRect(x: min(hx, hx + s * 5), y: 22, width: 5, height: 20))
+        c.setFillColor(rgb(0xC9CED6)); c.fill(CGRect(x: min(hx, hx + s * 5), y: 22, width: 2, height: 20))
+        c.setFillColor(rgb(0x6E747A)); c.fill(CGRect(x: min(hx + s * 1, hx + s * 3), y: 42, width: 2, height: 5))   // the pick's point
+    }
+
+    /// A snowboard under the feet: red with a white stripe, turned-up tips, two bindings.
+    private static func drawBoard(_ c: CGContext, _ p: Pose) {
+        c.saveGState(); c.translateBy(x: p.gx, y: p.gy)
+        c.setFillColor(rgb(0xD8342C)); c.fill(CGRect(x: 2, y: 86, width: 103, height: 4))
+        c.fill(CGRect(x: -2, y: 83, width: 5, height: 4)); c.fill(CGRect(x: 104, y: 83, width: 5, height: 4))
+        c.setFillColor(rgb(0xF4F1EA)); c.fill(CGRect(x: 8, y: 87, width: 91, height: 1.2))
+        c.setFillColor(rgb(0x3A2A2A)); c.fill(CGRect(x: 2, y: 89.5, width: 103, height: 1))
+        c.setFillColor(rgb(0x2A2E34)); c.fill(CGRect(x: 14, y: 83, width: 12, height: 4)); c.fill(CGRect(x: 80, y: 83, width: 12, height: 4))
+        c.restoreGState()
     }
 
     /// A brass spyglass held to the eye, out to the right.

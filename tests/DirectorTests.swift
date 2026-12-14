@@ -780,6 +780,37 @@ func testWorldSpecials() {
     }
     check(slid && landed.map { abs($0 - (World.fixedX[.dune]! + World.duneFoot + 4)) < 1 } == true && worst <= 6,
           "desert: Claude slides down the dune to its foot, no jumps (worst \(worst))")
+    // The alpine summit: snowboarding over the kicker, the cable car up to the tower and back, climbing the ice cliff.
+    let (al, rode, _) = seen(.alpine)
+    check(al.contains(.skiing) && al.contains(.gondola) && rode && al.contains(.warming) && !al.contains(.fishing) && !al.contains(.roverRide) && !al.contains(.sandSlide),
+          "alpine: snowboarding, the cable car, the fire; no fishing, no rover, no dune slide")
+    let ad = Director(seed: 2); ad.theme = .alpine
+    var at = 0.0, aLanded: CGFloat?, aWorst: CGFloat = 0, aLast: CGFloat?
+    while at < 7200 && aLanded == nil {
+        at += 0.1
+        if Int(at * 10) % 3000 == 0 { ad.longPress(x: 500, now: at) }   // keep Claude out of bed
+        let s = ad.update(.idle, now: at)
+        if s.mood == .skiing, let l = aLast { aWorst = max(aWorst, abs(s.x - l)) }
+        aLast = s.mood == .skiing ? s.x : nil
+        if s.mood == .skiing && s.world.slideLand != nil { aLanded = s.x }
+    }
+    check(aLanded.map { $0 > World.fixedX[.dune]! + World.duneFoot + Alpine.kickerTo + 26 } == true && aWorst <= 6,
+          "alpine: down the run and over the kicker, landing past it, no jumps (worst \(aWorst))")
+    let gd = Director(seed: 5); gd.theme = .alpine; gd.preview(.gondola, now: 0)
+    var gt = 0.0, top: CGFloat = 0, back = false
+    while gt < 60 && !back {
+        gt += 0.1
+        let s = gd.update(.idle, now: gt)
+        if let r = s.world.roverX { top = max(top, r) } else if top > 0 { back = true }
+    }
+    check(top >= Alpine.tower - 9 && back, "alpine: the cable car rides up to the tower and back (\(top))")
+    var auroras = 0
+    for seed in UInt64(1)...80 {
+        let cd2 = Director(seed: seed); cd2.theme = .alpine
+        var ct2 = 0.0
+        while ct2 < 600 { ct2 += 0.1; let s = cd2.update(.idle, now: ct2); if s.world.auroraT != nil { auroras += 1; break }; if Int(ct2 * 10) % 3000 == 0 { cd2.longPress(x: 500, now: ct2) } }
+    }
+    check(auroras < 40, "alpine: the aurora is rare (\(auroras) of 80 runs)")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

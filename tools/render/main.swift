@@ -195,6 +195,21 @@ special.append(th(.cyber, .arcade, 2.0, x: World.fixedX[.arcade]! - 20) { $0.arc
 special.append(th(.cyber, .hiding, 3.6, x: 40) { $0.inside = .hedge })
 special.append(th(.cyber, .idle, 1, x: 470) { $0.inside = .cottage; $0.lit = true; $0.doorOpen = true; $0.cat = Cat(x: 760, phase: .walkIn, dir: 1) })
 special.append(th(.cyber, .idle, 1, x: 470) { $0.inside = .tree; $0.peek = true })
+World.layout = .alpine
+let akick = World.fixedX[.dune]! + World.duneFoot + Alpine.kickerTo
+special.append(th(.alpine, .roaming, 0.3, x: 400) { $0.cat = Cat(x: World.catX, phase: .sleep); $0.bird = Bird(phase: .perched, k: 2); $0.fireBright = true })
+special.append(th(.alpine, .skiing, 0.5, x: World.fixedX[.dune]! + World.duneCrest) { $0.slideT = 0.5 })
+special.append(th(.alpine, .skiing, 1.2, x: World.fixedX[.dune]! + 35) { $0.slideT = 1.2 })
+special.append(th(.alpine, .skiing, 1.7, x: akick + 12) { $0.slideT = 1.7 })
+special.append(th(.alpine, .skiing, 1.7, x: akick + 13) { $0.slideT = 1.7; $0.slideTumble = true })
+special.append(th(.alpine, .skiing, 2.3, x: akick + 30) { $0.slideT = 2.3; $0.slideLand = 0.5; $0.slideTumble = true })
+special.append(th(.alpine, .climbing, 1, x: World.fixedX[.tree]!) { $0.hop = Hop(prop: .tree, k: 0.3, entering: true) })
+special.append(th(.alpine, .climbing, 1, x: World.fixedX[.tree]!) { $0.hop = Hop(prop: .tree, k: 0.75, entering: true) })
+special.append(th(.alpine, .climbing, 1, x: World.fixedX[.tree]!) { $0.inside = .tree; $0.peek = true; $0.auroraT = 20 })
+special.append(th(.alpine, .gondola, 1, x: Alpine.station + 90) { $0.inside = .garage; $0.roverX = Alpine.station + 90 })
+special.append(th(.alpine, .hiding, 3.6, x: 40) { $0.inside = .hedge })
+special.append(th(.alpine, .idle, 1, x: 470) { $0.inside = .cottage; $0.lit = true; $0.doorOpen = true })
+special.append(th(.alpine, .sleeping, 1, x: World.fixedX[.tent]!) { $0.inside = .tent; $0.asleep = true })
 World.layout = .riverside
 rows.insert(contentsOf: special, at: 0)
 

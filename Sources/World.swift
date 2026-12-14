@@ -36,6 +36,7 @@ enum World {
         .desert: [.hedge: 40, .tree: 140, .cottage: 270, .dais: 370, .dune: 490, .river: 665, .steles: 845],
         .factory: [.hedge: 40, .tree: 130, .cottage: 250, .cart: 360, .furnace: 470, .arm: 595, .assembler: 672, .dock: 905],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
+        .alpine: [.hedge: 40, .tree: 150, .cottage: 290, .dune: 455, .garage: 600, .tent: 840, .campfire: 945],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
     static var fixedX: [Prop: CGFloat] { layouts[layout]! }
@@ -43,11 +44,11 @@ enum World {
     /// Worlds with a ball to play with.
     static var hasBall: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
-    static var hasPet: Bool { [.riverside, .pirate].contains(layout) }
+    static var hasPet: Bool { [.riverside, .pirate, .alpine].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
-    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory].contains(layout) }
+    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
-    static var hasFire: Bool { [.riverside, .pirate, .jungle].contains(layout) }   // the village brazier only holds a teapot
+    static var hasFire: Bool { [.riverside, .pirate, .jungle, .alpine].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
                                   .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110, .orb: 18, .sword: 30, .dragon: 150, .dais: 40, .dune: 120, .steles: 80,
@@ -57,6 +58,7 @@ enum World {
         case .moon: w[.tree] = 140
         case .ocean: w[.cottage] = 80; w[.tree] = 30
         case .cyber: w[.tree] = 40; w[.tent] = 56
+        case .alpine: w[.tree] = 40; w[.hedge] = 40; w[.garage] = 30; w[.tent] = 44
         default: break
         }
         return w
@@ -102,6 +104,10 @@ enum World {
         var ground: CGFloat = 0
         if let d = fixedX[.dune] { ground = duneHeight(x - d) * duneWalk }
         if let d = fixedX[.dais] { ground = max(ground, daisTop * min(1, max(0, (18 - abs(x - d)) / 4))) }
+        if layout == .alpine, let d = fixedX[.dune] {                     // the kicker past the slope's foot
+            let k = x - d - duneFoot - Alpine.kickerFrom, kw = Alpine.kickerTo - Alpine.kickerFrom
+            if k >= 0 && k < kw { ground = max(ground, Alpine.kickerTop * k / kw) }
+        }
         if let g = bridgeGap, abs(x - g) < 7 { return deck + 3 * sin(.pi * (x - g + 7) / 14) }   // a hop over the gap
         return max(ground, waterLift(x))
     }
@@ -131,7 +137,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory
+    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -145,6 +151,7 @@ enum WorldTheme: String, CaseIterable {
         case .dungeon: return "Dungeon"
         case .desert: return "Desert ruins"
         case .factory: return "Factory floor"
+        case .alpine: return "Alpine summit"
         }
     }
     /// Only these worlds turn through the four seasons; the others keep one look.
@@ -330,6 +337,7 @@ struct WorldState: Equatable {
     var buildT: Double?            // blocks: seconds into adding a block to the little tower
     var towerBlocks = 0            // blocks: how high the little tower stands today (0...3)
     var smeltT: Double?            // blocks: seconds into smelting ore at the furnace
+    var auroraT: Double?           // alpine: seconds into the aurora that comes after a climb, now and then
     var feedT: Double?             // sea: seconds into Claude feeding the fish
     var feedTurtle = false         // sea: this time a sea turtle comes for its share
     var eggT: Double?              // jungle: seconds into Claude checking the egg in the vat

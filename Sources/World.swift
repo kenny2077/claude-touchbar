@@ -69,7 +69,7 @@ enum World {
     }
     static var doorX: CGFloat { fixedX[.cottage]! - (layout == .ocean ? 0 : 15) }  // the home's door: on its left side; the sea station's hatch is in the middle
     static let snowmanX: CGFloat = 215                    // winter only, between the football field and the tree
-    static var catX: CGFloat { layout == .biolab ? fixedX[.cottage]! - 45 : layout == .zone ? 645 : fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps (the lab mouse: by the office)
+    static var catX: CGFloat { layout == .biolab ? Biolab.cageX + 30 : layout == .zone ? 645 : fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps (the lab mouse: by the empty cage)
     static var xmasX: CGFloat { fixedX[.cottage]! + 50 }  // Christmas tree, right of the home
     static var pumpkinX: CGFloat { fixedX[.cottage]! - 45 }   // Halloween, left of the home
     static var potX: CGFloat { fixedX[.cottage]! - 29 }   // the boot flower pot, left of the door

@@ -4,7 +4,7 @@ import Foundation
 // MARK: Bio lab, in big pixels (one texel = 1 pt) with selective outlines: an original island research facility in
 // the survival-horror manner: gritty concrete and steel, cold fluorescent light, sickly green fluid. Behind, a catwalk
 // runs along the wall under ducts and pipes. From the left: cryo storage units, a tall incubation tube with something
-// gaunt asleep in the frost (the tall thing, a ladder up its side), the security office (home), a rack of specimen
+// gaunt asleep in the frost (the tall thing, a ladder up its side), the staff quarters (home), a rack of specimen
 // jars, three culture tanks (an amber one, the green one with a one-eyed blob, a cracked one drained into a puddle),
 // strip curtains over a dark doorway, a microscope desk, an old terminal, an empty cage with its bars bent apart, the
 // containment door, a first-aid station. Pipes drip, vents breathe. Steady light, nothing flashing; never gory.
@@ -85,14 +85,9 @@ extension Scenery {
                 p.px((x0 + a + (b - a) * u).rounded(), 24.8 - sag, 1, 0.5, 0x14181A)
             }
         }
-        put(p, pixelArt("bl2.o2", 4, 11) { xx, y in                                                                 // an oxygen cylinder on a stand
-            if y == 0 { return xx >= 1 && xx <= 2 ? 0x8A9498 : nil }
-            if y >= 9 { return xx == 0 || xx == 3 ? 0x3A4448 : nil }
-            return xx == 0 ? 0x6AB88A : y == 1 ? 0xE8E0C8 : 0x3A8A5A
-        }, x0 + 320, 0)
         themedHide(p, x0 + X[.hedge]!, w, t)
         cryoTube(p, x0 + X[.tree]!, w, t)
-        securityOffice(p, x0 + X[.cottage]! - 32, w, t)
+        staffQuarters(p, x0 + X[.cottage]! - 32, w, t)
         specimenRack(p, x0 + Biolab.shelfX, t)
         cultureTanks(p, x0 + Biolab.tankX, w, t)
         stripCurtain(p, x0 + Biolab.curtainX, t)
@@ -187,43 +182,44 @@ extension Scenery {
         if w.inside == .tree && w.peek { face(p, x - 4, 25.5, w: 8, h: 3.5) }
     }
 
-    /// Home: the security office: a prefab steel cabin with ribbed walls, a riveted fascia, a door with a card reader
-    /// (red; green as it opens), a window onto a desk with CCTV monitors showing grey rooms, a fan turning on the roof.
-    private static func securityOffice(_ p: Pen, _ hx: CGFloat, _ w: WorldState, _ t: Double) {
-        let hd = shake(w, .cottage)
-        p.px(hx + 29, 7, 30, 9, 0x0A1214)                                                                            // inside
-        for k in 0..<3 {                                                                                             // CCTV monitors
-            let mx = hx + 31 + CGFloat(k) * 8
-            p.px(mx, 11, 7, 4.5, 0x1A1E20); p.px(mx + 0.5, 11.5, 6, 3.5, 0x3A4A46)
-            let scan = CGFloat((t * 0.3 + Double(k) * 0.4).truncatingRemainder(dividingBy: 1))
-            p.px(mx + 0.5, 11.5 + scan * 3, 6, 0.4, 0x6A8A80, 0.6)
-            p.px(mx + 1.5 + CGFloat(k), 12, 2, 1.5, 0x2A3632); p.px(mx + 4, 13, 1.5, 1.5, 0x2A3632)                   // grey rooms
-        }
-        p.px(hx + 30, 7, 28, 1, 0x3A3A36); p.px(hx + 30, 8, 28, 2.5, 0x2A2A28)                                       // the desk
-        p.px(hx + 31, 11, 23, 4.5, 0x8AF2C8, 0.04)
-        put(p, pixelArt("bl2.office", 64, 22) { x, y in
-            let yu = 21 - y
-            if yu >= 19 { return yu == 21 ? 0x5E706C : (x % 6 == 2 ? 0x9AA6AC : 0x384644) }                         // the fascia, rivets
-            if x >= 10 && x <= 19 && yu <= 15 {                                                                      // the door
-                if x == 10 || x == 19 || yu == 15 { return 0x2A3436 }
-                if x >= 12 && x <= 17 && yu >= 10 && yu <= 13 { return 0x0A1214 }
-                if x == 17 && yu >= 6 && yu <= 7 { return 0xA8B0B8 }
-                return x < 12 ? 0x6A7A7E : 0x56666A
+    /// Home: the staff quarters: a two-storey block of cast concrete panels under a flat overhang, a heavy steel
+    /// door with a small window and a card reader (red; green as it opens), a wide wired-glass window onto a bunk
+    /// and a locker, a row of small frosted windows upstairs, a duct up into the ceiling. Grey and cold, nothing else.
+    private static func staffQuarters(_ p: Pen, _ hx: CGFloat, _ w: WorldState, _ t: Double) {
+        let hd = shake(w, .cottage), bx = hx + hd
+        p.px(bx + 27, 4, 31, 7, 0x0C1012)                                                                          // inside, dim
+        p.px(bx + 29, 4, 12, 1.2, 0x3A4044); p.px(bx + 29, 7, 12, 1, 0x3A4044); p.px(bx + 29, 4, 0.8, 5, 0x3A4044)   // a bunk
+        p.px(bx + 30, 5.2, 10, 0.8, 0x6A7074); p.px(bx + 30, 8, 10, 0.8, 0x6A7074)
+        p.px(bx + 49, 4, 5, 6.5, 0x2E3438); p.px(bx + 51.3, 4, 0.4, 6.5, 0x1A1E20)                                  // a locker
+        put(p, pixelArt("bl3.quarters", 64, 24) { x, y in
+            let yu = 23 - y
+            if yu == 23 { return x == 0 ? 0x8A9092 : 0x6E7476 }                                                    // the overhang
+            if yu == 22 { return x >= 1 && x <= 62 ? 0x2E3234 : nil }                                              // its shadow
+            guard x >= 1 && x <= 62 else { return nil }
+            if yu <= 1 { return 0x2A2E30 }                                                                         // the plinth
+            if x >= 7 && x <= 19 && yu <= 15 {                                                                     // the door
+                if x == 7 || x == 19 || yu == 15 { return 0x2A2E30 }
+                if x >= 10 && x <= 16 && yu >= 9 && yu <= 12 { return x == 10 || x == 16 || yu == 9 || yu == 12 ? 0x4A5054 : 0x1A2226 }   // its window
+                if yu == 6 && x >= 16 && x <= 17 { return 0xA8B0B4 }                                               // the handle
+                if yu == 2 || yu == 13 { return 0x4A5054 }
+                return x <= 9 ? 0x7A8286 : 0x626A6E
             }
-            if x >= 28 && x <= 59 && yu >= 6 && yu <= 16 {                                                           // the window
-                return x == 28 || x == 59 || yu == 6 || yu == 16 ? 0x2A3436 : nil
+            if x >= 26 && x <= 58 && yu >= 3 && yu <= 11 {                                                         // the wired-glass window
+                return x == 26 || x == 58 || yu == 3 || yu == 11 ? 0x3A3E40 : nil
             }
-            if yu <= 1 { return 0x2A3034 }
-            if x == 0 { return 0x5E706C }
-            if x == 63 { return 0x2A3436 }
-            return x % 3 == 0 ? 0x384644 : 0x4A5A58
-        }, hx + hd)
-        p.px(hx + 21 + hd, 7, 2, 3, 0x1A1E20); p.px(hx + 21.5 + hd, 9, 1, 0.6, w.doorOpen ? 0x6FF2A0 : Bz.emergency)   // card reader
-        if w.doorOpen { p.px(hx + 11, 1, 8, 14, 0x0A1214) }
-        p.px(hx + 40, 22, 10, 3, 0x384644); p.px(hx + 40, 24.5, 10, 0.5, 0x5E706C)                                 // the roof fan
-        let a = t * 2
-        for k in 0..<3 { let s = CGFloat(sin(a + Double(k) * 2.1)); p.px(hx + 45 + s * 3 - 0.5, 22.5, 1, 1.5, 0x1A1E20) }
-        homeState(p, hx, w, t, windows: [32, 46], wy: 7, chimney: (44, 25))
+            for wx in [26, 35, 44, 53] where x >= wx && x <= wx + 5 && yu >= 15 && yu <= 19 {                      // frosted windows upstairs
+                if x == wx || x == wx + 5 || yu == 15 || yu == 19 { return 0x3A3E40 }
+                return yu == 18 ? 0xC8D4D8 : 0xA8B4B8
+            }
+            if yu == 13 || x % 16 == 0 { return 0x44484A }                                                          // panel seams
+            if hash3(x, yu, 3) % 13 == 0 { return 0x52565A }                                                         // pitting
+            return x <= 3 ? 0x6E7274 : x >= 60 ? 0x4A4E50 : 0x5A5E60
+        }, bx)
+        for k in 0..<5 { p.px(bx + 27 + CGFloat(k) * 6.5, 4, 0.3, 7, 0x6A7074, 0.35) }; p.px(bx + 27, 7.4, 31, 0.3, 0x6A7074, 0.35)   // the wire in the glass
+        p.px(bx + 21, 7, 2, 3, 0x1A1E20); p.px(bx + 21.5, 9, 1, 0.6, w.doorOpen ? 0x6FF2A0 : Bz.emergency)           // card reader
+        if w.doorOpen { p.px(bx + 8, 2, 11, 13, 0x0A0C0E) }
+        p.px(bx + 48, 24, 6, 4, 0x2E3438); p.px(bx + 48, 24, 1, 4, 0x3E464A)                                        // the duct up
+        homeState(p, hx, w, t, windows: [28, 44], wy: 3, chimney: (50, 24))
     }
 
     /// A steel rack of specimen jars: murky amber, green and grey fluid, a little thing curled in each, tendrils

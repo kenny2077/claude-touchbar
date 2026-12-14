@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -79,7 +79,8 @@ enum Mood: String, CaseIterable {
         case .roverRide: return "Rover ride (moon)"
         case .moonJump: return "Moon jump (moon)"
         case .scanning: return "Scanning plants (sea)"
-        case .captain: return "On the ship (pirate)"
+        case .captain: return "Spyglass on deck (pirate)"
+        case .digging: return "Digging at the X (pirate)"
         case .meditate: return "Meditating (jungle, desert)"
         case .mining: return "Mining a diamond (blocks)"
         case .sneaking: return "Sneaking up on the dragon (dungeon)"
@@ -126,7 +127,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -838,6 +839,42 @@ private func teaPose(_ t: Double) -> Pose {
     return p
 }
 
+/// Pirate: the spyglass up to the eye for a while, sweeping slowly; now and then lowered for a look with the
+/// naked eye.
+func spyglassUp(_ t: Double) -> Double { let u = t.truncatingRemainder(dividingBy: 7); return u < 0.4 ? u / 0.4 : u < 5.6 ? 1 : u < 6 ? (6 - u) / 0.4 : 0 }
+private func spyglassPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let up = CGFloat(spyglassUp(t))
+    p.rArm.rot = -55 * up; p.rArm.dx = -10 * up; p.rArm.dy = -8 * up
+    p.bodyRot = CGFloat(sin(t * 0.5)) * 1.5 * up
+    p.eyeDX = 4; p.eyeDY = -2
+    if up > 0.5 { p.eyes = .focused } else { blink(&p, t) }
+    return p
+}
+
+/// Pirate: four strokes of the shovel, a look into the hole, the find held up (a shrug for a shell or a bottle,
+/// a jump for joy for gold), then two strokes to fill it in.
+private func digPose(_ t: Double, gold: Bool) -> Pose {
+    var p = Pose()
+    let fill = gold ? digFillGold : digFill
+    if t < digStrokes || t >= fill {
+        let u = (t < digStrokes ? t : t - fill).truncatingRemainder(dividingBy: 0.8) / 0.8
+        let dig = CGFloat(u < 0.5 ? power2InOut(u / 0.5) : 1 - power2InOut((u - 0.5) / 0.5))
+        p.rArm.rot = 30 * dig - 10; p.rArmReach = 3; p.lArm.rot = 20 * dig; p.bodyRot = 5 * dig; p.bodyDY = 3 * dig
+        p.eyes = .focused; p.eyeDX = 4; p.eyeDY = 3
+        return p
+    }
+    if t < digStrokes + 0.4 { p.bodyRot = 8; p.bodyDY = 4; p.eyeDX = 4; p.eyeDY = 4; p.eyes = .wide; return p }   // a look in
+    let k = CGFloat(power2Out(seg(t, digStrokes + 0.4, digStrokes + 0.8)))
+    if gold {                                                             // gold: up it goes, and a jump for joy
+        if t < digStrokes + 0.8 { p.rArm.rot = -115 * k; p.eyes = .wide; p.eyeDY = -3; return p }
+        var h = happyPose(t - digStrokes - 0.8); h.rArm.rot = -115; h.eyeDY = -3; return h
+    }
+    p.rArm.rot = -105 * k; p.eyeDX = 2; p.eyeDY = -3
+    if t > digStrokes + 1.4 { p.lArm.rot = 35; p.bodyRot = 3; blink(&p, t) }                              // a shrug
+    return p
+}
+
 /// Factory: crouch to the ore cart, lift a lump of ore, set it on the belt, dust off the hands and watch it go.
 private func orePose(_ t: Double) -> Pose {
     var p = Pose()
@@ -1467,8 +1504,14 @@ enum Renderer {
             else { drawMascot(c, gemPose(t - mineBreak), prop: { c in drawDiamond(c, t - mineBreak) }) }
 
 
-        case .captain:                                      // on deck, looking out to sea
-            drawMascot(c, watchPose(t))
+        case .captain:                                      // on deck, the spyglass to the eye, sweeping the horizon
+            let up = spyglassUp(t)
+            drawMascot(c, spyglassPose(t), bodyProp: up > 0.5 ? { c in drawSpyglass(c) } : nil)
+
+        case .digging:                                      // the shovel, then what turned up
+            let find = sc.world.digFind, fill = find == 2 ? digFillGold : digFill
+            let holding = t > digStrokes + 0.4 && t < fill
+            drawMascot(c, digPose(t, gold: find == 2), prop: holding ? { c in drawFind(c, find, t) } : { c in drawShovel(c) })
 
         case .noodles:
             drawMascot(c, noodlePose(t), prop: { c in drawNoodles(c, t) })
@@ -1658,6 +1701,42 @@ enum Renderer {
             let u = CGFloat((t * 0.6 + Double(j) / 3).truncatingRemainder(dividingBy: 1))
             c.setFillColor(rgb(0xF0F2F4).copy(alpha: 0.6 * (1 - u))!)
             c.fill(CGRect(x: 104 + CGFloat(sin(Double(u) * 6 + Double(j))) * 3, y: 18 - u * 22, width: 4, height: 3))
+        }
+    }
+
+    /// A brass spyglass held to the eye, out to the right.
+    private static func drawSpyglass(_ c: CGContext) {
+        c.setFillColor(rgb(0x8A6A2A)); c.fill(CGRect(x: 84, y: 11, width: 40, height: 9))
+        c.setFillColor(rgb(0xD8B04A)); c.fill(CGRect(x: 84, y: 11, width: 40, height: 3)); c.fill(CGRect(x: 120, y: 9, width: 9, height: 13))
+        c.setFillColor(rgb(0x6A4A1A)); c.fill(CGRect(x: 100, y: 11, width: 3, height: 9)); c.fill(CGRect(x: 112, y: 11, width: 3, height: 9))
+        c.setFillColor(rgb(0xBFE0EA)); c.fill(CGRect(x: 127, y: 12, width: 2, height: 7))
+    }
+
+    /// A shovel: a wooden handle and an iron blade.
+    private static func drawShovel(_ c: CGContext) {
+        c.setStrokeColor(rgb(0x8A6A44)); c.setLineWidth(4)
+        c.move(to: CGPoint(x: 100, y: 20)); c.addLine(to: CGPoint(x: 120, y: 62)); c.strokePath()
+        c.setFillColor(rgb(0x9AA4B0)); c.fill(CGRect(x: 114, y: 60, width: 12, height: 14))
+        c.setFillColor(rgb(0x6E7884)); c.fill(CGRect(x: 114, y: 70, width: 12, height: 4))
+    }
+
+    /// What the dig turned up, held high: a shell, an old bottle, or gold coins that glint.
+    private static func drawFind(_ c: CGContext, _ find: Int, _ t: Double) {
+        c.translateBy(x: 124, y: 33); c.rotate(by: rad(108)); c.translateBy(x: -109, y: -13)   // at the hand's end, upright
+        switch find {
+        case 2:
+            c.setFillColor(rgb(0xE8B030)); c.fill(CGRect(x: 100, y: 4, width: 18, height: 18))
+            c.setFillColor(rgb(0xFFE07A)); c.fill(CGRect(x: 103, y: 7, width: 12, height: 12))
+            c.setFillColor(rgb(0xC8902A)); c.fill(CGRect(x: 107, y: 9, width: 4, height: 8))
+            if Int(t * 6) % 2 == 0 { c.setFillColor(rgb(0xFFFFFF)); c.fill(CGRect(x: 104, y: 6, width: 4, height: 4)) }
+        case 1:
+            c.setFillColor(rgb(0x3A8A5A).copy(alpha: 0.9)!); c.fill(CGRect(x: 104, y: 2, width: 10, height: 22))
+            c.setFillColor(rgb(0x8A6A4A)); c.fill(CGRect(x: 106, y: -2, width: 6, height: 5))
+            c.setFillColor(rgb(0xF4E8C8)); c.fill(CGRect(x: 106, y: 10, width: 6, height: 9))
+        default:
+            c.setFillColor(rgb(0xF2C8C0)); c.fill(CGRect(x: 100, y: 8, width: 18, height: 12))
+            c.setFillColor(rgb(0xE8A0A0)); for k in 0..<4 { c.fill(CGRect(x: 102 + CGFloat(k) * 4, y: 8, width: 1.5, height: 12)) }
+            c.setFillColor(rgb(0xF2C8C0)); c.fill(CGRect(x: 105, y: 18, width: 8, height: 5))
         }
     }
 

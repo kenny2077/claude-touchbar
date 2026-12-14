@@ -698,7 +698,13 @@ func testWorldSpecials() {
     let (v, _, _) = seen(.village)
     check(!v.contains(.roasting) && v.contains(.fishing) && v.contains(.teaTime), "village: fishing from the arched bridge, tea by the brazier; no marshmallows")
     let (pi, _, _) = seen(.pirate)
-    check(pi.contains(.captain) && pi.contains(.fishing), "pirate: Claude sits on the ship, fishes from the shore")
+    check(pi.contains(.captain) && pi.contains(.fishing) && pi.contains(.digging), "pirate: the spyglass on deck, fishing from the bow, digging at the X")
+    var finds = Set<Int>()
+    for seed in UInt64(1)...40 {                                          // one dig in twenty turns up gold
+        let dd = Director(seed: seed); dd.theme = .pirate; dd.preview(.digging, now: 0)
+        finds.insert(dd.update(.idle, now: 0.1).world.digFind)
+    }
+    check(finds.contains(0) || finds.contains(1), "pirate: most digs turn up a shell or a bottle (\(finds))")
     let (j, _, _) = seen(.jungle)
     check(j.contains(.meditate) && !j.contains(.kicking), "jungle: meditating at the temple; no football")
     let (c, _, _) = seen(.cyber)

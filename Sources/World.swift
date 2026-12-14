@@ -326,6 +326,8 @@ struct WorldState: Equatable {
     var runeT: Double?             // desert: seconds since Claude laid a hand on the first stele
     var runeAwake = false          // desert: this time the steles wake, and every ruin's runes light in turn
     var teaT: Double?              // village: seconds into Claude's tea by the brazier
+    var digT: Double?              // pirate: seconds into digging at the X
+    var digFind = 0                // pirate: what the dig turns up (0 a shell, 1 a bottle, 2 a chest of gold)
     var lineT = 0.0                // factory: the production line's own clock (it stops while jammed or driven by hand)
     var jammed = false             // factory: the assembler is stuck; the line waits
     var repairT: Double?           // factory: seconds into Claude's repair

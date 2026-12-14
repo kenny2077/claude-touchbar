@@ -104,10 +104,7 @@ extension Scenery {
                     if k % 4 == 3 { p.px(cx + bx + sway + dx + 0.2, CGFloat(k) * 2 + 1, 1.2, 1.2, 0xD8C25A) }
                 }
             }
-        case .pirate:                                                  // a treasure chest
-            p.px(cx - 14 + dx, 0, 28, 12, 0x7A4A22); p.px(cx - 14 + dx, 12, 28, 5, 0x8C5A2A); p.px(cx - 12 + dx, 17, 24, 2, 0x8C5A2A)
-            for bx in [cx - 14, cx + 11] { p.px(bx + dx, 0, 3, 17, 0xC9A25A) }
-            p.px(cx - 2 + dx, 9, 4, 5, 0xE8C25A)
+        case .pirate: pirateChest(p, cx, w, t)
         case .village: teaGrove(p, cx, w, t)
         case .jungle:                                                  // a big fern with broad leaves around it
             for (a, l) in [(-60.0, 16.0), (-30, 20), (0, 22), (30, 20), (60, 16)] as [(Double, Double)] {
@@ -421,80 +418,6 @@ extension Scenery {
         p.px(fx - 2, fy, 4, 2.2, 0xF27A2A); p.px(fx - 0.6, fy, 0.8, 2.2, 0xF4F1EA); p.px(fx + 1.2, fy, 0.5, 2.2, 0xF4F1EA); p.px(fx - 3.2, fy + 0.4, 1.4, 1.4, 0xF27A2A)
     }
 
-    // MARK: Pirate island: the island on the left two thirds, the sea on the right with a pirate ship.
-
-    private static func pirate(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
-        let X = World.fixedX, shore = x0 + 680
-        p.px(x0, -1, shore - x0 + 14, 2.4, 0xD9C08A)                                  // a thin layer of sand
-        for i in 0..<60 { p.px(x0 + CGFloat((i * 53) % 690), 0.4 + CGFloat(i % 3) * 0.3, 0.8, 0.5, i % 2 == 0 ? 0xC4A870 : 0xE8D4A4) }
-        p.px(shore - 30, -1, 44, 2.4, 0xB89A68, 0.5)                                       // wet sand at the waterline
-        // The sea: waves rolling in, a beach slope.
-        p.px(shore - 10, 0, 1004 - (shore - x0) + 10, 4, 0x1E5A7A); p.px(shore, 3, 1004 - (shore - x0), 1.2, 0x2E7A9A)
-        for i in 0..<12 { p.px(shore + 6 + (CGFloat(i) * 29 + CGFloat(t * 7)).truncatingRemainder(dividingBy: 1004 - (shore - x0) - 12), 3.6, 6, 0.7, 0xBFE0EA, 0.7) }
-        let sf = (t * 0.25).truncatingRemainder(dividingBy: 1)                         // foam on the beach
-        p.px(shore - 4 - CGFloat(sf) * 8, 0.5, 6, 0.8, 0xF4F1EA, 0.6 * (1 - CGFloat(sf)))
-        if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
-        // Tall: a palm tree with coconuts.
-        let tx = x0 + X[.tree]! - 17, dx = shake(w, .tree, dur: 0.6)
-        palm(p, tx + 15, 0.15, dx, t)
-        p.px(tx + 16 + dx, 19, 2.5, 2.5, 0x6A4A2A); p.px(tx + 19 + dx, 19.5, 2.5, 2.5, 0x5A3E2A)
-        if w.inside == .tree && w.peek { face(p, tx + 12 + dx, 16) }
-        // Home: a beach hut on stilts with a straw roof and a flag.
-        let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
-        for sx in [hx + 6, hx + 56] { p.px(sx, 0, 2, 4, 0x6A4A2A) }
-        p.px(hx + 4, 3, 56, 13, 0x9A7A4A); for bx in stride(from: 6.0, to: 60.0, by: 5.0) { p.px(hx + CGFloat(bx), 3, 0.8, 13, 0x7A5A3A) }
-        p.poly([(hx - 2, 16), (hx + 66, 16), (hx + 46, 25), (hx + 18, 25)], 0xC9A24A)
-        for k in 0..<8 { p.px(hx + CGFloat(k) * 8.5, 15, 1, 2, 0xA8862E) }
-        p.px(hx + 12 + hd, 3, 10, 11, w.doorOpen ? 0x1A1210 : 0x6A4A2A)
-        for wx in [hx + 30, hx + 44] { p.px(wx, 6, 10, 8, 0x4A3020); p.px(wx + 1, 7, 8, 6, 0x1C2430) }
-        homeState(p, hx, w, t, windows: [30, 44], chimney: (44, 25))
-        // Sleeping spot: a hammock slung between two palm trees, a lantern on one.
-        let sc = x0 + X[.tent]!, sd = shake(w, .tent)
-        palm(p, sc - 24, -0.35, 0, t); palm(p, sc + 22, 0.35, 0, t)
-        for k in 0..<21 { let u = CGFloat(k) / 20; p.px(sc - 20 + u * 40 + sd, 12 - 6 * 4 * u * (1 - u), 2.2, 2.2, k % 4 < 2 ? 0xC8302A : 0xE8D8B0) }
-        p.px(sc + 23, 13, 2, 3, w.reading || Int(t) % 6 < 3 ? 0xF2C14E : 0x8A7A4A, 0.8)
-        sleepState(p, sc - 4, w, t, top: 12, faceY: 7)
-        // Warm spot: a beach campfire.
-        campfire(p, x0 + X[.campfire]!, w, t)
-        // The pirate ship moored at the shore, rocking gently; a gangplank up from the beach. Its hull is drawn in
-        // front of Claude (shipHull), so on deck only Claude's feet are hidden.
-        let sx = x0 + X[.ship]!, sh = shake(w, .ship)
-        p.poly([(sx - 47, 0.5), (sx - 45, 0.5), (sx - 33, World.shipDeck + 0.6), (sx - 35, World.shipDeck + 0.6)], 0x8A6A44)   // gangplank
-        p.px(sx - 30 + sh, World.shipDeck - 0.5, 62, 1, 0x7A5230)                                                           // the deck
-        p.px(sx + 6 + sh, 7, 1.6, 22, 0x5A3E2A); p.px(sx - 4 + sh, 26, 20, 0.9, 0x5A3E2A); p.px(sx - 2 + sh, 14, 16, 0.7, 0x5A3E2A)   // mast and yards
-        let billow = CGFloat(sin(t * 0.9)) * 0.8
-        p.poly([(sx - 3 + sh, 25.5), (sx + 15 + sh, 25.5), (sx + 16 + sh + billow, 14.5), (sx - 4 + sh + billow, 14.5)], 0xE8DCC0)
-        p.px(sx - 3 + sh + billow * 0.5, 19.5, 19, 0.5, 0xC9BCA0)
-        p.px(sx + 7.5 + sh, 29, 7, 3.5, 0x1A1410)                                                                       // the flag
-        p.px(sx + 10 + sh, 30.4, 1.8, 1.4, 0xF4F1EA); p.px(sx + 9.4 + sh, 29.8, 3, 0.4, 0xF4F1EA)
-        p.c.setStrokeColor(rgb(0x5A3E2A).copy(alpha: 0.7)!); p.c.setLineWidth(0.4)                                      // rigging
-        p.c.move(to: CGPoint(x: sx + 6.8 + sh, y: p.groundY - 28)); p.c.addLine(to: CGPoint(x: sx + 34 + sh, y: p.groundY - 9)); p.c.strokePath()
-        p.c.move(to: CGPoint(x: sx + 6.8 + sh, y: p.groundY - 28)); p.c.addLine(to: CGPoint(x: sx - 30 + sh, y: p.groundY - 9)); p.c.strokePath()
-    }
-
-    /// The ship's hull: drawn in front of Claude.
-    static func shipHull(_ p: Pen, _ sx: CGFloat, _ w: WorldState, _ t: Double) {
-        let rock = CGFloat(sin(t * 1.1)) * 0.5, sh = shake(w, .ship)
-        p.poly([(sx - 34 + sh, 8 + rock), (sx + 34 + sh, 8 - rock), (sx + 27 + sh, 0.5), (sx - 28 + sh, 0.5)], 0x6A4422)
-        p.px(sx - 32 + sh, 7, 66, 1.2, 0x8A5A2A); p.px(sx - 29 + sh, 4, 58, 0.8, 0xC9A25A); p.px(sx - 28 + sh, 1.6, 55, 0.6, 0x4A2E16)
-        p.px(sx + 27 + sh, 8 - rock, 8, 4, 0x6A4422); p.px(sx + 27 + sh, 11.5 - rock, 8, 0.8, 0x8A5A2A)       // raised stern
-        p.px(sx - 36 + sh, 8 + rock, 6, 2.5, 0x6A4422); p.poly([(sx - 36 + sh, 10 + rock), (sx - 44 + sh, 14 + rock), (sx - 36 + sh, 9 + rock)], 0x5A3E2A)   // bow and bowsprit
-        for k in 0..<4 { p.px(sx - 20 + CGFloat(k) * 12 + sh, 5, 2.4, 1.6, 0x2A1A10) }                         // gun ports
-        p.px(sx + 30 + sh, 9.5 - rock, 2, 1.5, 0xF2C14E, 0.5 + 0.3 * CGFloat(sin(t * 2)))                         // stern lantern
-    }
-
-    /// A palm tree leaning by `lean` (trunk segments drift sideways as they rise).
-    private static func palm(_ p: Pen, _ x: CGFloat, _ lean: CGFloat, _ dx: CGFloat, _ t: Double) {
-        for k in 0..<11 { p.px(x + lean * CGFloat(k * k) * 0.12 + dx * CGFloat(k) / 10, CGFloat(k) * 2.2, 3, 2.4, k % 2 == 0 ? 0x7A5A3A : 0x8A6A44) }
-        let tx = x + lean * 14.5 + 1.5 + dx
-        for (a, l) in [(-160.0, 13.0), (-125, 11), (-55, 11), (-20, 13), (-90, 8)] as [(Double, Double)] {
-            for k in 0..<Int(l / 2) {
-                let r = CGFloat(k * 2), ang = (a + sin(t * 0.8) * 3) * .pi / 180
-                p.px(tx + r * CGFloat(cos(ang)), 24 + r * CGFloat(-sin(ang)) * 0.6 - CGFloat(k * k) * 0.12, 2.5, 1.6, 0x3F7A34)
-            }
-        }
-    }
-
     // MARK: Dino jungle: rainforest plants on the left, a cycad, a hut on stilts, a swamp with a log bridge,
     // an old temple with a glowing shrine on top, a campfire.
 
@@ -716,12 +639,7 @@ extension Scenery {
                 p.px(x - 4 + CGFloat(k) * 2.2 + wig, 0, 1.4, 3.5 + bob, 0xA85A90)
             }
             p.px(x - 2, 5.5 + bob, 1.2, 1.2, 0x1A1410); p.px(x + 1, 5.5 + bob, 1.2, 1.2, 0x1A1410)
-        case .pirate:                                                   // a crab
-            let c: UInt32 = 0xD8503A
-            p.px(x - 4, 1.5, 8, 3.5, c)
-            for (i, lx) in [x - 5, x - 3.5, x + 2.5, x + 4].enumerated() { p.px(lx, (moving && (i % 2 == 0) == step) ? 0.5 : 0, 1, 2, c) }
-            p.px(x - 7, 3.5 + max(0, wag), 2.5, 2, c); p.px(x + 4.5, 3.5 + max(0, -wag), 2.5, 2, c)
-            p.px(x - 1.5, 5, 0.8, 1.5, c); p.px(x + 0.7, 5, 0.8, 1.5, c); p.px(x - 1.6, 6.3, 1, 1, 0x1A1410); p.px(x + 0.6, 6.3, 1, 1, 0x1A1410)
+        case .pirate: crab(p, x, moving: moving, step: step, wag: wag)
         case .jungle:                                                   // a baby dinosaur
             let d: CGFloat = moving ? cat.dir : 1
             p.px(x - 5, 2, 9, 4.5, 0x6AAA4A); p.px(x - 3, 6.5, 6, 1, 0x8FD18F)
@@ -757,6 +675,7 @@ extension Scenery {
         guard let b = w.bird else { return }
         let perch = w.theme == .moon ? (treeX + 104, CGFloat(14)) : w.theme == .dungeon ? (treeX + 77, CGFloat(26))
             : w.theme == .desert ? (treeX + 16, CGFloat(25)) : w.theme == .factory ? (treeX + 13, CGFloat(25))
+            : w.theme == .pirate ? (treeX + 27, CGFloat(21))
             : (treeX + 31, CGFloat(19))   // desert: on the obelisk's tip; factory: on the boiler   // moon: beside the greenhouse; dungeon: hanging from the ceiling
         var bx = perch.0, by = perch.1
         switch b.phase {
@@ -775,9 +694,7 @@ extension Scenery {
         case .ocean:                                                    // a small bright fish
             let wig = CGFloat(sin(t * 8)) * 0.5
             p.px(bx, by + 1, 4, 2, 0xF2C14E); p.px(bx - 1.5, by + 0.6 + wig, 1.5, 2.8, 0xE8A23D); p.px(bx + 3, by + 1.8, 0.7, 0.7, 0x1A1410)
-        case .pirate:                                                   // a parrot
-            p.px(bx, by, 3, 3.5, 0xD8302A); p.px(bx + 2.5, by + 2.5, 2, 2, 0xD8302A); p.px(bx + 4.5, by + 3, 1, 1, 0xE8C23D)
-            p.px(bx + 0.5, by + (up ? 3 : 1), 2.5, up ? 2 : 1.5, 0x3A7AD8); p.px(bx - 1.5, by - 1, 1.5, 2, 0x3FAA4A)
+        case .pirate: parrot(p, bx, by, flying: b.phase != .perched, up: up)
         case .jungle:                                                   // a little pterosaur
             p.px(bx, by + 1, 4, 2, 0x8A6A5A); p.px(bx + 4, by + 2, 2.5, 1, 0x8A6A5A); p.px(bx + 2, by + 3, 1, 1.5, 0x8A6A5A)
             p.px(bx - 3, by + (up ? 3 : 1.5), 4, 0.8, 0x7A5A4A); p.px(bx + 3, by + (up ? 3 : 1.5), 4, 0.8, 0x7A5A4A)

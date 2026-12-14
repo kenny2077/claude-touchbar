@@ -330,6 +330,10 @@ struct WorldState: Equatable {
     var buildT: Double?            // blocks: seconds into adding a block to the little tower
     var towerBlocks = 0            // blocks: how high the little tower stands today (0...3)
     var smeltT: Double?            // blocks: seconds into smelting ore at the furnace
+    var signT: Double?             // city: seconds into Claude fixing the flickering sign
+    var signSpark = false          // city: this time it sparks and the street changes colour
+    var signOK = false             // city: the sign works (for a while)
+    var neonShift = 0              // city: how far the street's neon palette has turned
     var feedT: Double?             // sea: seconds into Claude feeding the fish
     var feedTurtle = false         // sea: this time a sea turtle comes for its share
     var eggT: Double?              // jungle: seconds into Claude checking the egg in the vat

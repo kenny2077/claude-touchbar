@@ -73,7 +73,7 @@ final class Director {
         (.teaTime, 3),                                       // the tea village
         (.mining, 3), (.building, 2), (.smelting, 2),        // the block world
         (.sneaking, 2), (.swordPull, 3), (.gazing, 3),       // the dungeon
-        (.noodles, 3), (.vending, 2), (.arcade, 2)]          // the neon city
+        (.noodles, 3), (.vending, 2), (.arcade, 2), (.signFix, 2)]   // the neon city
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
     static var maxX: CGFloat { World.maxX }
@@ -82,6 +82,7 @@ final class Director {
     static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2, leafFor = 6.0, bootFor = 1.6, firecrackerFor = 5.0
     static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5, mineFor = mineBreak + 1.8
     static let slideSpeed: CGFloat = 46, slideCrouch = 0.7, runeFor = 4.6, runeAwakeFor = 8.2
+    static let signFor = 3.6, signSparkFor = 5.4
     static let feedFor = 6.2, feedTurtleFor = 8.6
     static let buildFor = 3.8, smeltFor = 6.0
     static let eggFor = 6.0, eggHatchFor = 7.4, hatchedFor = 3 * 3600.0
@@ -131,7 +132,7 @@ final class Director {
     private var birdNext: Double?
     private var catchAt: Double?, catchStart = 0.0
     private var helperLevel: CGFloat = 0, helpersLeaving: Double?
-    private var hatchedUntil = 0.0
+    private var hatchedUntil = 0.0, signOKUntil = 0.0
     private var catFollowUntil = 0.0, catChaseUntil = 0.0, snackGiven = false, catWillFollow = false
     private var surpriseNext: [Surprise.Kind: Double] = [:], ufoReturnAt: Double?, surpriseSeen = false
     private var keepBoot = false
@@ -261,6 +262,7 @@ final class Director {
         case .building: return Plan(mood: m, prop: nil, stand: Blockworld.towerX - 18, facing: 1, duration: Self.buildFor)
         case .smelting: return Plan(mood: m, prop: nil, stand: Blockworld.furnaceX - 20, facing: 1, duration: Self.smeltFor)
         case .eggCheck: return Plan(mood: m, prop: nil, stand: Jungle.vatX - 20, facing: 1, duration: Self.eggFor)
+        case .signFix: return Plan(mood: m, prop: nil, stand: Neon.signX - 16, facing: 1, duration: Self.signFor)
         case .feeding: return Plan(mood: m, prop: nil, stand: Ocean.feedX - 20, facing: 1, duration: Self.feedFor)
         case .sampling: return Plan(mood: m, prop: nil, stand: Moon.sampleX - 18, facing: 1, duration: Self.digFor)
         case .digging: return Plan(mood: m, prop: nil, stand: Pirate.digX - 18, facing: 1, duration: Self.digFor)
@@ -343,6 +345,7 @@ final class Director {
         case .digging: return world.theme == .pirate
         case .sampling: return world.theme == .moon
         case .feeding: return world.theme == .ocean
+        case .signFix: return world.theme == .cyber && !world.signOK
         case .eggCheck: return world.theme == .jungle && !world.hatched
         case .building: return world.theme == .blocks && world.towerBlocks < 3
         case .smelting: return world.theme == .blocks
@@ -379,6 +382,9 @@ final class Director {
             if world.runeAwake { actEnd = now + Self.runeAwakeFor }
         case .loadingOre: world.loadT = 0
         case .teaTime: world.teaT = 0
+        case .signFix:                                      // one time in twenty, sparks and a new colour
+            world.signT = 0; world.signSpark = preview == nil && rng.next() % 20 == 0
+            if world.signSpark { actEnd = now + Self.signSparkFor }
         case .feeding:                                      // one time in twenty, a sea turtle
             world.feedT = 0; world.feedTurtle = preview == nil && rng.next() % 20 == 0
             if world.feedTurtle { actEnd = now + Self.feedTurtleFor }
@@ -410,7 +416,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.signT = nil; world.signSpark = false; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -458,6 +464,12 @@ final class Director {
         }
         if let c = world.smeltT { world.smeltT = c + dt }
         if let c = world.feedT { world.feedT = c + dt }
+        if let e = world.signT {                                 // a tap and the sign works again; a spark turns the street's colours
+            world.signT = e + dt
+            if e < Neon.tap && e + dt >= Neon.tap { world.signOK = true; signOKUntil = now + 600 }
+            if world.signSpark && e < Neon.wave && e + dt >= Neon.wave { world.neonShift += 1 }
+        }
+        if world.signOK && now >= signOKUntil { world.signOK = false }
         if let e = world.eggT {                                  // the baby hops out of the vat and comes along
             world.eggT = e + dt
             if world.eggHatch && e < Jungle.babyOut && e + dt >= Jungle.babyOut && world.cat == nil {

@@ -87,7 +87,6 @@ extension Scenery {
 
     /// The hiding spot, drawn again in front of Claude when it hides there.
     static func themedHide(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
-        let dx = shake(w, .hedge)
         switch w.theme {
         case .riverside: break
         case .moon, .blocks: break                                     // no hiding spot on the left
@@ -98,96 +97,11 @@ extension Scenery {
         case .pirate: pirateChest(p, cx, w, t)
         case .village: teaGrove(p, cx, w, t)
         case .jungle: jungleFern(p, cx, w, t)
-        case .cyber:                                                   // stacked crates with a hazard stripe
-            p.px(cx - 15 + dx, 0, 16, 12, 0x3A3F4A); p.px(cx + 1 + dx, 0, 14, 16, 0x2E333D); p.px(cx - 10 + dx, 12, 12, 8, 0x444A56)
-            p.px(cx + 1 + dx, 13, 14, 1, 0xE8C23D, 0.6); p.px(cx - 15 + dx, 6, 16, 0.8, 0x4FD8E8, 0.5)
+        case .cyber: crateStack(p, cx, w, t)
         }
     }
 
     // MARK: Shared pieces
-
-    // MARK: Neon city (a cold, rainy megacity): hazy brutalist towers and a giant ziggurat far off, colour-block
-    // billboards, a slim neon tower, Claude's concrete apartment, a vending machine, an arcade, a capsule hotel.
-
-    private static func cyber(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
-        let X = World.fixedX
-        p.px(x0, -1, 1004, 1, 0x4FD8E8, 0.2)
-        p.px(x0, 0, 1004, 10, 0xC87A3A, 0.05); p.px(x0, 0, 1004, 4, 0xC87A3A, 0.05)            // warm haze low down
-        let zx = x0 + 560                                                                     // the ziggurat
-        for (i, (hw, y0)) in [(70.0, 0.0), (56, 6), (42, 12), (28, 18), (14, 23)].enumerated() {
-            p.px(zx - hw, y0, hw * 2, 6, 0x161A26, 0.75)
-            if i < 4 { p.px(zx - hw + 4, y0 + 5.2, hw * 2 - 8, 0.4, 0xC87A3A, 0.18) }
-        }
-        let far: [(CGFloat, CGFloat, CGFloat)] = [(10, 30, 26), (60, 22, 29), (110, 34, 22), (200, 26, 28), (240, 18, 24),
-                                                 (690, 28, 27), (740, 40, 23), (850, 24, 29), (900, 36, 25), (960, 30, 28)]
-        for (i, (bx, bw, bh)) in far.enumerated() {                    // brutalist slabs: setbacks, a light strip, few windows
-            let x = x0 + bx
-            p.px(x, 0, bw, bh, 0x1A1E2C, 0.85); p.px(x + 3, bh, bw - 6, 1.5, 0x1A1E2C, 0.85)
-            for j in 0..<Int(bw / 8) where (i + j) % 3 == 0 { p.px(x + 3 + CGFloat(j) * 8, bh - 5 - CGFloat((i * j) % 3) * 4, 4, 1, 0xE8C27A, 0.18) }
-        }
-        for (bx, by, bw, bh, c0, c1) in [(120.0, 12.0, 14.0, 8.0, 0xE84FA8, 0x8A4FE8), (775, 14, 16, 9, 0x4FD8E8, 0x4FE8A8)] as [(CGFloat, CGFloat, CGFloat, CGFloat, UInt32, UInt32)] {
-            let k = 0.5 + 0.5 * CGFloat(sin(t / 6 + Double(bx)))       // billboards: soft colour fields, no words
-            p.px(x0 + bx, by, bw, bh, c0, 0.18 * k + 0.05); p.px(x0 + bx, by, bw, bh, c1, 0.18 * (1 - k) + 0.05)
-        }
-        if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
-        // Tall: a slim tower with setbacks and a neon seam; Claude climbs to the top ledge.
-        let bx = x0 + X[.tree]!, bd = shake(w, .tree, dur: 0.6)
-        p.px(bx - 9 + bd, 0, 18, 16, 0x2A2E3A); p.px(bx - 7 + bd, 16, 14, 6, 0x2A2E3A); p.px(bx - 5 + bd, 22, 10, 3, 0x2A2E3A)
-        p.px(bx - 10 + bd, 15.6, 20, 0.6, 0x3A3F4A); p.px(bx - 8 + bd, 21.6, 16, 0.6, 0x3A3F4A)
-        for (i, (wx, wy)) in [(-6.0, 12.0), (3, 12), (-6, 6), (3, 6), (-4, 18), (2, 18)].enumerated() {
-            p.px(bx + CGFloat(wx) + bd, CGFloat(wy), 3, 2, Int(t * 0.2 + Double(i * 3)) % 5 == 0 ? 0xE8C27A : 0x15161E, 0.8)
-        }
-        p.px(bx + bd, 25, 0.6, 4, 0x6E747A); p.px(bx - 0.4 + bd, 28.6, 1.4, 0.8, 0xE84F4F, Int(t) % 2 == 0 ? 0.8 : 0.25)
-        if w.inside == .tree && w.peek { face(p, bx - 4 + bd, 25, w: 8, h: 4) }
-        // Home: a concrete apartment block.
-        let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
-        p.px(hx + 4, 0, 56, 27, 0x3A3E48)
-        for y in [9.0, 18.0] as [CGFloat] { p.px(hx + 4, y, 56, 1, 0x2A2E36) }
-        for (i, wx) in [hx + 8, hx + 24, hx + 40].enumerated() {
-            p.px(wx, 20, 9, 5, 0x15161E); if Int(t * 0.15 + Double(i)) % 4 == 0 { p.px(wx + 1, 21, 7, 3, 0x9FD8F0, 0.25) }
-        }
-        p.px(hx + 50, 11, 8, 5, 0x5A5E6A); p.px(hx + 51, 12, 6, 3, 0x3A3E48); p.px(hx + 6, 13, 7, 4, 0x5A5E6A)
-        p.px(hx + 53, 13, 2, 1, Int(t * 8) % 2 == 0 ? 0x6E747A : 0x4A505E)
-        p.c.setStrokeColor(rgb(0x15161E)); p.c.setLineWidth(0.6)
-        p.c.move(to: CGPoint(x: hx + 60, y: p.groundY - 25)); p.c.addQuadCurve(to: CGPoint(x: hx + 86, y: p.groundY - 22), control: CGPoint(x: hx + 73, y: p.groundY - 17))
-        p.c.strokePath()
-        p.px(hx + 12 + hd, 0, 10, 13, w.doorOpen ? 0x0A0C12 : 0x5A5E6A); p.px(hx + 13 + hd, 12, 8, 0.6, 0x4FD8E8, 0.5)
-        p.px(hx + 23.5, 6, 1.5, 2, Int(t * 2) % 2 == 0 ? 0x8FE8A8 : 0x3A5A40)
-        for wx in [hx + 30, hx + 44] { p.px(wx, 6, 10, 8, 0x15161E); p.px(wx + 1, 7, 8, 6, 0x1C2430) }
-        homeState(p, hx, w, t, windows: [30, 44], chimney: (40, 27))
-        for j in 0..<3 {
-            let u = (t * 0.35 + Double(j) / 3).truncatingRemainder(dividingBy: 1)
-            p.px(hx + 16 + CGFloat(u * 6), 27 + CGFloat(u) * 3, 3, 1.5, 0x8A8E96, 0.35 * (1 - CGFloat(u)))
-        }
-        // The vending machine.
-        let vc = x0 + X[.vending]!, vs = shake(w, .vending)
-        p.px(vc - 8 + vs, 0, 16, 24, 0x2A3A5A); p.px(vc - 7 + vs, 7, 11, 15, 0x4FD8E8, 0.22)
-        for r in 0..<3 { for k in 0..<3 { p.px(vc - 6 + CGFloat(k) * 3.5 + vs, 9 + CGFloat(r) * 4.5, 2, 3, [0xE84FA8, 0xE8C23D, 0x8FE8A8][(r + k) % 3], 0.75) } }
-        p.px(vc + 5 + vs, 12, 1.5, 3, 0x9AA2AC); p.px(vc - 6 + vs, 2, 12, 3, 0x15161E)
-        if let v = w.vendT, v > 1.0 && v < 1.9 { p.px(vc - 2, 2.5, 4, 2, 0x4FD8E8) }
-        // The arcade cabinet.
-        let ac = x0 + X[.arcade]!, ash = shake(w, .arcade)
-        p.px(ac - 10 + ash, 0, 20, 24, 0x1E2230); p.px(ac - 10 + ash, 21, 20, 3, 0xE84FA8, 0.55)
-        p.px(ac - 8 + ash, 11, 16, 9, 0x0A0C12)
-        let fast = w.arcadeOn ? 8.0 : 1.5
-        for k in 0..<5 {
-            let gx = ac - 7 + CGFloat((Int(t * fast) + k * 3) % 14), gy = 12 + CGFloat((k * 5 + Int(t * fast / 2)) % 7)
-            p.px(gx + ash, gy, 1.5, 1.5, [0x8FE8A8, 0xE8C23D, 0x4FD8E8][k % 3], w.arcadeOn ? 0.9 : 0.45)
-        }
-        p.px(ac - 9 + ash, 7, 18, 3, 0x2A2E3A); p.px(ac - 4 + ash, 10, 1, 2, 0x9AA2AC); p.px(ac + 2 + ash, 9.5, 2, 1, 0xE8463D)
-        // The capsule hotel.
-        let sc = x0 + X[.tent]!, door = sc - 11, sd = shake(w, .tent)
-        p.px(sc - 28 + sd, 0, 56, 20, 0x3A3F4A); p.px(sc - 28 + sd, 10, 56, 0.8, 0x2A2E3A)
-        for (i, (cx, cy)) in [(door, 1.0), (sc + 11, 1), (door, 11), (sc + 11, 11)].enumerated() {
-            p.px(cx - 10, CGFloat(cy), 20, 8, 0x5A5E6A); p.px(cx - 9, CGFloat(cy) + 0.8, 18, 6.4, 0x15161E)
-            p.px(cx - 9, CGFloat(cy) + 0.8, 18, 0.8, 0x4FD8E8, 0.35)
-            if i == 3 && Int(t * 0.2) % 2 == 0 { p.px(cx - 7, CGFloat(cy) + 2, 14, 3.5, 0xE8C23D, 0.25) }
-            p.px(cx + 7, CGFloat(cy) + 5.5, 1.2, 1.2, i == 0 ? 0x8FE8A8 : 0xE84FA8, 0.7)
-        }
-        p.px(sc - 28 + sd, 20, 56, 0.8, 0x4FD8E8, 0.4)
-        sleepState(p, door, w, t, top: 20, faceY: 3)
-        for i in 0..<6 { p.px(x0 + 380 + CGFloat(i) * 33 + CGFloat(sin(t + Double(i))) * 2, -0.5, 8, 0.8, [0xE84FA8, 0x4FD8E8, 0xE8C23D][i % 3], 0.25) }
-    }
 
     // MARK: Weather for worlds without seasons
 
@@ -202,10 +116,10 @@ extension Scenery {
                 let u = (t * 0.12 + Double(i) * 0.173).truncatingRemainder(dividingBy: 1)
                 p.px(b.minX + CGFloat(i) * 97 + 30 + CGFloat(sin(t + Double(i))) * 3, 29 * CGFloat(u), 1.2, 1.2, 0xBFE0F0, 0.4)
             }
-        case .cyber:                                                    // a fine rain
-            for i in 0..<26 {
-                let u = (t * 0.9 + Double(i) * 0.137).truncatingRemainder(dividingBy: 1)
-                p.px(b.minX + (CGFloat(i) * 38.7 + CGFloat(u) * 6).truncatingRemainder(dividingBy: b.width), 29 * CGFloat(1 - u), 0.5, 2.5, 0x8AA8C8, 0.35)
+        case .cyber:                                                    // rain, slanting a little
+            for i in 0..<40 {
+                let u = (t * 1.1 + Double(i) * 0.137).truncatingRemainder(dividingBy: 1)
+                p.px((b.minX + (CGFloat(i) * 25.3 + CGFloat(u) * 4).truncatingRemainder(dividingBy: b.width)).rounded(), 30 * CGFloat(1 - u), 0.5, 3, 0x9AB4D8, 0.45)
             }
         case .moon:                                                     // drifting dust
             for i in 0..<6 {

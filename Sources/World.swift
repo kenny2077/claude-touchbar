@@ -62,7 +62,7 @@ enum World {
         case .cyber: w[.tree] = 40; w[.tent] = 56
         case .alpine: w[.tree] = 40; w[.hedge] = 40; w[.garage] = 30; w[.tent] = 44
         case .zone: w[.hedge] = 42; w[.tree] = 76
-        case .biolab: w[.hedge] = 26; w[.tree] = 30
+        case .biolab: w[.hedge] = 40; w[.tree] = 26
         default: break
         }
         return w
@@ -157,7 +157,7 @@ enum WorldTheme: String, CaseIterable {
         case .factory: return "Factory floor"
         case .alpine: return "Alpine summit"
         case .zone: return "Extraction zone"
-        case .biolab: return "Outbreak night"
+        case .biolab: return "Bio lab"
         }
     }
     /// Only these worlds turn through the four seasons; the others keep one look.
@@ -345,10 +345,8 @@ struct WorldState: Equatable {
     var smeltT: Double?            // blocks: seconds into smelting ore at the furnace
     var tankT: Double?             // lab: seconds into Claude checking the culture tanks
     var tankEye = false            // lab: this time the thing in the tank opens its eye
-    var typeT: Double?             // outbreak: seconds into Claude at the typewriter in the safe room
-    var herbT: Double?             // outbreak: seconds into Claude mixing herbs
-    var caseT: Double?             // outbreak: seconds into Claude sorting the attaché case
-    var stalkerT: Double?          // outbreak: seconds into the tall shadow passing the frosted window
+    var termT: Double?             // lab: seconds into Claude at the terminal (it unlocks the containment door)
+    var microT: Double?            // lab: seconds into Claude at the microscope
     var lootT: Double?             // zone: seconds into searching the supply crates
     var lootRare = 0               // zone: this search turns up something rare (1 a gold chain, 2 a graphics card)
     var benchOn = false            // zone: Claude is at the workbench

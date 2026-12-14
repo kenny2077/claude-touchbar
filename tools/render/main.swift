@@ -90,6 +90,10 @@ special.append(th(.moon, .roaming, 0.3, x: 450) { $0.cat = Cat(x: 965, phase: .s
 special.append(th(.moon, .listening, 8.0, x: World.fixedX[.dish]! - 34) { $0.dishBusy = true })
 special.append(th(.moon, .roverRide, 1, x: 470) { $0.inside = .garage; $0.roverX = 470; $0.roverDir = -1; $0.rocketT = 5 })
 special.append(th(.moon, .moonJump, 1.6, x: 470) { $0.inside = .tree; $0.peek = true; $0.rocketT = 41 })
+special.append(th(.moon, .sampling, 2.0, x: Moon.sampleX - 18) { $0.digT = 2.0; $0.digFind = 0; $0.rocketT = 2.5 })
+special.append(th(.moon, .sampling, 4.4, x: Moon.sampleX - 18) { $0.digT = 4.4; $0.digFind = 0; $0.lit = true })
+special.append(th(.moon, .sampling, 4.6, x: Moon.sampleX - 18) { $0.digT = 4.6; $0.digFind = 2 })
+special.append(th(.moon, .idle, 1, x: 470) { $0.rocketT = 20 })
 World.layout = .ocean
 special.append(th(.ocean, .roaming, 0.3, x: 450) { $0.cat = Cat(x: 965, phase: .sleep); $0.surprise = Surprise(kind: .whale, t: 22) })
 special.append(th(.ocean, .scanning, 2.2, x: 612) { $0.scanT = 2.2; $0.surprise = Surprise(kind: .whale, t: 30) })

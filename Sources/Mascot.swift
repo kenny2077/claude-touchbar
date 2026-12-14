@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, eggCheck, building, smelting, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, eggCheck, building, smelting, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -81,6 +81,7 @@ enum Mood: String, CaseIterable {
         case .scanning: return "Scanning plants (sea)"
         case .captain: return "Spyglass on deck (pirate)"
         case .digging: return "Digging at the X (pirate)"
+        case .sampling: return "Sampling moon rock (moon)"
         case .eggCheck: return "Checking the egg (jungle)"
         case .building: return "Building a little tower (blocks)"
         case .smelting: return "Smelting at the furnace (blocks)"
@@ -130,7 +131,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .eggCheck, .building, .smelting, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .eggCheck, .building, .smelting, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -900,7 +901,7 @@ private func spyglassPose(_ t: Double) -> Pose {
 
 /// Pirate: four strokes of the shovel, a look into the hole, the find held up (a shrug for a shell or a bottle,
 /// a jump for joy for gold), then two strokes to fill it in.
-private func digPose(_ t: Double, gold: Bool) -> Pose {
+private func digPose(_ t: Double, gold: Bool, high: Bool = false) -> Pose {
     var p = Pose()
     let fill = gold ? digFillGold : digFill
     if t < digStrokes || t >= fill {
@@ -914,7 +915,7 @@ private func digPose(_ t: Double, gold: Bool) -> Pose {
     let k = CGFloat(power2Out(seg(t, digStrokes + 0.4, digStrokes + 0.8)))
     if gold {                                                             // gold: up it goes, and a jump for joy
         if t < digStrokes + 0.8 { p.rArm.rot = -115 * k; p.eyes = .wide; p.eyeDY = -3; return p }
-        var h = happyPose(t - digStrokes - 0.8); h.rArm.rot = -115; h.eyeDY = -3; return h
+        var h = happyPose(t - digStrokes - 0.8); h.rArm.rot = -115; h.eyeDY = -3; if high { h.gy *= 2.4 }; return h
     }
     p.rArm.rot = -105 * k; p.eyeDX = 2; p.eyeDY = -3
     if t > digStrokes + 1.4 { p.lArm.rot = 35; p.bodyRot = 3; blink(&p, t) }                              // a shrug
@@ -1567,10 +1568,10 @@ enum Renderer {
             let prop: ((CGContext) -> Void)? = t < Blockworld.oreIn ? { c in drawOre(c) } : t > Blockworld.ingotOut + 0.3 ? { c in drawIngot(c, t) } : nil
             drawMascot(c, smeltPose(t), prop: prop)
 
-        case .digging:                                      // the shovel, then what turned up
-            let find = sc.world.digFind, fill = find == 2 ? digFillGold : digFill
+        case .digging, .sampling:                           // the shovel, then what turned up
+            let find = sc.world.digFind, fill = find == 2 ? digFillGold : digFill, moon = sc.mood == .sampling
             let holding = t > digStrokes + 0.4 && t < fill
-            drawMascot(c, digPose(t, gold: find == 2), prop: holding ? { c in drawFind(c, find, t) } : { c in drawShovel(c) })
+            drawMascot(c, digPose(t, gold: find == 2, high: moon), prop: holding ? { c in drawFind(c, moon ? find + 3 : find, t) } : { c in drawShovel(c) })
 
         case .noodles:
             drawMascot(c, noodlePose(t), prop: { c in drawNoodles(c, t) })
@@ -1797,8 +1798,19 @@ enum Renderer {
 
     /// What the dig turned up, held high: a shell, an old bottle, or gold coins that glint.
     private static func drawFind(_ c: CGContext, _ find: Int, _ t: Double) {
+        if find >= 3 { c.translateBy(x: 14, y: 0) }                     // past the space helmet
         c.translateBy(x: 124, y: 33); c.rotate(by: rad(108)); c.translateBy(x: -109, y: -13)   // at the hand's end, upright
         switch find {
+        case 5:                                                       // a blue crystal, glowing
+            c.setFillColor(rgb(0x6FE8FF).copy(alpha: 0.3)!); c.fill(CGRect(x: 96, y: -2, width: 26, height: 30))
+            c.setFillColor(rgb(0x3AA8E8)); c.fill(CGRect(x: 104, y: 0, width: 10, height: 24)); c.fill(CGRect(x: 100, y: 8, width: 18, height: 12))
+            c.setFillColor(rgb(0x9FF0FF)); c.fill(CGRect(x: 104, y: 2, width: 4, height: 18))
+            c.setFillColor(rgb(0x1E6AA8)); c.fill(CGRect(x: 112, y: 6, width: 2, height: 16))
+            if Int(t * 6) % 2 == 0 { c.setFillColor(rgb(0xFFFFFF)); c.fill(CGRect(x: 105, y: 4, width: 3, height: 3)) }
+        case 3:                                                       // a grey moon rock
+            c.setFillColor(rgb(0x6E727A)); c.fill(CGRect(x: 100, y: 6, width: 18, height: 14)); c.fill(CGRect(x: 103, y: 3, width: 11, height: 3))
+            c.setFillColor(rgb(0xA8ACB4)); c.fill(CGRect(x: 102, y: 6, width: 8, height: 5))
+            c.setFillColor(rgb(0x4A4E56)); c.fill(CGRect(x: 110, y: 13, width: 4, height: 3)); c.fill(CGRect(x: 104, y: 15, width: 3, height: 2))
         case 2:
             c.setFillColor(rgb(0xE8B030)); c.fill(CGRect(x: 100, y: 4, width: 18, height: 18))
             c.setFillColor(rgb(0xFFE07A)); c.fill(CGRect(x: 103, y: 7, width: 12, height: 12))

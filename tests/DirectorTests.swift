@@ -690,7 +690,14 @@ func testWorldSpecials() {
         return (moods, rover, rocket)
     }
     let (m, rover, _) = seen(.moon)
-    check(m.contains(.listening) && rover && m.contains(.moonJump), "moon: radio dish, rover rides, moon jumps")
+    check(m.contains(.listening) && rover && m.contains(.moonJump) && m.contains(.sampling), "moon: radio dish, rover rides, moon jumps, rock samples")
+    var rocks = 0, crystals = 0
+    for seed in UInt64(1)...60 {
+        let sd = Director(seed: seed); sd.theme = .moon; sd.preview(.sampling, now: 0)
+        let f = sd.update(.idle, now: 0.1).world.digFind
+        if f == 2 { crystals += 1 } else if f == 0 { rocks += 1 }
+    }
+    check(rocks > 40 && crystals + rocks == 60, "moon: samples are rocks, now and then a crystal (\(rocks) rocks, \(crystals) crystals)")
     check(!m.contains(.fishing) && !m.contains(.kicking) && !m.contains(.warming), "moon: no fishing, football or fire")
     let (o, _, _) = seen(.ocean)
     check(o.contains(.scanning) && !o.contains(.fishing) && !o.contains(.roasting) && !o.contains(.kicking),

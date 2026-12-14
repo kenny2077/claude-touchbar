@@ -63,6 +63,7 @@ final class Director {
         (.roasting, 2), (.juggling, 1), (.reading, 2),   // reading: only at night
         (.leafPile, 2), (.snowball, 2), (.firecracker, 3), (.watching, 8),   // by season / holiday
         (.listening, 3), (.roverRide, 2), (.moonJump, 2),    // the moon
+        (.sampling, 3),
         (.scanning, 3),                                      // under the sea
         (.captain, 3), (.digging, 3),                        // the pirate island
         (.eggCheck, 3),                                      // the dino jungle
@@ -259,6 +260,7 @@ final class Director {
         case .building: return Plan(mood: m, prop: nil, stand: Blockworld.towerX - 18, facing: 1, duration: Self.buildFor)
         case .smelting: return Plan(mood: m, prop: nil, stand: Blockworld.furnaceX - 20, facing: 1, duration: Self.smeltFor)
         case .eggCheck: return Plan(mood: m, prop: nil, stand: Jungle.vatX - 20, facing: 1, duration: Self.eggFor)
+        case .sampling: return Plan(mood: m, prop: nil, stand: Moon.sampleX - 18, facing: 1, duration: Self.digFor)
         case .digging: return Plan(mood: m, prop: nil, stand: Pirate.digX - 18, facing: 1, duration: Self.digFor)
         case .teaTime: return Plan(mood: m, prop: nil, stand: World.fixedX[.campfire]! - 30, facing: 1, duration: Self.teaFor)
         case .repairing: return Plan(mood: m, prop: nil, stand: World.fixedX[.assembler]! - 44, facing: 1, duration: Self.repairFor)
@@ -337,6 +339,7 @@ final class Director {
         case .loadingOre: return World.has(.cart)
         case .teaTime: return world.theme == .village
         case .digging: return world.theme == .pirate
+        case .sampling: return world.theme == .moon
         case .eggCheck: return world.theme == .jungle && !world.hatched
         case .building: return world.theme == .blocks && world.towerBlocks < 3
         case .smelting: return world.theme == .blocks
@@ -378,8 +381,8 @@ final class Director {
         case .eggCheck:                                     // one time in twenty, it hatches
             world.eggT = 0; world.eggHatch = preview == nil && rng.next() % 20 == 0
             if world.eggHatch { actEnd = now + Self.eggHatchFor }
-        case .digging:                                      // one time in twenty, gold
-            world.digT = 0; world.digFind = rng.next() % 20 == 0 ? 2 : Int(rng.next() % 2)
+        case .digging, .sampling:                           // one time in twenty, gold (a crystal on the moon)
+            world.digT = 0; world.digFind = rng.next() % 20 == 0 ? 2 : p.mood == .sampling ? 0 : Int(rng.next() % 2)
             if world.digFind == 2 { actEnd = now + Self.digGoldFor }
         case .repairing: world.repairT = 0; world.jammed = true
         case .armControl: world.armT = 0

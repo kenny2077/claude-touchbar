@@ -5,16 +5,17 @@ import Foundation
 // abandoned industrial military area in grey-green, rust and concrete, with army green and hazard yellow. The sky
 // follows the real hour: cold mist at dawn, an overcast day, a rust-red dusk, a dark night where the candles
 // show. Far off, a dead factory (stacks, sheds), pylons and power lines, low fog. A rusting van to hide
-// behind, a panel dormitory (its top-floor end room marked by the cult), a ritual circle, a Quonset hut (home), a
-// checkpoint whose barrier lifts as Claude passes, supply crates, a radio post, a workbench and an armory display,
-// the extraction gate; now and then an airdrop. Crows, a stray dog, drizzle, a far flare. The
+// behind, a panel dormitory (its top-floor end room marked by the cult), a Quonset hut (home), a checkpoint whose
+// barrier lifts as Claude passes, supply crates; then the base: a radio post, a workbench, an armory display and the
+// cultist circle; now and then an airdrop. Crows, a stray dog, drizzle, a far flare. The
 // guns only ever sit in their cabinet.
 
 /// Where things stand in the zone (stage points), and the timing of a search (seconds into it).
 enum Zone {
-    static let ritualX: CGFloat = 212, checkX: CGFloat = 372, crateX: CGFloat = 470, dropX: CGFloat = 532, radioX: CGFloat = 592
-    static let benchX: CGFloat = 690, armoryX: CGFloat = 795
+    static let checkX: CGFloat = 372, crateX: CGFloat = 470, dropX: CGFloat = 532, radioX: CGFloat = 592
+    static let benchX: CGFloat = 690, armoryX: CGFloat = 795, circleX: CGFloat = 930
     static let lid = 0.6, find = 3.6, dropFall = 18.0
+    static let place = 1.2, swap = 3.0, reward = 3.4, take = 4.3
 }
 
 private enum Zz {
@@ -40,7 +41,6 @@ extension Scenery {
         }, x0, -1.5)
         if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
         dormitory(p, x0 + X[.tree]!, w, t)
-        ritualCircle(p, x0 + Zone.ritualX, t)
         quonset(p, x0 + X[.cottage]! - 32, w, t)
         checkpoint(p, x0 + Zone.checkX, w, t)
         radioPost(p, x0 + Zone.radioX, w, t)
@@ -48,7 +48,7 @@ extension Scenery {
         workbench(p, x0 + Zone.benchX, w, t)
         armory(p, x0 + Zone.armoryX, w, t)
         airdrop(p, x0, w, t)
-        extractionGate(p, x0 + X[.gate]!, w, t)
+        cultistCircle(p, x0 + Zone.circleX, w, t)
         let fog = CGFloat(0.5 + 0.5 * sin(now * 0.02))                                                        // low fog drifting
         for k in 0..<5 {
             let fx = x0 + CGFloat((now * 3 + Double(k) * 230).truncatingRemainder(dividingBy: 1200)) - 100
@@ -91,7 +91,7 @@ extension Scenery {
         }
         // Pylons with sagging lines, crows on the lines.
         let pc: UInt32 = light == .night ? 0x2A2E30 : 0x3E4246
-        let pylons: [CGFloat] = [60, 330, 640, 950]
+        let pylons: [CGFloat] = [60, 330, 640, 1000]
         for px in pylons {
             let x = x0 + px
             for y in 0..<20 { let half = 3 - CGFloat(y) * 0.12; p.px((x - half).rounded(), CGFloat(y), 1, 1, pc); p.px((x + half).rounded(), CGFloat(y), 1, 1, pc); if y % 4 == 0 { p.px((x - half).rounded(), CGFloat(y), (half * 2).rounded() + 1, 0.5, pc) } }
@@ -193,30 +193,6 @@ extension Scenery {
         p.px(mx - 2, my - 2, 9, 8, 0xC83A2A, 0.08 * fl)
         if w.inside == .tree && w.peek { face(p, bx + 22, 22, w: 6, h: 3) }
         for k in 0..<2 { p.px(bx + 10 + CGFloat(k) * 40, 27, 0.6, 3, 0x3A3E42) }                                     // aerials on the roof
-    }
-
-    /// The ritual circle by the dorm: a chalk ring on the ground with two candles, a mark drawn inside it, a pole
-    /// with antlers tied at its top; the candles glow brighter after dark.
-    private static func ritualCircle(_ p: Pen, _ x: CGFloat, _ t: Double) {
-        let night = Pirate.light == .night || Pirate.light == .dusk
-        for k in 0..<24 {
-            let a = Double(k) / 24 * 2 * .pi
-            p.px((x + CGFloat(cos(a)) * 12).rounded(), sin(a) > 0 ? 0.5 : 0, 1, 0.5, 0xE8E4D8, 0.95)                   // the chalk ring
-        }
-        p.px(x - 6, 0.4, 12, 0.4, 0x8A2A22, 0.8); p.px(x - 0.5, 0, 1, 1, 0x8A2A22, 0.8)                            // a mark inside
-        for (k, cxo) in [-8.0, 9].enumerated() {                                                                    // two candles
-            let cx = x + CGFloat(cxo), f = 0.6 + 0.4 * CGFloat(hash3(Int(t * 8), k, 4) % 3) / 2
-            p.px(cx - 0.5, 0, 1, 2 + CGFloat(k % 2), 0xE8E0C8)
-            p.px(cx - 0.5, 2 + CGFloat(k % 2), 1, 1, 0xF2C14E, f); p.px(cx - 0.25, 3 + CGFloat(k % 2), 0.5, 0.5, 0xFFF0B0, f)
-            if night { p.px(cx - 2, 1, 4, 4, 0xF2A33C, 0.12 * f) }
-        }
-        let px = x + 15                                                                                              // the pole with antlers
-        p.px(px, 0, 1, 11, 0x5A4030); p.px(px - 1, 10, 3, 1, 0x5A4030)
-        for (s, k) in [(-1.0, 0), (1, 1)] as [(CGFloat, Int)] {
-            p.px(px + s * 1.5, 11, 1, 2, 0xD8CCB0); p.px(px + s * 2.5, 13, 1, 2, 0xD8CCB0); p.px(px + s * 3.5, 14.5, 1, 1.5, 0xD8CCB0)
-            p.px(px + s * 1.5 + (k == 0 ? -1 : 1), 13.5, 1, 1, 0xD8CCB0)
-        }
-        p.px(px - 0.5, 8, 2, 1.5, 0x8A2A22, 0.8)                                                                     // a rag tied on
     }
 
     /// The radio post: a folding table with a big field radio (dials, a waveform on its screen), a rugged laptop,
@@ -427,31 +403,70 @@ extension Scenery {
         p.px(x - 15, 0, 1, 5, 0x4A3A2A); p.px(x - 10, 0, 1, 5, 0x4A3A2A); p.px(x - 16, 5, 7, 1, 0x6A5034)        // the stool
     }
 
-    /// The extraction gate: two tall steel leaves with bars between concrete posts, barbed wire along the top, a signal
-    /// lamp (red; green with green smoke rising while Claude heads out); the leaves swing open as Claude goes through.
-    private static func extractionGate(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
-        let open: CGFloat = w.hop?.prop == .gate ? CGFloat(sin((w.hop!.k) * .pi)) : 0
-        for side in [-1.0, 1.0] as [CGFloat] {                                                                  // posts
-            let px = x + side * 22 - (side > 0 ? 0 : 4)
-            p.px(px, 0, 4, 24, Zz.concrete); p.px(px, 0, 1, 24, 0xA8A8A0); p.px(px + 3, 0, 1, 24, Zz.concreteLo); p.px(px - 0.5, 24, 5, 1, Zz.concreteLo)
-        }
-        for side in [-1.0, 1.0] as [CGFloat] {                                                                  // the two leaves
-            let width = 18 * (1 - 0.8 * open), lx = side < 0 ? x - 18 : x + 18 - width
-            p.px(lx, 1, width, 1, Zz.steelLo); p.px(lx, 19, width, 1, Zz.steelLo); p.px(lx, 10, width, 1, Zz.steelLo)
-            var bx = lx
-            while bx <= lx + width - 1 { p.px(bx, 1, 1, 19, Zz.steel); p.px(bx, 1, 0.5, 19, Zz.steelHi); bx += max(1.5, 3 * (1 - 0.8 * open)) }
-            p.px(lx, 4 + 0, width, 0.5, Zz.rust, 0.6)
-        }
-        for k in 0..<22 { p.px(x - 22 + CGFloat(k) * 2, 21 + CGFloat(k % 2), 1, 1, 0x4A4E52); if k % 3 == 0 { p.px(x - 21.5 + CGFloat(k) * 2, 21.5, 1, 0.5, 0x8A8E92) } }   // barbed wire
-        let out = w.extracting || w.inside == .gate
-        let lamp: UInt32 = out ? 0x6AF27A : 0xE8463D, blink = Int(t * 2) % 2 == 0
-        p.px(x + 23, 25, 3, 2, 0x3A3E42); p.px(x + 23.5, 25.5, 2, 1.5, lamp, blink || out ? 1 : 0.4); p.px(x + 21, 23.5, 7, 5, lamp, 0.12)
-        if out {                                                                                                // green smoke
-            for k in 0..<6 {
-                let u = CGFloat((t * 0.25 + Double(k) / 6).truncatingRemainder(dividingBy: 1))
-                p.px((x + 26 + CGFloat(sin(Double(u) * 4 + Double(k))) * 3 - u * 6).rounded(), (2 + u * 24).rounded(), 3 + u * 5, 2.5, 0x7AD87A, 0.45 * (1 - u))
+    /// The cultist circle at the base's far end: a chalk ring on the ground with a mark drawn inside it, four
+    /// candles on the ring, a low stone altar under a dark cloth in the middle, a banner with the cult's mark hung
+    /// behind on a frame, an antler totem at each side. Idle, it glows faintly after dark; when Claude leaves an
+    /// offering, the candles flare, a red glow rises, smoke swallows the offering, and something else lies there.
+    private static func cultistCircle(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
+        let o = w.offerT ?? -1, dark = Pirate.light == .night || Pirate.light == .dusk
+        let flare = o < Zone.place ? CGFloat(0) : CGFloat(min(1, (o - Zone.place) / 0.4)) * CGFloat(max(0, 1 - max(0, o - Zone.reward) / 1.2))
+        p.px(x - 30, -1.5, 60, 6, 0xC83A2A, (dark ? 0.06 : 0.02) + 0.14 * flare)                                       // its glow on the ground
+        put(p, pixelArt("ez.banner", 17, 25) { xx, y in                                                                    // the frame and banner
+            let yu = 24 - y
+            if xx == 0 || xx == 16 { return 0x4A3828 }
+            if yu >= 23 { return 0x5A4430 }
+            guard yu >= 9 && xx >= 2 && xx <= 14 else { return nil }
+            if yu == 9 && xx % 3 == 1 { return nil }                                                                    // a ragged hem
+            return (xx * 3 + yu) % 7 == 0 ? 0x2A2420 : 0x3A302A
+        }, x - 8.5)
+        glyph(p, x - 3.5, 12.5, 0.95)                                                                                      // the mark on it
+        for s in [-1.0, 1.0] as [CGFloat] {                                                                             // antler totems
+            let px = x + s * 27
+            p.px(px, 0, 1, 13, 0x5A4030); p.px(px - 1, 12, 3, 1, 0x5A4030); p.px(px - 1.5, 6, 4, 1, 0x8A2A22, 0.8)
+            for k in [-1.0, 1.0] as [CGFloat] {
+                p.px(px + k * 1.5, 13, 1, 2, 0xD8CCB0); p.px(px + k * 2.5, 15, 1, 2, 0xD8CCB0); p.px(px + k * 3.5, 16.5, 1, 1.5, 0xD8CCB0)
+                p.px(px + k * 2.5, 17, 1, 1, 0xD8CCB0)
             }
-            p.px(x + 25, 0, 2, 2, 0x3A5A3A); p.px(x + 25.5, 2, 1, 0.5, 0xC8F8C8)
+        }
+        for k in 0..<36 {                                                                                                   // the chalk ring, back half dimmer
+            let a = Double(k) / 36 * 2 * .pi, back = sin(a) > 0
+            guard k % 9 != 4 else { continue }                                                                       // a few gaps, worn
+            p.px((x + CGFloat(cos(a)) * 22).rounded(), back ? 1 : -0.5, 1.5, 0.8, 0xF0ECE0, back ? 0.6 : 1)
+        }
+        p.px(x - 14, 0.2, 28, 0.4, 0x8A2A22, 0.75); p.px(x - 9, -0.4, 18, 0.4, 0x8A2A22, 0.75)                             // the mark inside it
+        p.px(x - 1, -0.8, 2, 1.8, 0x8A2A22, 0.75)
+        for (bx, c) in [(-9.0, 0x3A5A3A), (-7.5, 0x6A3A22), (8, 0x9AA0A6)] as [(CGFloat, UInt32)] {                // offerings left before
+            p.px(x + bx, 0, 1.2, 2.5, c); p.px(x + bx + 0.1, 2.5, 1, 0.6, c == 0x9AA0A6 ? 0xC8CCD0 : 0x2A2A2A)
+        }
+        put(p, pixelArt("ez.altar", 12, 4) { xx, y in                                                                     // the altar under its cloth
+            let yu = 3 - y
+            if yu >= 2 { return xx >= 1 && xx <= 10 ? (yu == 3 ? 0x6A2420 : 0x4E1A18) : nil }
+            return xx < 2 ? 0x8A8A82 : xx > 9 ? 0x5A5A54 : 0x72726A
+        }, x - 6)
+        for (k, (cx, cy, h)) in [(-20.0, 1.0, 2.0), (20, 1, 2), (-15, -0.5, 3), (15, -0.5, 3)].enumerated() {          // four candles
+            let px = x + CGFloat(cx), f = 0.6 + 0.4 * CGFloat(hash3(Int(t * 8), k, 4) % 3) / 2
+            let fh: CGFloat = 1 + flare * 1.5
+            p.px(px - 0.5, CGFloat(cy), 1, CGFloat(h), 0xE8E0C8)
+            p.px(px - 0.5, CGFloat(cy) + CGFloat(h), 1, fh, 0xF2A33C, f); p.px(px - 0.25, CGFloat(cy) + CGFloat(h), 0.5, fh * 0.6, 0xFFF0B0, f)
+            if dark || flare > 0 { p.px(px - 2, CGFloat(cy) + CGFloat(h) - 1, 4, 4, 0xF2A33C, (0.1 + 0.15 * flare) * f) }
+        }
+        if flare > 0 {                                                                                                     // the red glow rising
+            p.px(x - 4, 4, 8, 20 * flare, 0xC83A2A, 0.12 * flare); p.px(x - 1.5, 4, 3, 24 * flare, 0xF26A4A, 0.18 * flare)
+            for k in 0..<6 {
+                let u = CGFloat((t * 0.7 + Double(k) / 6).truncatingRemainder(dividingBy: 1))
+                p.px((x - 3 + CGFloat(k) + CGFloat(sin(Double(u) * 6 + Double(k))) * 2).rounded(), 4 + u * 20, 0.6, 0.6, 0xFFB08A, flare * (1 - u))
+            }
+        }
+        if o > Zone.swap - 0.3 && o < Zone.swap + 1.2 {                                                                    // smoke swallows the offering
+            let u = CGFloat((o - Zone.swap + 0.3) / 1.5)
+            p.px(x - 5 - u * 3, 4 + u * 4, 10 + u * 6, 4 + u * 3, 0x3A3036, 0.6 * (1 - u))
+        }
+        if o >= Zone.place && o < Zone.swap {                                                                              // the offering on the altar
+            p.px(x - 1.5, 4, 3, 3.5, 0x9AA0A6); p.px(x - 1.5, 7, 3, 0.5, 0xC8CCD0)
+        } else if o >= Zone.reward && o < Zone.take {                                                                      // what lies there instead
+            let g = CGFloat(0.5 + 0.5 * sin(t * 6))
+            if w.offerRare { p.px(x - 2.5, 4, 5, 3, 0xFFD84A); p.px(x - 4, 3, 8, 6, 0xFFE07A, 0.25 * g) }
+            else { p.px(x - 1, 4, 2, 2.5, 0x6A8A7A); p.px(x - 0.5, 6.5, 1, 1, 0xC8C0A8); p.px(x - 3, 3, 6, 6, 0x8AF2C8, 0.15 * g) }
         }
     }
 

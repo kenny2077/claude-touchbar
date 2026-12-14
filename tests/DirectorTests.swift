@@ -811,10 +811,10 @@ func testWorldSpecials() {
         while ct2 < 600 { ct2 += 0.1; let s = cd2.update(.idle, now: ct2); if s.world.auroraT != nil { auroras += 1; break }; if Int(ct2 * 10) % 3000 == 0 { cd2.longPress(x: 500, now: ct2) } }
     }
     check(auroras < 40, "alpine: the aurora is rare (\(auroras) of 80 runs)")
-    // The extraction zone: searching crates (now and then a rare find), the workbench, heading out through the gate.
+    // The extraction zone: searching crates (now and then a rare find), the base: workbench, radio, armory, circle.
     let (zm, _, _) = seen(.zone)
-    check(zm.contains(.looting) && zm.contains(.tinkering) && zm.contains(.extract) && zm.contains(.radio) && zm.contains(.armory) && !zm.contains(.warming) && !zm.contains(.fishing) && !zm.contains(.eating),
-          "zone: searching, the workbench, the radio, the armory, extraction; no fire, no fishing, no fruit")
+    check(zm.contains(.looting) && zm.contains(.tinkering) && zm.contains(.offering) && zm.contains(.radio) && zm.contains(.armory) && !zm.contains(.warming) && !zm.contains(.fishing) && !zm.contains(.eating),
+          "zone: searching, the workbench, the radio, the armory, the cultist circle; no fire, no fishing, no fruit")
     let ad2 = Director(seed: 6); ad2.theme = .zone
     var at2 = 0.0, fell = false, opened = false
     while at2 < 7200 && !opened {
@@ -837,8 +837,6 @@ func testWorldSpecials() {
         }
     }
     check(plain > 40 && rares.isSubset(of: [1, 2]), "zone: most searches turn up odds and ends, now and then a gold chain or a graphics card (\(plain) plain, \(rares))")
-    let xd = Director(seed: 3); xd.theme = .zone; xd.preview(.extract, now: 0)
-    check(xd.update(.idle, now: 0.1).world.extracting, "zone: the big pack goes on for the way out")
     // The abandoned lab: the tanks (now and then the thing inside opens its eye), the terminal, the bench.
     let (lm, _, _) = seen(.biolab)
     check(lm.contains(.tankCheck) && lm.contains(.terminal) && lm.contains(.mixing) && !lm.contains(.fishing) && !lm.contains(.warming) && !lm.contains(.eating),

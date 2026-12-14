@@ -14,7 +14,6 @@ enum Prop: Int, CaseIterable {
     case dais, dune, steles              // the desert ruins
     case cart, furnace, arm, assembler, dock   // the factory floor
     case vending, arcade                 // the neon city
-    case gate                            // the extraction zone
 }
 
 enum World {
@@ -38,7 +37,7 @@ enum World {
         .factory: [.hedge: 40, .tree: 130, .cottage: 250, .cart: 360, .furnace: 470, .arm: 595, .assembler: 672, .dock: 905],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
         .alpine: [.hedge: 40, .tree: 150, .cottage: 290, .dune: 455, .garage: 600, .tent: 840, .campfire: 945],
-        .zone: [.hedge: 40, .tree: 150, .cottage: 270, .gate: 935],
+        .zone: [.hedge: 40, .tree: 150, .cottage: 270],
         .biolab: [.hedge: 40, .tree: 135, .cottage: 265],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -56,7 +55,7 @@ enum World {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
                                   .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110, .orb: 18, .sword: 30, .dragon: 150, .dais: 40, .dune: 120, .steles: 80,
                                   .lab: 40, .cart: 30, .furnace: 36, .arm: 66, .assembler: 50, .dock: 90,
-                                  .vending: 18, .arcade: 24, .gate: 48]
+                                  .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140
         case .ocean: w[.cottage] = 80; w[.tree] = 30
@@ -356,7 +355,8 @@ struct WorldState: Equatable {
     var dropOpenT: Double?         // zone: seconds into Claude opening the airdrop
     var dropLooted = false         // zone: this airdrop has been opened
     var dropLoot = 1               // zone: what is in it (1 a gold chain, 2 a graphics card)
-    var extracting = false         // zone: Claude is heading out through the gate, the big pack on
+    var offerT: Double?            // zone: seconds into Claude leaving an offering at the cultist circle
+    var offerRare = false          // zone: this time the circle gives back something precious
     var auroraT: Double?           // alpine: seconds into the aurora that comes after a climb, now and then
     var feedT: Double?             // sea: seconds into Claude feeding the fish
     var feedTurtle = false         // sea: this time a sea turtle comes for its share

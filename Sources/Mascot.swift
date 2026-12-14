@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, extract, radio, armory, airdrop, tankCheck, terminal, mixing
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, tankCheck, terminal, mixing
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -104,7 +104,7 @@ enum Mood: String, CaseIterable {
         case .gondola: return "Cable car (alpine)"
         case .looting: return "Searching the crates (zone)"
         case .tinkering: return "At the workbench (zone)"
-        case .extract: return "Heading to extraction (zone)"
+        case .offering: return "An offering at the circle (zone)"
         case .radio: return "At the radio post (zone)"
         case .armory: return "Admiring the armory (zone)"
         case .airdrop: return "Opening the airdrop (zone)"
@@ -143,7 +143,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .extract, .radio, .armory, .airdrop, .tankCheck, .terminal, .mixing]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .tankCheck, .terminal, .mixing]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -904,6 +904,23 @@ private func armoryPose(_ t: Double) -> Pose {
     return p
 }
 
+/// Zone: the offering set on the altar, a step back to watch the circle flare, then a lean in for what lies there
+/// now: looked at; or, the precious thing, held high with jumps of joy.
+private func offerPose(_ t: Double, rare: Bool) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    if t < Zone.place { let k = CGFloat(power2Out(seg(t, 0.2, Zone.place))); p.rArm.rot = 45 * k; p.rArmReach = 4 * k; p.bodyRot = 8 * k; p.eyeDX = 4; p.eyeDY = 3; return p }
+    if t < Zone.reward {
+        let k = CGFloat(power2Out(seg(t, Zone.place, Zone.place + 0.4))); p.bodyDX = -4 * k; p.eyeDX = 4; p.eyeDY = 1
+        if t > Zone.place + 0.6 { p.eyes = .wide }
+        return p
+    }
+    if t < Zone.take { let k = CGFloat(power2Out(seg(t, Zone.reward, Zone.take))); p.bodyDX = -4 * (1 - k); p.rArm.rot = 45 * k; p.bodyRot = 8 * k; p.eyeDX = 4; p.eyeDY = 3; return p }
+    let k = CGFloat(power2Out(seg(t, Zone.take, Zone.take + 0.4)))
+    if rare { if t < Zone.take + 0.4 { p.rArm.rot = -115 * k; p.eyes = .wide; return p }; var h = happyPose(t - Zone.take - 0.4); h.rArm.rot = -115; return h }
+    p.rArm.rot = -60 * k; p.eyeDX = 3; p.eyeDY = -2; blink(&p, t)
+    return p
+}
+
 /// Zone: sitting on the stool at the workbench: wiping and fixing, now and then a look up and a blink.
 private func benchPose(_ t: Double) -> Pose {
     var p = Pose()
@@ -1414,7 +1431,6 @@ enum Renderer {
     static var suit = false             // the moon: Claude in a white spacesuit
     /// Sleeves, trousers and boots for worlds whose outfit covers the arms and legs (the alpine jacket, the zone's kit).
     static var outfit: (sleeve: UInt32, pants: UInt32, boot: UInt32)?
-    static var bigPack = false          // the zone: the big pack, stuffed, on the way out
     private static let suitWhite = rgb(0xE8E8EC)
     /// What Claude wears in each world.
     static func themeCostume(_ t: WorldTheme) -> Costume? {
@@ -1520,19 +1536,13 @@ enum Renderer {
         case .tactical:                                     // a pack on the back, a plate carrier with pouches, a helmet with goggles up
             let pack = rgb(0xA08A5A), packLo = rgb(0x7E6A42), packHi = rgb(0xB8A270)
             if p.back {
-                let r = bigPack ? CGRect(x: 16, y: -8, width: 76, height: 66) : CGRect(x: 26, y: 8, width: 56, height: 48)
+                let r = CGRect(x: 26, y: 8, width: 56, height: 48)
                 c.setFillColor(pack); c.fill(r); c.setFillColor(packHi); c.fill(CGRect(x: r.minX, y: r.minY, width: r.width, height: 4))
                 c.setFillColor(packLo); c.fill(CGRect(x: r.minX + 6, y: r.minY + 14, width: r.width - 12, height: 12)); c.fill(CGRect(x: r.midX - 2, y: r.minY, width: 4, height: r.height))
-                if bigPack { c.setFillColor(rgb(0x4A6A3A)); c.fill(CGRect(x: 20, y: -16, width: 68, height: 8)); c.setFillColor(rgb(0x6A8A52)); c.fill(CGRect(x: 20, y: -16, width: 68, height: 2)) }
             } else {
-                let r = bigPack ? CGRect(x: -22, y: -10, width: 34, height: 68) : CGRect(x: -10, y: 8, width: 22, height: 48)
+                let r = CGRect(x: -10, y: 8, width: 22, height: 48)
                 c.setFillColor(pack); c.fill(r); c.setFillColor(packHi); c.fill(CGRect(x: r.minX, y: r.minY, width: 4, height: r.height))
                 c.setFillColor(packLo); c.fill(CGRect(x: r.minX, y: r.minY + r.height * 0.45, width: r.width, height: 4)); c.fill(CGRect(x: r.minX + 2, y: r.minY + r.height * 0.6, width: r.width - 8, height: r.height * 0.3))
-                if bigPack {                                                                              // stuffed: a mat on top, a pipe, a jerrycan
-                    c.setFillColor(rgb(0x4A6A3A)); c.fill(CGRect(x: -24, y: -18, width: 30, height: 9)); c.setFillColor(rgb(0x6A8A52)); c.fill(CGRect(x: -24, y: -18, width: 30, height: 2))
-                    c.setFillColor(rgb(0x8A8E92)); c.fill(CGRect(x: 2, y: -20, width: 4, height: 12))
-                    c.setFillColor(rgb(0x5A6A3A)); c.fill(CGRect(x: -28, y: 24, width: 8, height: 18))
-                }
             }
             c.setFillColor(rgb(0x56603C)); c.fill(CGRect(x: 13, y: 28, width: 81, height: 30))                    // the plate carrier
             c.fill(CGRect(x: 13, y: 25, width: 10, height: 4)); c.fill(CGRect(x: 84, y: 25, width: 10, height: 4))   // its shoulder straps
@@ -1656,8 +1666,7 @@ enum Renderer {
         gogglesDown = snap.mood == .repairing && snap.t > 0.4 && snap.t < 4.0 || snap.mood == .skiing && snap.t > 0.35
         if snap.mood == .mining && costume != .santaHat { costume = .minerHat }
         outfit = costume == .downJacket ? (0xD8342C, 0x2A3A5A, 0x3A2A2A) : costume == .tactical ? (0x5A6440, 0x4A4A3A, 0x2A2620) : costume == .labVest ? (0x2A3448, 0x2A2E38, 0x1A1A1E) : nil
-        bigPack = snap.world.extracting
-        defer { costume = nil; suit = false; outfit = nil; bigPack = false }
+        defer { costume = nil; suit = false; outfit = nil }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
         let s0 = bounds.height / G.viewUnits
@@ -1808,6 +1817,14 @@ enum Renderer {
         case .tinkering:
             drawMascot(c, benchPose(t))
 
+        case .offering:                                     // a tin to give; what comes back
+            let rare = sc.world.offerRare
+            let prop: ((CGContext) -> Void)? = t < Zone.place - 0.1 ? { c in c.setFillColor(rgb(0x9AA0A6)); c.fill(CGRect(x: 102, y: 24, width: 9, height: 12)); c.setFillColor(rgb(0xC8CCD0)); c.fill(CGRect(x: 102, y: 24, width: 9, height: 2)) }
+                : t > Zone.take ? (rare ? { c in drawFind(c, 6, t) } : { c in
+                    c.setFillColor(rgb(0xC8C0A8)); c.fill(CGRect(x: 106, y: 14, width: 2, height: 12))
+                    c.setFillColor(rgb(0x6A8A7A)); c.fill(CGRect(x: 102, y: 24, width: 10, height: 10)); c.setFillColor(rgb(0x8AF2C8)); c.fill(CGRect(x: 105, y: 27, width: 4, height: 4)) }) : nil
+            drawMascot(c, offerPose(t, rare: rare), prop: prop)
+
         case .radio:                                        // headphones over the helmet
             drawMascot(c, radioPose(t), bodyProp: { c in
                 c.setFillColor(rgb(0x2A2A2A)); c.fill(CGRect(x: 12, y: -17, width: 83, height: 3))
@@ -1910,7 +1927,7 @@ enum Renderer {
             drawMascot(c, arcadePose(t))
 
 
-        case .visiting, .climbing, .reading, .roverRide, .gondola, .extract:   // only seen on the way in / out
+        case .visiting, .climbing, .reading, .roverRide, .gondola:   // only seen on the way in / out
             drawMascot(c, standPose(t))
 
         case .waiting:

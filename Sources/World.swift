@@ -61,7 +61,7 @@ enum World {
         }
         return w
     }
-    static var doorX: CGFloat { fixedX[.cottage]! - (layout == .ocean ? 0 : 15) }  // the home's door: on its left side; the monument's in the middle
+    static var doorX: CGFloat { fixedX[.cottage]! - (layout == .ocean ? 0 : 15) }  // the home's door: on its left side; the sea station's hatch is in the middle
     static let snowmanX: CGFloat = 215                    // winter only, between the football field and the tree
     static var catX: CGFloat { fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps
     static var xmasX: CGFloat { fixedX[.cottage]! + 50 }  // Christmas tree, right of the home
@@ -330,6 +330,8 @@ struct WorldState: Equatable {
     var buildT: Double?            // blocks: seconds into adding a block to the little tower
     var towerBlocks = 0            // blocks: how high the little tower stands today (0...3)
     var smeltT: Double?            // blocks: seconds into smelting ore at the furnace
+    var feedT: Double?             // sea: seconds into Claude feeding the fish
+    var feedTurtle = false         // sea: this time a sea turtle comes for its share
     var eggT: Double?              // jungle: seconds into Claude checking the egg in the vat
     var eggHatch = false           // jungle: this time the egg hatches
     var hatched = false            // jungle: the baby dinosaur is about (the vat stands empty)

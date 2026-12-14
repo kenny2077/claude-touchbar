@@ -94,16 +94,7 @@ extension Scenery {
         case .dungeon: portcullis(p, cx, w, t)
         case .desert: stoneGate(p, cx, w, t)
         case .factory: crates(p, cx, w, t)
-        case .ocean:                                                   // a kelp bed: tall golden fronds with little gas bladders
-            for (i, bx) in ([-13, -7, -1, 5, 11] as [CGFloat]).enumerated() {
-                let h = CGFloat([24, 28, 22, 27, 20][i])
-                for k in 0..<Int(h / 2) {
-                    let sway = CGFloat(sin(t * 0.7 + Double(k) * 0.3 + Double(i))) * CGFloat(k) * 0.15
-                    p.px(cx + bx + sway + dx, CGFloat(k) * 2, 1.2, 2.2, 0x8A7A2A)
-                    if k % 2 == 1 { p.px(cx + bx + sway + dx + (k % 4 == 1 ? 1.2 : -2.8), CGFloat(k) * 2 - 0.4, 2.8, 1.6, i % 2 == 0 ? 0xB89A3A : 0xA8903A) }
-                    if k % 4 == 3 { p.px(cx + bx + sway + dx + 0.2, CGFloat(k) * 2 + 1, 1.2, 1.2, 0xD8C25A) }
-                }
-            }
+        case .ocean: kelpBed(p, cx, w, t)
         case .pirate: pirateChest(p, cx, w, t)
         case .village: teaGrove(p, cx, w, t)
         case .jungle: jungleFern(p, cx, w, t)
@@ -114,146 +105,6 @@ extension Scenery {
     }
 
     // MARK: Shared pieces
-
-    // MARK: Under the sea (a deep-sea research feel): blue water, glowing life, a sea base, a scanning site,
-    // a little submarine, a leviathan's shadow far off.
-
-    private static func ocean(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
-        let X = World.fixedX
-        // Water: deep blue below, warming to turquoise near the surface, rippling light at the top.
-        let bands: [UInt32] = [0x0A3460, 0x0C3E6E, 0x0F4A7C, 0x13578A, 0x186698, 0x1E76A6, 0x2686B2]
-        for (i, c) in bands.enumerated() { p.px(x0, -2 + CGFloat(i) * 4.7, 1004, 4.8, c) }
-        for i in 0..<44 {                                               // caustics near the surface
-            let cx = x0 + CGFloat(i) * 23 + CGFloat(sin(t * 0.7 + Double(i) * 1.7)) * 5
-            p.px(cx, 27.5 + CGFloat(sin(t * 1.1 + Double(i))) * 1.2, 6 + CGFloat(i % 3) * 2, 0.6, 0xBFF0FF, 0.22)
-        }
-        for i in 0..<6 {                                                // light falling in
-            let lx = x0 + CGFloat(i) * 180 + 40 + CGFloat(sin(t / 9 + Double(i))) * 25
-            p.poly([(lx, 30), (lx + 10, 30), (lx + 26, 2), (lx + 18, 2)], 0x9FE0FF, 0.05)
-        }
-        if let s = w.surprise, s.kind == .whale {                     // a whale shark gliding by, far behind
-            let lx = x0 + s.x, und = CGFloat(sin(s.t * 0.8)) * 1.2
-            p.c.setFillColor(rgb(0x1A4A70).copy(alpha: 0.55)!)
-            p.c.fillEllipse(in: CGRect(x: lx - 40, y: p.groundY - 26 - und, width: 80, height: 8))
-            p.poly([(lx + 36, 22 + und), (lx + 54, 28 + und), (lx + 52, 16 + und)], 0x1A4A70, 0.55)
-            p.poly([(lx - 4, 25 + und), (lx + 6, 25 + und), (lx + 4, 29 + und)], 0x1A4A70, 0.55)
-            for k in 0..<10 { p.px(lx - 30 + CGFloat(k) * 6.5, 21.5 + und + CGFloat(k % 2) * 1.5, 1, 1, 0xBFE0F0, 0.35) }
-        }
-        for (rx, rw, rh) in [(60.0, 120.0, 7.0), (380, 160, 9), (560, 120, 6), (880, 130, 8)] as [(CGFloat, CGFloat, CGFloat)] {   // far reef
-            let x = x0 + rx
-            p.c.setFillColor(rgb(0x145A78).copy(alpha: 0.8)!); p.c.fillEllipse(in: CGRect(x: x, y: p.groundY - rh, width: rw, height: rh * 2))
-            for k in 0..<Int(rw / 14) { p.px(x + 6 + CGFloat(k) * 14, rh * 0.6 + CGFloat(k % 3), 1.4, 3, 0x1E6A88, 0.8) }
-        }
-        // Fish: a silver school weaving across, a few reef fish here and there.
-        let sch = (t * 9).truncatingRemainder(dividingBy: 1300) - 150
-        for k in 0..<16 {
-            let fx = x0 + CGFloat(sch) + CGFloat((k * 37) % 60) + CGFloat(sin(t * 1.4 + Double(k))) * 2
-            let fy = 18 + CGFloat((k * 13) % 7) + CGFloat(sin(t * 0.9 + Double(k) * 0.5)) * 1.2
-            p.px(fx, fy, 2.4, 1, 0xD8EEF8, 0.85); p.px(fx - 1, fy + 0.1, 1, 0.8, 0xA8C8D8, 0.85)
-        }
-        for (k, f) in ([(120.0, 12.0, 5.0, 0xF2D23A, 0xF2D23A), (470, 9, -4, 0x3A7AE8, 0xF2D23A), (700, 14, 6, 0xF27A2A, 0xF4F1EA),
-                                           (930, 11, -5, 0xF2D23A, 0xF2D23A), (560, 20, 3.5, 0xE84F8A, 0x8A4FE8)] as [(CGFloat, CGFloat, Double, UInt32, UInt32)]).enumerated() {
-            let (bx, by, sp, c1, c2) = f
-            let fx = x0 + bx + CGFloat(sin(t / abs(sp) * 0.6 + Double(k))) * 40, dir: CGFloat = cos(t / abs(sp) * 0.6 + Double(k)) * sp > 0 ? 1 : -1
-            let fy = by + CGFloat(sin(t * 1.3 + Double(k))) * 1.2
-            p.px(fx - 2, fy, 4, 2.4, c1); p.px(fx - 0.4, fy, 0.8, 2.4, c2); p.px(fx - dir * 3, fy + 0.4, 1.4, 1.6, c1)
-            p.px(fx + dir * 1.2 - 0.3, fy + 1.4, 0.6, 0.6, 0x1A1410)
-        }
-        // The sand: pale, with ripples, starfish and shells.
-        p.px(x0, -2, 1004, 3.4, 0xE4D2A0); p.px(x0, 1, 1004, 0.4, 0xF2E4BC)
-        for i in 0..<50 { p.px(x0 + CGFloat((i * 47) % 1000), 0.3, 3, 0.4, 0xC9B482) }
-        for (sx, c) in [(255.0, 0xE8663D), (545, 0xF2A33C), (905, 0xE84F6A)] as [(CGFloat, UInt32)] {
-            let x = x0 + sx
-            p.px(x - 2.2, 1, 4.4, 1, c); p.px(x - 0.5, 1, 1, 2.6, c); p.px(x - 1.6, 1.6, 0.8, 0.8, c); p.px(x + 0.8, 1.6, 0.8, 0.8, c)
-        }
-        if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
-        // Tall: a coral head: a rock crowned with orange staghorn, a purple sea fan, yellow tube sponges, a brain coral.
-        let tx = x0 + X[.tree]!, dx = shake(w, .tree, dur: 0.6)
-        coralHead(p, tx + dx, t, scale: 1)
-        if w.inside == .tree && w.peek { face(p, tx - 4 + dx, 20, w: 8, h: 4) }
-        // An anemone with a clownfish on the open sand (low, Claude walks in front of it).
-        anemone(p, x0 + 455, t, shy: abs(w.claudeX - 455) < 40)
-        for (gx, h) in [(205.0, 5.0), (222, 7), (590, 6), (712, 5)] as [(CGFloat, CGFloat)] {    // sea grass
-            for k in 0..<3 { p.px(x0 + gx + CGFloat(k) * 1.6 + CGFloat(sin(t + Double(k) + Double(gx))) * 0.5, 1, 0.7, h - CGFloat(k), 0x3F8A5A) }
-        }
-        p.px(x0 + 385, 1, 3, 2, 0x2A1A30); for k in 0..<6 { let a = Double(k) / 5 * .pi; p.px(x0 + 386.5 + CGFloat(cos(a)) * 2.6, 2 + CGFloat(sin(a)) * 2.6, 0.5, 0.5, 0x3A2A40) }   // sea urchin
-        // Home: an ocean monument of prismarine: a wide base, wings, a stepped centre, sea lanterns glowing.
-        let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
-        let prism = UInt32(0x4E9A8E), dark = UInt32(0x2E6058), brick = UInt32(0x5FAEA0), lantern = UInt32(0xD8F6EE)
-        p.px(hx - 4, 0, 72, 11, prism); p.px(hx + 4, 11, 56, 7, brick); p.px(hx + 16, 18, 32, 6, prism); p.px(hx + 26, 24, 12, 3, brick)
-        for y in [3.0, 7.0] as [CGFloat] { p.px(hx - 4, y, 72, 0.5, dark) }
-        for k in stride(from: 0.0, to: 72.0, by: 6.0) { p.px(hx - 4 + CGFloat(k), 0, 0.5, 11, dark, 0.6) }
-        p.px(hx - 4, 10.5, 72, 0.8, dark); p.px(hx + 4, 17.5, 56, 0.8, dark); p.px(hx + 16, 23.5, 32, 0.8, dark)
-        for (px2, py) in [(-4.0, 11.0), (64, 11), (4, 18), (56, 18), (16, 24), (44, 24)] as [(CGFloat, CGFloat)] { p.px(hx + px2, py, 4, 2, dark) }   // corner pillars
-        let pulse = 0.75 + 0.2 * CGFloat(sin(t * 0.9))
-        for (lx, ly) in [(6.0, 4.0), (16, 4), (46, 4), (56, 4), (14, 13), (30.5, 13), (46, 13), (30.5, 20), (30.5, 25)] as [(CGFloat, CGFloat)] {
-            p.px(hx + lx, ly, 3, 3, lantern, pulse); p.px(hx + lx - 1, ly - 1, 5, 5, lantern, 0.12)
-        }
-        p.px(hx + 27 + hd, 0, 10, 9, w.doorOpen ? 0x0A1A18 : dark); p.px(hx + 26 + hd, 9, 12, 1.2, brick)        // the door, in the middle
-        p.px(hx + 25 + hd, 0, 1.4, 10, dark); p.px(hx + 37.6 + hd, 0, 1.4, 10, dark)
-        homeState(p, hx, w, t, windows: [27], wy: 0.5, chimney: (32, 27))
-        // The scanning site: glowing alien plants and a little research beacon.
-        let sc = x0 + X[.scanner]!
-        for (i, (bx, h)) in [(-10.0, 7.0), (-4, 10), (3, 8), (9, 6)].enumerated() {
-            let g = 0.55 + 0.35 * CGFloat(sin(t * 1.1 + Double(i) * 1.7)) + (w.scanT != nil ? 0.2 : 0)
-            p.px(sc + bx, 0, 0.8, h, 0x2A6A5A)
-            p.c.setFillColor(rgb(0x6FF2E0).copy(alpha: min(1, g))!); p.c.fillEllipse(in: CGRect(x: sc + bx - 1.6, y: p.groundY - h - 3, width: 4, height: 4))
-            p.c.setFillColor(rgb(0x6FF2E0).copy(alpha: min(1, g) * 0.15)!); p.c.fillEllipse(in: CGRect(x: sc + bx - 4, y: p.groundY - h - 5.5, width: 9, height: 9))
-        }
-        p.px(sc + 14, 0, 1, 10, 0x9AA2AC); p.px(sc + 13, 10, 3, 2, 0xC9CED6); p.px(sc + 13.8, 12, 1.4, 1.2, Int(t * 2) % 2 == 0 ? 0x4FD8E8 : 0x1E4A5A)
-        // The reef: a big coral outcrop full of colour.
-        let rc = x0 + X[.reef]!, rs = shake(w, .reef)
-        p.c.setFillColor(rgb(0x4A5A6A)); p.c.fillEllipse(in: CGRect(x: rc - 30 + rs, y: p.groundY - 9, width: 60, height: 18))
-        p.c.setFillColor(rgb(0x5A6A7A)); p.c.fillEllipse(in: CGRect(x: rc - 18 + rs, y: p.groundY - 14, width: 34, height: 14))
-        coralHead(p, rc - 12 + rs, t, scale: 0.8)
-        for k in 0..<5 {                                                // table coral on the right
-            p.px(rc + 8 + rs, 9 + CGFloat(k) * 0.4, 18 - CGFloat(k) * 2, 1.2, k % 2 == 0 ? 0x3AB89A : 0x2E9A80)
-        }
-        p.px(rc + 15 + rs, 5, 1.4, 4, 0x2E9A80)
-        anemone(p, rc + 18 + rs, t + 1, shy: abs(w.claudeX - (rc - x0 + 18)) < 30)
-        for (k, (bx, by)) in [(-24.0, 4.0), (-4, 11.5), (24, 4)].enumerated() {                    // little colourful bits
-            p.px(rc + bx + rs, by, 2.4, 2.4, [0xE84F8A, 0xF2D23A, 0x8A4FE8][k]); p.px(rc + bx + 0.6 + rs, by + 2.4, 1.2, 1, 0xF4F1EA, 0.6)
-        }
-        p.px(rc - 26 + rs, 2, 3, 1, 0xE8663D); p.px(rc - 25 + rs, 1, 1, 3, 0xE8663D)                                  // a starfish on the rock
-    }
-
-    /// A coral head: orange staghorn branches, a purple sea fan, yellow tube sponges, a pink brain coral, on rock.
-    private static func coralHead(_ p: Pen, _ x: CGFloat, _ t: Double, scale k: CGFloat) {
-        p.poly([(x - 12 * k, 0), (x + 12 * k, 0), (x + 8 * k, 8 * k), (x - 8 * k, 9 * k)], 0x4A5A6A)
-        p.px(x - 6 * k, 3 * k, 3, 1.6, 0x3A4A58); p.px(x + 3 * k, 6 * k, 2.4, 1.4, 0x3A4A58)
-        // the sea fan: a lattice of purple lines
-        let fx = x - 7 * k, sw = CGFloat(sin(t * 0.8)) * 0.6
-        for a in stride(from: -60.0, through: 60.0, by: 15.0) {
-            let r = a * .pi / 180
-            p.c.setStrokeColor(rgb(0xA05AD8).copy(alpha: 0.9)!); p.c.setLineWidth(0.6)
-            p.c.move(to: CGPoint(x: fx, y: p.groundY - 8 * k)); p.c.addLine(to: CGPoint(x: fx + CGFloat(sin(r)) * 10 * k + sw, y: p.groundY - 8 * k - CGFloat(cos(r)) * 14 * k)); p.c.strokePath()
-        }
-        for h in [12.0, 17, 21] as [CGFloat] { p.px(fx - h * 0.45 * k + sw, h * k, h * 0.9 * k, 0.5, 0xA05AD8, 0.7) }
-        // staghorn: forked orange branches
-        let sx = x + 5 * k
-        for (bx, h, lean) in [(0.0, 15.0, -0.3), (3, 19, 0.2), (6, 13, 0.5)] as [(CGFloat, CGFloat, CGFloat)] {
-            for j in 0..<Int(h * k / 1.5) { p.px(sx + bx * k + lean * CGFloat(j), 8 * k + CGFloat(j) * 1.5, 1.6, 1.6, 0xF2803A) }
-            let tipX = sx + bx * k + lean * CGFloat(Int(h * k / 1.5)), tipY = 8 * k + CGFloat(Int(h * k / 1.5)) * 1.5
-            p.px(tipX - 2, tipY - 3, 1.4, 3, 0xF2803A); p.px(tipX + 1.4, tipY - 2, 1.4, 2.4, 0xF2803A); p.px(tipX, tipY, 1.6, 1, 0xF7B07A)
-        }
-        // tube sponges and a brain coral at the foot
-        for (bx, h) in [(-13.0, 6.0), (-11, 8), (-9, 5)] as [(CGFloat, CGFloat)] {
-            p.px(x + bx * k, 0, 1.8, h * k, 0xE8C23D); p.px(x + bx * k + 0.4, h * k - 0.6, 1, 0.6, 0x8A6A2A)
-        }
-        p.c.setFillColor(rgb(0xD87AAA)); p.c.fillEllipse(in: CGRect(x: x + 9 * k, y: p.groundY - 6 * k, width: 9 * k, height: 6 * k))
-        for j in 0..<3 { p.px(x + 10 * k + CGFloat(j) * 2.4 * k, 2 * k + CGFloat(j % 2), 1.6, 0.5, 0xA84A7A) }
-    }
-
-    /// A pink anemone, tentacles swaying, with a clownfish that ducks in when Claude comes close.
-    private static func anemone(_ p: Pen, _ x: CGFloat, _ t: Double, shy: Bool) {
-        p.px(x - 4, 0, 8, 2.5, 0xB84A7A)
-        for k in 0..<9 {
-            let a = Double(k) / 8 * .pi, sw = CGFloat(sin(t * 1.6 + Double(k))) * 0.6
-            for j in 0..<3 { p.px(x + CGFloat(-cos(a)) * (2 + CGFloat(j) * 1.6) + sw * CGFloat(j) * 0.5, 2.4 + CGFloat(sin(a)) * CGFloat(j) * 1.5 + CGFloat(j), 1, 1.2, j == 2 ? 0xF7B8D8 : 0xE87AB0) }
-        }
-        let fy: CGFloat = shy ? 3.5 : 8 + CGFloat(sin(t * 1.5)) * 1.2, fx = x + (shy ? 0 : CGFloat(sin(t * 0.8)) * 5)
-        p.px(fx - 2, fy, 4, 2.2, 0xF27A2A); p.px(fx - 0.6, fy, 0.8, 2.2, 0xF4F1EA); p.px(fx + 1.2, fy, 0.5, 2.2, 0xF4F1EA); p.px(fx - 3.2, fy + 0.4, 1.4, 1.4, 0xF27A2A)
-    }
 
     // MARK: Neon city (a cold, rainy megacity): hazy brutalist towers and a giant ziggurat far off, colour-block
     // billboards, a slim neon tower, Claude's concrete apartment, a vending machine, an arcade, a capsule hotel.
@@ -379,14 +230,7 @@ extension Scenery {
             p.px(x - 5, 2, 10, 4, 0xC9CED6); p.px(x - 3, 6, 6, 2, 0x9AA2AC)
             for wx in [x - 5, x + 2] { p.px(wx, 0, 3, 2.5, 0x4A505E) }
             p.px(x + 1, 8, 0.8, 3 + wag, 0x9AA2AC); p.px(x + 0.5, 11 + wag, 2, 1, moving || Int(t * 2) % 2 == 0 ? 0x4FD8E8 : 0x2A5A60)
-        case .ocean:                                                    // a little octopus
-            let bob = CGFloat(sin(t * 3)) * 0.5
-            p.c.setFillColor(rgb(0xB86AA0)); p.c.fillEllipse(in: CGRect(x: x - 4, y: p.groundY - 9 - bob, width: 8, height: 6))
-            for k in 0..<4 {
-                let wig = CGFloat(sin(t * 6 + Double(k))) * (moving ? 1 : 0.4) + (k < 2 ? -wag : wag) * 0.3
-                p.px(x - 4 + CGFloat(k) * 2.2 + wig, 0, 1.4, 3.5 + bob, 0xA85A90)
-            }
-            p.px(x - 2, 5.5 + bob, 1.2, 1.2, 0x1A1410); p.px(x + 1, 5.5 + bob, 1.2, 1.2, 0x1A1410)
+        case .ocean: octopus(p, x, t, moving: moving, wag: wag)
         case .pirate: crab(p, x, moving: moving, step: step, wag: wag)
         case .jungle: babyDino(p, x, 0, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
         case .blocks, .dungeon, .desert, .factory: break                // no pet here

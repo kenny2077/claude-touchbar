@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, eggCheck, building, smelting, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -82,6 +82,7 @@ enum Mood: String, CaseIterable {
         case .captain: return "Spyglass on deck (pirate)"
         case .digging: return "Digging at the X (pirate)"
         case .sampling: return "Sampling moon rock (moon)"
+        case .feeding: return "Feeding the fish (sea)"
         case .eggCheck: return "Checking the egg (jungle)"
         case .building: return "Building a little tower (blocks)"
         case .smelting: return "Smelting at the furnace (blocks)"
@@ -131,7 +132,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .eggCheck, .building, .smelting, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -843,6 +844,24 @@ private func teaPose(_ t: Double) -> Pose {
     return p
 }
 
+/// Sea: a hand into the pouch, a toss of food, then watching the fish circle; a hop of joy if a turtle comes.
+private func feedPose(_ t: Double, turtle: Bool) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    if t < Ocean.toss {
+        let k = CGFloat(power2Out(seg(t, 0.1, 0.7))), toss = CGFloat(power2Out(seg(t, 0.9, Ocean.toss)))
+        p.rArm.rot = 30 * k - 90 * toss; p.rArmReach = 4 * toss; p.eyeDX = 4; p.eyeDY = 2 - 4 * toss
+        return p
+    }
+    if turtle && t > Ocean.turtleEat {
+        var h = happyPose(t - Ocean.turtleEat); h.eyeDX = 4; return h
+    }
+    let a = (t - Ocean.toss) * 1.5
+    p.rArm.rot = -20 * CGFloat(1 - seg(t, Ocean.toss, Ocean.toss + 0.6)); p.eyeDX = 3 + 2 * CGFloat(cos(a)); p.eyeDY = -1 + CGFloat(sin(a))
+    if turtle && t > Ocean.turtleIn { p.eyes = .wide; p.eyeDX = 5 }
+    blink(&p, t)
+    return p
+}
+
 /// Blocks: a block carried in both hands, set on the little tower (higher each time), a pat, a step back to admire.
 private func buildPose(_ t: Double, level: Int) -> Pose {
     var p = Pose(); breathe(&p, t)
@@ -1235,7 +1254,7 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
+enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
@@ -1250,7 +1269,7 @@ enum Renderer {
         switch t {
         case .riverside: return nil
         case .moon: return .spaceHelmet
-        case .ocean: return nil
+        case .ocean: return .bubbleHelmet
         case .pirate: return .bandana
         case .village: return nil
         case .jungle: return .pithHelmet
@@ -1294,6 +1313,21 @@ enum Renderer {
             c.setFillColor(rgb(0x4FD8E8)); c.fill(CGRect(x: 44, y: 44, width: 5, height: 4))                        // chest panel
             c.setFillColor(rgb(0xE8C23D)); c.fill(CGRect(x: 52, y: 44, width: 5, height: 4))
             c.setFillColor(rgb(0xE8463D)); c.fill(CGRect(x: 60, y: 44, width: 5, height: 4))
+        case .bubbleHelmet:                                 // a clear bubble over the head, a collar, an air tank; bubbles rise
+            c.setFillColor(rgb(0xBFE8F8).copy(alpha: 0.16)!); c.fill(CGRect(x: 2, y: -12, width: 103, height: 44)); c.fill(CGRect(x: 10, y: -17, width: 87, height: 5))
+            c.setFillColor(rgb(0xE8F8FF).copy(alpha: 0.55)!)
+            c.fill(CGRect(x: 10, y: -19, width: 87, height: 2)); c.fill(CGRect(x: 2, y: -12, width: 8, height: 2)); c.fill(CGRect(x: 97, y: -12, width: 8, height: 2))
+            c.fill(CGRect(x: 0, y: -10, width: 2, height: 40)); c.fill(CGRect(x: 105, y: -10, width: 2, height: 40))
+            c.setFillColor(rgb(0xFFFFFF).copy(alpha: 0.75)!); c.fill(CGRect(x: 12, y: -13, width: 14, height: 3)); c.fill(CGRect(x: 6, y: -8, width: 3, height: 10))   // a shine
+            c.setFillColor(rgb(0xC9A24A)); c.fill(CGRect(x: 0, y: 30, width: 107, height: 5))                          // the collar
+            c.setFillColor(rgb(0xE8C86A)); c.fill(CGRect(x: 0, y: 30, width: 107, height: 1.5))
+            if !p.back {
+                c.setFillColor(rgb(0xE8C23D)); c.fill(CGRect(x: -7, y: 34, width: 8, height: 18))                     // the tank, on the back
+                c.setFillColor(rgb(0xF2D86A)); c.fill(CGRect(x: -7, y: 34, width: 3, height: 18))
+            }
+            let u = CGFloat((costumeT * 0.8).truncatingRemainder(dividingBy: 1))
+            c.setFillColor(rgb(0xE8F8FF).copy(alpha: 0.8 * (1 - u))!)
+            c.fill(CGRect(x: 72 + u * 4, y: -20 - u * 1, width: 3, height: 3)); c.fill(CGRect(x: 80 - u * 3, y: -19 + (1 - u) * 2, width: 2, height: 2))
         case .bandana:                                      // a red bandana knotted at the back
             c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 9, y: -6, width: 89, height: 10))
             c.setFillColor(rgb(0xF4F1EA)); for k in 0..<5 { c.fill(CGRect(x: 18 + CGFloat(k) * 16, y: -3, width: 4, height: 3)) }
@@ -1559,6 +1593,11 @@ enum Renderer {
 
         case .eggCheck:
             drawMascot(c, eggPose(t, hatch: sc.world.eggHatch))
+
+        case .feeding:                                      // a pinch of food until it is tossed
+            drawMascot(c, feedPose(t, turtle: sc.world.feedTurtle), prop: t < Ocean.toss - 0.1 ? { c in
+                c.setFillColor(rgb(0xC8945A)); c.fill(CGRect(x: 104, y: 22, width: 4, height: 4)); c.fill(CGRect(x: 110, y: 26, width: 3, height: 3))
+            } : nil)
 
         case .building:                                     // the block in hand until it is on the tower
             let level = max(0, sc.world.towerBlocks - (t >= Blockworld.place ? 1 : 0))

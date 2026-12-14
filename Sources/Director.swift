@@ -64,7 +64,7 @@ final class Director {
         (.leafPile, 2), (.snowball, 2), (.firecracker, 3), (.watching, 8),   // by season / holiday
         (.listening, 3), (.roverRide, 2), (.moonJump, 2),    // the moon
         (.sampling, 3),
-        (.scanning, 3),                                      // under the sea
+        (.scanning, 3), (.feeding, 3),                       // under the sea
         (.captain, 3), (.digging, 3),                        // the pirate island
         (.eggCheck, 3),                                      // the dino jungle
         (.meditate, 3),                                      // the dino jungle, the desert
@@ -82,6 +82,7 @@ final class Director {
     static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2, leafFor = 6.0, bootFor = 1.6, firecrackerFor = 5.0
     static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5, mineFor = mineBreak + 1.8
     static let slideSpeed: CGFloat = 46, slideCrouch = 0.7, runeFor = 4.6, runeAwakeFor = 8.2
+    static let feedFor = 6.2, feedTurtleFor = 8.6
     static let buildFor = 3.8, smeltFor = 6.0
     static let eggFor = 6.0, eggHatchFor = 7.4, hatchedFor = 3 * 3600.0
     static let teaFor = 9.2, digFor = digFill + 1.0, digGoldFor = digFillGold + 1.0
@@ -260,6 +261,7 @@ final class Director {
         case .building: return Plan(mood: m, prop: nil, stand: Blockworld.towerX - 18, facing: 1, duration: Self.buildFor)
         case .smelting: return Plan(mood: m, prop: nil, stand: Blockworld.furnaceX - 20, facing: 1, duration: Self.smeltFor)
         case .eggCheck: return Plan(mood: m, prop: nil, stand: Jungle.vatX - 20, facing: 1, duration: Self.eggFor)
+        case .feeding: return Plan(mood: m, prop: nil, stand: Ocean.feedX - 20, facing: 1, duration: Self.feedFor)
         case .sampling: return Plan(mood: m, prop: nil, stand: Moon.sampleX - 18, facing: 1, duration: Self.digFor)
         case .digging: return Plan(mood: m, prop: nil, stand: Pirate.digX - 18, facing: 1, duration: Self.digFor)
         case .teaTime: return Plan(mood: m, prop: nil, stand: World.fixedX[.campfire]! - 30, facing: 1, duration: Self.teaFor)
@@ -340,6 +342,7 @@ final class Director {
         case .teaTime: return world.theme == .village
         case .digging: return world.theme == .pirate
         case .sampling: return world.theme == .moon
+        case .feeding: return world.theme == .ocean
         case .eggCheck: return world.theme == .jungle && !world.hatched
         case .building: return world.theme == .blocks && world.towerBlocks < 3
         case .smelting: return world.theme == .blocks
@@ -376,6 +379,9 @@ final class Director {
             if world.runeAwake { actEnd = now + Self.runeAwakeFor }
         case .loadingOre: world.loadT = 0
         case .teaTime: world.teaT = 0
+        case .feeding:                                      // one time in twenty, a sea turtle
+            world.feedT = 0; world.feedTurtle = preview == nil && rng.next() % 20 == 0
+            if world.feedTurtle { actEnd = now + Self.feedTurtleFor }
         case .building: world.buildT = 0
         case .smelting: world.smeltT = 0
         case .eggCheck:                                     // one time in twenty, it hatches
@@ -404,7 +410,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -451,6 +457,7 @@ final class Director {
             if b < Blockworld.place && b + dt >= Blockworld.place { world.towerBlocks = min(3, world.towerBlocks + 1) }
         }
         if let c = world.smeltT { world.smeltT = c + dt }
+        if let c = world.feedT { world.feedT = c + dt }
         if let e = world.eggT {                                  // the baby hops out of the vat and comes along
             world.eggT = e + dt
             if world.eggHatch && e < Jungle.babyOut && e + dt >= Jungle.babyOut && world.cat == nil {

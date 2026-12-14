@@ -702,6 +702,14 @@ func testWorldSpecials() {
     let (o, _, _) = seen(.ocean)
     check(o.contains(.scanning) && !o.contains(.fishing) && !o.contains(.roasting) && !o.contains(.kicking),
           "sea: scanning; no fishing, roasting or football")
+    check(o.contains(.feeding), "sea: feeding the fish")
+    var turtles = 0
+    for seed in UInt64(1)...60 {
+        let fd = Director(seed: seed); fd.theme = .ocean
+        var ft = 0.0
+        while ft < 900 { ft += 0.1; let s = fd.update(.idle, now: ft); if s.mood == .feeding, s.world.feedTurtle { turtles += 1; break } }
+    }
+    check(turtles > 0 && turtles < 30, "sea: now and then a sea turtle comes to the feeding (\(turtles) of 60)")
     let (v, _, _) = seen(.village)
     check(!v.contains(.roasting) && v.contains(.fishing) && v.contains(.teaTime), "village: fishing from the arched bridge, tea by the brazier; no marshmallows")
     let (pi, _, _) = seen(.pirate)

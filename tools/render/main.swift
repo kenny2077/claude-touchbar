@@ -97,6 +97,12 @@ special.append(th(.moon, .idle, 1, x: 470) { $0.rocketT = 20 })
 World.layout = .ocean
 special.append(th(.ocean, .roaming, 0.3, x: 450) { $0.cat = Cat(x: 965, phase: .sleep); $0.surprise = Surprise(kind: .whale, t: 22) })
 special.append(th(.ocean, .scanning, 2.2, x: 612) { $0.scanT = 2.2; $0.surprise = Surprise(kind: .whale, t: 30) })
+special.append(th(.ocean, .feeding, 0.6, x: Ocean.feedX - 20) { $0.feedT = 0.6 })
+special.append(th(.ocean, .feeding, 3.4, x: Ocean.feedX - 20) { $0.feedT = 3.4 })
+special.append(th(.ocean, .feeding, 4.2, x: Ocean.feedX - 20) { $0.feedT = 4.2; $0.feedTurtle = true })
+special.append(th(.ocean, .feeding, 5.6, x: Ocean.feedX - 20) { $0.feedT = 5.6; $0.feedTurtle = true })
+special.append(th(.ocean, .hiding, 3.6, x: 40) { $0.inside = .hedge })
+special.append(th(.ocean, .idle, 1, x: 470) { $0.inside = .cottage; $0.lit = true; $0.doorOpen = true; $0.cat = Cat(x: 520, phase: .walkIn, dir: 1) })
 World.layout = .village
 for se in [Season.spring, .summer, .autumn, .winter] { special.append(th(.village, .idle, 1, x: 470) { $0.season = se; $0.bird = Bird(phase: .perched, k: 2) }) }
 special.append(th(.village, .fishing, 2, x: World.fishX) { $0.season = .summer })

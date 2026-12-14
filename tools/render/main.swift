@@ -223,10 +223,9 @@ special.append(th(.zone, .extract, 1, x: World.fixedX[.gate]!) { $0.inside = .ga
 special.append(th(.zone, .hiding, 3.6, x: 40) { $0.inside = .hedge })
 special.append(th(.zone, .idle, 1, x: 470) { $0.inside = .cottage; $0.lit = true; $0.doorOpen = true })
 special.append(th(.zone, .idle, 1, x: 470) { $0.inside = .tree; $0.peek = true })
-special.append(th(.zone, .warming, 1, x: World.fixedX[.campfire]! - 30) { $0.fireBright = true })
 special.append(th(.zone, .radio, 1.5, x: Zone.radioX - 31) { $0.radioT = 1.5; $0.dropT = 9 })
-special.append(th(.zone, .armory, 2.0, x: Zone.armoryX - 30))
-special.append(th(.zone, .armory, 4.6, x: Zone.armoryX - 30))
+special.append(th(.zone, .armory, 2.0, x: Zone.armoryX - 44))
+special.append(th(.zone, .armory, 4.6, x: Zone.armoryX - 44))
 special.append(th(.zone, .airdrop, 2.0, x: Zone.dropX - 18) { $0.dropT = Zone.dropFall + 20; $0.dropOpenT = 2.0; $0.dropLooted = true })
 special.append(th(.zone, .airdrop, 4.6, x: Zone.dropX - 18) { $0.dropT = Zone.dropFall + 23; $0.dropOpenT = 4.6; $0.dropLooted = true; $0.dropLoot = 2 })
 World.layout = .biolab

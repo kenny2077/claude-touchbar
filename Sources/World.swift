@@ -38,7 +38,7 @@ enum World {
         .factory: [.hedge: 40, .tree: 130, .cottage: 250, .cart: 360, .furnace: 470, .arm: 595, .assembler: 672, .dock: 905],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
         .alpine: [.hedge: 40, .tree: 150, .cottage: 290, .dune: 455, .garage: 600, .tent: 840, .campfire: 945],
-        .zone: [.hedge: 40, .tree: 150, .cottage: 270, .campfire: 805, .gate: 935],
+        .zone: [.hedge: 40, .tree: 150, .cottage: 270, .gate: 935],
         .biolab: [.hedge: 40, .tree: 135, .cottage: 265],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -51,7 +51,7 @@ enum World {
     /// Worlds where a tap on the tall thing drops something to eat.
     static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .biolab].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
-    static var hasFire: Bool { [.riverside, .pirate, .jungle, .alpine, .zone].contains(layout) }   // the village brazier only holds a teapot
+    static var hasFire: Bool { [.riverside, .pirate, .jungle, .alpine].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
                                   .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110, .orb: 18, .sword: 30, .dragon: 150, .dais: 40, .dune: 120, .steles: 80,
@@ -62,7 +62,7 @@ enum World {
         case .ocean: w[.cottage] = 80; w[.tree] = 30
         case .cyber: w[.tree] = 40; w[.tent] = 56
         case .alpine: w[.tree] = 40; w[.hedge] = 40; w[.garage] = 30; w[.tent] = 44
-        case .zone: w[.hedge] = 42; w[.tree] = 76; w[.campfire] = 16
+        case .zone: w[.hedge] = 42; w[.tree] = 76
         case .biolab: w[.hedge] = 40; w[.tree] = 24
         default: break
         }
@@ -70,7 +70,7 @@ enum World {
     }
     static var doorX: CGFloat { fixedX[.cottage]! - (layout == .ocean ? 0 : 15) }  // the home's door: on its left side; the sea station's hatch is in the middle
     static let snowmanX: CGFloat = 215                    // winter only, between the football field and the tree
-    static var catX: CGFloat { layout == .biolab ? fixedX[.cottage]! - 45 : fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps (the lab mouse: by the office)
+    static var catX: CGFloat { layout == .biolab ? fixedX[.cottage]! - 45 : layout == .zone ? 645 : fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps (the lab mouse: by the office)
     static var xmasX: CGFloat { fixedX[.cottage]! + 50 }  // Christmas tree, right of the home
     static var pumpkinX: CGFloat { fixedX[.cottage]! - 45 }   // Halloween, left of the home
     static var potX: CGFloat { fixedX[.cottage]! - 29 }   // the boot flower pot, left of the door

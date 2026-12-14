@@ -3,17 +3,17 @@ import Foundation
 
 // MARK: Extraction zone, in big pixels (one texel = 1 pt) with selective outlines, lit from the upper left. An
 // abandoned industrial military area in grey-green, rust and concrete, with army green and hazard yellow. The sky
-// follows the real hour: cold mist at dawn, an overcast day, a rust-red dusk, a dark night where the fire and the
-// candles show. Far off, a dead factory (stacks, sheds), pylons and power lines, low fog. A rusting van to hide
+// follows the real hour: cold mist at dawn, an overcast day, a rust-red dusk, a dark night where the candles
+// show. Far off, a dead factory (stacks, sheds), pylons and power lines, low fog. A rusting van to hide
 // behind, a panel dormitory (its top-floor end room marked by the cult), a ritual circle, a Quonset hut (home), a
-// checkpoint whose barrier lifts as Claude passes, supply crates, a radio post, a workbench and an armory display, a
-// burning oil drum, the extraction gate; now and then an airdrop. Crows, a stray dog, drizzle, a far flare. The
+// checkpoint whose barrier lifts as Claude passes, supply crates, a radio post, a workbench and an armory display,
+// the extraction gate; now and then an airdrop. Crows, a stray dog, drizzle, a far flare. The
 // guns only ever sit in their cabinet.
 
 /// Where things stand in the zone (stage points), and the timing of a search (seconds into it).
 enum Zone {
     static let ritualX: CGFloat = 212, checkX: CGFloat = 372, crateX: CGFloat = 470, dropX: CGFloat = 532, radioX: CGFloat = 592
-    static let benchX: CGFloat = 690, armoryX: CGFloat = 752
+    static let benchX: CGFloat = 690, armoryX: CGFloat = 795
     static let lid = 0.6, find = 3.6, dropFall = 18.0
 }
 
@@ -48,7 +48,6 @@ extension Scenery {
         workbench(p, x0 + Zone.benchX, w, t)
         armory(p, x0 + Zone.armoryX, w, t)
         airdrop(p, x0, w, t)
-        oilDrumFire(p, x0 + X[.campfire]!, w, t)
         extractionGate(p, x0 + X[.gate]!, w, t)
         let fog = CGFloat(0.5 + 0.5 * sin(now * 0.02))                                                        // low fog drifting
         for k in 0..<5 {
@@ -173,11 +172,10 @@ extension Scenery {
                 if floor == 2 && bay == 7 { return nil }                                                           // the marked room (live)
                 let kind = hash3(bay, floor, 11) % 6
                 if kind == 0 { return (inB + inF) % 3 == 0 ? 0x1A1A1A : 0x2A2E30 }                                // broken
-                if kind == 1 { return inF % 2 == 0 ? 0x7A5A36 : 0x5A4026 }                                         // boarded up
+                if kind == 1 { return inF % 2 == 0 ? 0x6A6258 : 0x4E4840 }                                         // boarded up
                 return inF == 6 ? 0x4A4E52 : 0x1E2428
             }
             if floor == 1 && inF <= 1 && inB >= 1 { return 0x4A4E52 }                                                // balcony slabs
-            if floor == 0 && inF >= 1 && inF <= 2 && (bay == 1 || bay == 6) { return [0xC8642A, 0x4A7AC8, 0xC8C23A][(x / 3) % 3] }   // graffiti blocks
             return (x + yu) % 7 == 0 ? 0x8E8E86 : x < 6 ? 0x9A9A92 : 0x86867E
         }, bx)
         for k in 0..<8 where k != 4 { p.px(bx + 3 + CGFloat(k) * 9, 10.5, 7, 0.5, 0x5A5E62) }                     // balcony rails
@@ -191,13 +189,13 @@ extension Scenery {
         for (k, (gx, gy)) in [(-1.5, 20.0), (5.5, 20.5), (-1.5, 23.5), (5.5, 24), (1, 25.5), (3.5, 25.5)].enumerated() {   // marks round the frame
             p.px(mx + CGFloat(gx), CGFloat(gy), 1, k < 4 ? 1.5 : 1, 0x8A2A22, 0.85)
         }
-        for k in 0..<3 { p.px(mx + 0.5 + CGFloat(k) * 1.8, my - 1, 0.6, 1, 0xE8E0C8); p.px(mx + 0.5 + CGFloat(k) * 1.8, my, 0.6, 0.6, 0xF2C14E, fl) }   // candles on the sill
+        p.px(mx + 2, my - 1, 0.6, 1, 0xE8E0C8); p.px(mx + 2, my, 0.6, 0.6, 0xF2C14E, fl)                            // a candle on the sill
         p.px(mx - 2, my - 2, 9, 8, 0xC83A2A, 0.08 * fl)
         if w.inside == .tree && w.peek { face(p, bx + 22, 22, w: 6, h: 3) }
         for k in 0..<2 { p.px(bx + 10 + CGFloat(k) * 40, 27, 0.6, 3, 0x3A3E42) }                                     // aerials on the roof
     }
 
-    /// The ritual circle by the dorm: a chalk ring on the ground ringed with candles, a mark drawn inside it, a pole
+    /// The ritual circle by the dorm: a chalk ring on the ground with two candles, a mark drawn inside it, a pole
     /// with antlers tied at its top; the candles glow brighter after dark.
     private static func ritualCircle(_ p: Pen, _ x: CGFloat, _ t: Double) {
         let night = Pirate.light == .night || Pirate.light == .dusk
@@ -206,7 +204,7 @@ extension Scenery {
             p.px((x + CGFloat(cos(a)) * 12).rounded(), sin(a) > 0 ? 0.5 : 0, 1, 0.5, 0xE8E4D8, 0.95)                   // the chalk ring
         }
         p.px(x - 6, 0.4, 12, 0.4, 0x8A2A22, 0.8); p.px(x - 0.5, 0, 1, 1, 0x8A2A22, 0.8)                            // a mark inside
-        for (k, cxo) in [-12.0, -7, 0, 7, 12].enumerated() {                                                         // candles
+        for (k, cxo) in [-8.0, 9].enumerated() {                                                                    // two candles
             let cx = x + CGFloat(cxo), f = 0.6 + 0.4 * CGFloat(hash3(Int(t * 8), k, 4) % 3) / 2
             p.px(cx - 0.5, 0, 1, 2 + CGFloat(k % 2), 0xE8E0C8)
             p.px(cx - 0.5, 2 + CGFloat(k % 2), 1, 1, 0xF2C14E, f); p.px(cx - 0.25, 3 + CGFloat(k % 2), 0.5, 0.5, 0xFFF0B0, f)
@@ -247,41 +245,32 @@ extension Scenery {
         for k in 0..<10 { p.px(mx - 1 - CGFloat(k) * 0.9, 24 - CGFloat(k) * 2.4, 0.5, 0.5, 0x6A6E72, 0.6); p.px(mx + 1 + CGFloat(k) * 0.9, 24 - CGFloat(k) * 2.4, 0.5, 0.5, 0x6A6E72, 0.6) }   // guy wires
     }
 
-    /// The armory display: a glass-fronted cabinet, two columns of three: a scoped bolt-action rifle and a wood-stocked
-    /// assault rifle, a pump shotgun and a suppressed marksman rifle, a compact PDW and a carbine; on top, a heavy
-    /// helmet with a dark face shield. Pixel silhouettes of our own; no one ever fires them.
+    /// The armory display: a big glass-fronted cabinet on a pegboard back, two columns of three: a scoped bolt-action
+    /// rifle and a wood-stocked assault rifle, a pump shotgun and a suppressed marksman rifle, a compact PDW and a
+    /// carbine. Pixel silhouettes of our own; no one ever fires them.
     private static func armory(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
-        put(p, pixelArt("ez.armory", 32, 22) { xx, y in
-            let yu = 21 - y
-            if xx == 0 || xx == 31 || yu == 0 || yu == 21 || xx == 15 || xx == 16 { return xx == 0 || yu == 21 ? 0x6A4A2A : 0x4A3020 }   // the frame
-            if yu == 7 || yu == 14 { return 0x3A2818 }                                                            // shelves
-            return (xx + yu) % 3 == 0 ? 0x7A6648 : 0x8E7A58                                                          // the pegboard behind
-        }, x - 16)
+        put(p, pixelArt("ez.armory2", 55, 28) { xx, y in
+            let yu = 27 - y
+            if xx == 0 || xx == 54 || yu == 0 || yu == 27 { return xx == 0 || yu == 27 ? 0x7A5634 : 0x4A3020 }     // the frame
+            if xx == 27 || yu == 9 || yu == 18 { return 0x3A2818 }                                                // divider, shelves
+            return (xx + yu) % 3 == 0 ? 0x7A6648 : 0x8E7A58                                                       // the pegboard behind
+        }, x - 27.5)
         let guns: [[String]] = [
-            ["...ssss.....", "ooobbbbbbbbb", "oo..b.......", "o..........."],          // a scoped bolt-action rifle
-            ["............", "wwbbbbWWbbbb", "w..b.b......", "...b.bb.....", "......b....."],   // a wood-stocked assault rifle
-            ["............", "wwwbbbbbbbbb", "ww..bWWWbbbb", "w..........."],          // a pump shotgun
-            ["............", "gg.bbbkkkkkk", "g.gbbbkkkkkk", "....b.b.....", ".....b......"],   // a suppressed marksman rifle
-            ["....bbbb....", "..gbbbbbbb..", "....b..b....", "....b......."],          // a compact PDW
-            ["...bbb......", "bbbbbbbbbbbb", "bb..b.b.....", "......b....."]]           // a carbine
-        let pal: [Character: UInt32] = ["b": 0x1E2024, "k": 0x2E3034, "g": 0x3A3E44, "w": 0x7A4A2A, "W": 0x9A6236, "o": 0x4E5636, "s": 0x5A6068]
+            ["......ssssssssssss......", "........g.......g.......", "oooooo.bbbbbbbbbbbbbbbbb", "ooooooooooooggo.........", "ooo....ooo.b............", "oo......o..............."],   // bolt-action, scoped
+            ["............WWWWWW...b..", "wwwwwwwbbbbbbbbbbbbbbbbb", "wwwwwwbbbbbbbwwwwww.....", "wwww......b.bb..........", "ww........b..bb.........", "..............bb........"],   // assault rifle
+            ["........................", "wwwwwwwbbbbbbbbbbbbbbbbb", "wwwwwwbbbbbbWWWWWWgggggg", "wwww....bb..............", "ww......................", "........................"],   // pump shotgun
+            ["ggg...bbbbbbkkkkkkkkkkkk", "g.g..bbbbbbbkkkkkkkkkkkk", "ggg....b..bbkkkkkkkkkkkk", ".......b...bb...........", "............b...........", "........................"],   // suppressed marksman rifle
+            ["......bbbbbbbbb.........", "...gbbbbbbbbbbbbbb......", "...gkbbbbbbbbbbb........", "........bb...bb.........", "........bb...bb.........", "........bb.............."],   // compact PDW
+            ["........bbbb........b...", "bbbbgggbbbbbbbkkkkkkbbbb", "bbbb...bbbbbbbkkkkkk....", "bbb......b.bb...........", ".........b.bb...........", "...........bb..........."]]   // carbine
+        let pal: [Character: UInt32] = ["b": 0x1E2024, "k": 0x34383E, "g": 0x50565E, "w": 0x7A4A2A, "W": 0x9A6236, "o": 0x4E5636, "s": 0x3A4048]
         for (i, g) in guns.enumerated() {
-            let col = i % 2, row = i / 2, gx = x - 14 + CGFloat(col) * 16, gy = 15 - CGFloat(row) * 7 + 1
+            let col = i % 2, row = i / 2, gx = x - 26.5 + CGFloat(col) * 27 + 0.5, gy = 19 - CGFloat(row) * 9 + 1
             for (r, line) in g.enumerated() {
                 for (c, ch) in line.enumerated() { if let colr = pal[ch] { p.px(gx + CGFloat(c), gy + CGFloat(g.count - 1 - r), 1, 1, colr) } }
             }
-            p.px(gx, gy + CGFloat(g.count), 12, 0.3, 0xC8B89A, 0.25)                                                 // a glint on each
         }
-        p.px(x - 15, 20, 30, 0.5, 0xF2D08A, 0.5); p.px(x - 15, 14, 30, 6, 0xF2D08A, 0.04)                          // a strip light inside
-        for k in 0..<3 { p.px(x - 12 + CGFloat(k) * 9 + CGFloat(Int(t * 0.3) % 3), 3 + CGFloat(k) * 6, 3, 0.5, 0xFFFFFF, 0.18) }   // glass
-        put(p, pixelArt("ez.helmet", 11, 7) { xx, y in                                                               // the heavy helmet on top
-            let yu = 6 - y, u = (Double(xx) - 5) / 5.5, v = Double(yu) / 6.5
-            guard u * u + v * v <= 1 else { return nil }
-            if yu <= 3 && xx >= 2 && xx <= 9 { return yu == 3 ? 0x4A5A5A : 0x1E2A2C }                               // the face shield
-            if yu == 4 && (xx == 1 || xx == 9) { return 0x3A3E30 }
-            return xx <= 3 && yu >= 5 ? 0x7A8A52 : 0x5A6A40
-        }, x - 5.5, 22)
-        p.px(x - 2, 23.5, 2, 0.5, 0x8AA0A0, 0.7)
+        p.px(x - 26.5, 26, 53, 0.5, 0xF2D08A, 0.55); p.px(x - 26.5, 19, 53, 7, 0xF2D08A, 0.04)                    // a strip light inside
+        for k in 0..<4 { p.px(x - 22 + CGFloat(k) * 13, 3 + CGFloat(k) * 6, 4, 0.5, 0xFFFFFF, 0.16) }               // the glass
     }
 
     /// The airdrop: an olive crate under an orange canopy, swaying down; on the ground its canopy slumps beside it
@@ -436,31 +425,6 @@ extension Scenery {
             for k in 0..<4 { let a = Double(k) * 1.4 + t * 9; p.px(x + 4 + CGFloat(cos(a)) * 3, 11 + CGFloat(abs(sin(a))) * 3, 0.5, 0.5, 0xFFE07A) }
         }
         p.px(x - 15, 0, 1, 5, 0x4A3A2A); p.px(x - 10, 0, 1, 5, 0x4A3A2A); p.px(x - 16, 5, 7, 1, 0x6A5034)        // the stool
-    }
-
-    /// The warm spot: a rusted oil drum with holes glowing, flames licking out of the top, sparks and smoke.
-    private static func oilDrumFire(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
-        put(p, pixelArt("ez.drum", 10, 11) { xx, y in
-            let yu = 10 - y
-            if yu == 0 || yu == 10 || yu == 4 || yu == 7 { return Zz.steelLo }                                  // hoops
-            if xx == 0 { return Zz.rustHi }
-            if xx == 9 { return 0x5A2E1A }
-            return (xx * 3 + yu) % 5 == 0 ? 0x6A3A22 : Zz.rust
-        }, x - 5)
-        let glow = 0.7 + 0.3 * CGFloat(hash3(Int(t * 8), 1, 1) % 2)
-        for (hx, hy) in [(-2.0, 2.0), (1, 5), (-1, 8), (2, 2)] as [(CGFloat, CGFloat)] { p.px(x + hx, hy, 1, 1, 0xF2A33C, glow) }   // holes
-        let f = Int(t * 10), bright: CGFloat = w.fireBright ? 1.3 : 1
-        for k in 0..<5 {
-            let h = CGFloat(2 + Int(hash3(k, f, 3) % 4)) * bright
-            p.px(x - 4 + CGFloat(k) * 2, 11, 2, h, k % 2 == 0 ? 0xF2A33C : 0xE8642A)
-            p.px(x - 3.5 + CGFloat(k) * 2, 11, 1, h * 0.6, 0xF7D06B)
-        }
-        p.px(x - 6, 9, 12, 8, 0xF2A33C, 0.1)
-        for k in 0..<4 {                                                                                         // sparks, smoke
-            let u = CGFloat((t * 0.7 + Double(k) / 4).truncatingRemainder(dividingBy: 1))
-            p.px((x - 2 + CGFloat(sin(Double(u) * 7 + Double(k))) * 3).rounded(), 15 + u * 10, 0.5, 0.5, 0xFFD27A, 1 - u)
-            p.px((x - 1 + u * 6).rounded(), 17 + u * 9, 3 + u * 3, 2, 0x6A6A66, 0.35 * (1 - u))
-        }
     }
 
     /// The extraction gate: two tall steel leaves with bars between concrete posts, barbed wire along the top, a signal

@@ -254,7 +254,7 @@ final class Director {
         case .terminal: return Plan(mood: m, prop: nil, stand: Biolab.termX - 22, facing: 1, duration: Self.termFor)
         case .mixing: return Plan(mood: m, prop: nil, stand: Biolab.benchX - 20, facing: 1, duration: Self.mixFor)
         case .radio: return Plan(mood: m, prop: nil, stand: Zone.radioX - 31, facing: 1, duration: Self.radioFor)
-        case .armory: return Plan(mood: m, prop: nil, stand: Zone.armoryX - 30, facing: 1, duration: Self.armoryFor)
+        case .armory: return Plan(mood: m, prop: nil, stand: Zone.armoryX - 44, facing: 1, duration: Self.armoryFor)
         case .airdrop: return Plan(mood: m, prop: nil, stand: Zone.dropX - 18, facing: 1, duration: Self.lootRareFor)
         case .looting: return Plan(mood: m, prop: nil, stand: Zone.crateX - 22, facing: 1, duration: Self.lootFor)
         case .tinkering: return Plan(mood: m, prop: nil, stand: Zone.benchX - 12, facing: 1, duration: randomDuration(8, 12))

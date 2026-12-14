@@ -813,8 +813,8 @@ func testWorldSpecials() {
     check(auroras < 40, "alpine: the aurora is rare (\(auroras) of 80 runs)")
     // The extraction zone: searching crates (now and then a rare find), the workbench, heading out through the gate.
     let (zm, _, _) = seen(.zone)
-    check(zm.contains(.looting) && zm.contains(.tinkering) && zm.contains(.extract) && zm.contains(.radio) && zm.contains(.armory) && zm.contains(.warming) && !zm.contains(.fishing) && !zm.contains(.eating),
-          "zone: searching, the workbench, the radio, the armory, extraction, the fire; no fishing, no fruit")
+    check(zm.contains(.looting) && zm.contains(.tinkering) && zm.contains(.extract) && zm.contains(.radio) && zm.contains(.armory) && !zm.contains(.warming) && !zm.contains(.fishing) && !zm.contains(.eating),
+          "zone: searching, the workbench, the radio, the armory, extraction; no fire, no fishing, no fruit")
     let ad2 = Director(seed: 6); ad2.theme = .zone
     var at2 = 0.0, fell = false, opened = false
     while at2 < 7200 && !opened {

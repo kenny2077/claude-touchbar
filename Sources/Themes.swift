@@ -106,7 +106,7 @@ extension Scenery {
         case .cyber: crateStack(p, cx, w, t)
         case .alpine: iceCave(p, cx, w, t)
         case .zone: loafVan(p, cx, w, t)
-        case .biolab: lockers(p, cx, w, t)
+        case .biolab: wardrobe(p, cx, w, t)
         }
     }
 
@@ -160,7 +160,7 @@ extension Scenery {
         case .pirate: crab(p, x, moving: moving, step: step, wag: wag)
         case .jungle: babyDino(p, x, 0, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
         case .blocks, .dungeon, .desert, .factory: break                // no pet here
-        case .biolab: labMouse(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
+        case .biolab: hen(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving, t)
         case .zone: strayDog(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
         case .alpine: snowHare(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving, t)
         case .cyber:                                                    // a robot cat
@@ -190,7 +190,7 @@ extension Scenery {
         guard let b = w.bird else { return }
         let perch = w.theme == .moon ? (treeX + 104, CGFloat(14)) : w.theme == .dungeon ? (treeX + 77, CGFloat(26))
             : w.theme == .desert ? (treeX + 16, CGFloat(25)) : w.theme == .factory ? (treeX + 13, CGFloat(25))
-            : w.theme == .pirate ? (treeX + 27, CGFloat(21)) : w.theme == .alpine ? (treeX + 16, CGFloat(25)) : w.theme == .zone ? (treeX + 16, CGFloat(27.5)) : w.theme == .biolab ? (treeX + 16, CGFloat(26))
+            : w.theme == .pirate ? (treeX + 27, CGFloat(21)) : w.theme == .alpine ? (treeX + 16, CGFloat(25)) : w.theme == .zone ? (treeX + 16, CGFloat(27.5)) : w.theme == .biolab ? (treeX + 30, CGFloat(20))
             : (treeX + 31, CGFloat(19))   // desert: on the obelisk's tip; factory: on the boiler   // moon: beside the greenhouse; dungeon: hanging from the ceiling
         var bx = perch.0, by = perch.1
         switch b.phase {
@@ -204,7 +204,7 @@ extension Scenery {
         case .desert: falcon(p, bx, by, flying: b.phase != .perched, up: up)
         case .alpine: chough(p, bx, by, flying: b.phase != .perched, up: up)
         case .zone: crow(p, bx, by, flying: b.phase != .perched, up: up)
-        case .biolab: moth(p, bx, by, flying: b.phase != .perched, up: up)
+        case .biolab: crow(p, bx, by, flying: b.phase != .perched, up: up)
         case .moon, .cyber, .blocks, .factory:                          // a drone with a blinking light
             p.px(bx - 1, by + 1, 5, 2, 0x8A929C); p.px(bx - 3, by + 3, 9, 0.6, 0x5E6670)
             p.px(bx - 3, by + 3.6, 2, 0.5, 0xC9CED6, up ? 1 : 0.4); p.px(bx + 4, by + 3.6, 2, 0.5, 0xC9CED6, up ? 0.4 : 1)

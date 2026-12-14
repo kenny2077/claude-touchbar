@@ -837,10 +837,10 @@ func testWorldSpecials() {
         }
     }
     check(plain > 40 && rares.isSubset(of: [1, 2]), "zone: most searches turn up odds and ends, now and then a gold chain or a graphics card (\(plain) plain, \(rares))")
-    // The abandoned lab: the tanks (now and then the thing inside opens its eye), the terminal, the bench.
+    // Outbreak night: the tank (now and then the thing inside opens its eye), the typewriter, herbs, the case.
     let (lm, _, _) = seen(.biolab)
-    check(lm.contains(.tankCheck) && lm.contains(.terminal) && lm.contains(.mixing) && !lm.contains(.fishing) && !lm.contains(.warming) && !lm.contains(.eating),
-          "lab: the tanks, the terminal, the bench; no fishing, no fire, no fruit")
+    check(lm.contains(.tankCheck) && lm.contains(.typewriter) && lm.contains(.herbs) && lm.contains(.attache) && !lm.contains(.fishing) && !lm.contains(.warming) && !lm.contains(.eating),
+          "outbreak: the tank, the typewriter, herbs, the case; no fishing, no fire, no fruit")
     var eyes = 0, calm = 0
     for seed in UInt64(1)...80 {
         let ld = Director(seed: seed); ld.theme = .biolab
@@ -853,10 +853,15 @@ func testWorldSpecials() {
         }
     }
     check(calm > 40 && eyes < 15, "lab: the thing in the tank only now and then opens its eye (\(eyes) of \(eyes + calm))")
-    let termD = Director(seed: 4); termD.theme = .biolab; termD.preview(.terminal, now: 0)
-    var tt2 = 0.0, unlocked = false
-    while tt2 < 5 { tt2 += 0.1; if let e = termD.update(.idle, now: tt2).world.termT, e >= Biolab.unlock { unlocked = true } }
-    check(unlocked, "lab: the terminal unlocks the isolation door")
+    let sd2 = Director(seed: 5); sd2.theme = .biolab
+    var st2 = 0.0, passed = false, hid = false
+    while st2 < 7200 && !(passed && hid) {
+        st2 += 0.1
+        if Int(st2 * 10) % 3000 == 0 { sd2.longPress(x: 500, now: st2) }
+        let s = sd2.update(.idle, now: st2)
+        if s.world.stalkerT != nil { passed = true; if s.world.inside == .hedge || s.world.hop?.prop == .hedge { hid = true } }
+    }
+    check(passed && hid, "outbreak: a tall shadow passes now and then, and Claude hides in the wardrobe")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

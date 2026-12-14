@@ -76,7 +76,7 @@ final class Director {
         (.noodles, 3), (.vending, 2), (.arcade, 2),          // the neon city
         (.skiing, 3), (.gondola, 2),                         // the alpine summit
         (.looting, 3), (.tinkering, 2), (.radio, 2), (.armory, 2), (.offering, 2),   // the extraction zone
-        (.tankCheck, 3), (.terminal, 2), (.mixing, 2)]      // the abandoned lab
+        (.tankCheck, 3), (.typewriter, 2), (.herbs, 2), (.attache, 2)]   // outbreak night
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
     static var maxX: CGFloat { World.maxX }
@@ -86,7 +86,7 @@ final class Director {
     static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5, mineFor = mineBreak + 1.8
     static let slideSpeed: CGFloat = 46, slideCrouch = 0.7, runeFor = 4.6, runeAwakeFor = 8.2
     static let lootFor = 5.2, lootRareFor = 7.2, radioFor = 7.0, armoryFor = 6.5, offerFor = 6.0, offerRareFor = 7.6
-    static let tankFor = 5.0, tankEyeFor = 6.6, termFor = 6.0, mixFor = 4.6
+    static let tankFor = 5.0, tankEyeFor = 6.6, typeFor = 7.2, herbFor = 5.0, caseFor = 5.6
     static let climbFor = 3.2, auroraOdds: UInt64 = 20
     static let feedFor = 6.2, feedTurtleFor = 8.6
     static let buildFor = 3.8, smeltFor = 6.0
@@ -142,7 +142,7 @@ final class Director {
     private var surpriseNext: [Surprise.Kind: Double] = [:], ufoReturnAt: Double?, surpriseSeen = false
     private var keepBoot = false
     private var rideTarget: CGFloat?, rideBack = false
-    private var rocketNext: Double?, dropNext: Double?
+    private var rocketNext: Double?, dropNext: Double?, stalkerNext: Double?
     /// Called when Claude lands a fish (not in menu previews): the app keeps the fish journal.
     var onCatch: ((Fish) -> Void)?
     /// Called when Claude finishes a marshmallow, and when the boot flower pot is put by the door (the app keeps both).
@@ -251,8 +251,9 @@ final class Director {
         case .watching: return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: randomDuration(15, 30))
         case .listening: return Plan(mood: m, prop: nil, stand: World.fixedX[.dish]! - 34, facing: 1, duration: randomDuration(10, 16))
         case .tankCheck: return Plan(mood: m, prop: nil, stand: Biolab.tankX - 46, facing: 1, duration: Self.tankFor)
-        case .terminal: return Plan(mood: m, prop: nil, stand: Biolab.termX - 22, facing: 1, duration: Self.termFor)
-        case .mixing: return Plan(mood: m, prop: nil, stand: Biolab.benchX - 20, facing: 1, duration: Self.mixFor)
+        case .typewriter: return Plan(mood: m, prop: .cottage, stand: World.doorX, facing: nil, duration: Self.typeFor)
+        case .herbs: return Plan(mood: m, prop: nil, stand: Biolab.herbX - 20, facing: 1, duration: Self.herbFor)
+        case .attache: return Plan(mood: m, prop: nil, stand: Biolab.caseX - 22, facing: 1, duration: Self.caseFor)
         case .radio: return Plan(mood: m, prop: nil, stand: Zone.radioX - 31, facing: 1, duration: Self.radioFor)
         case .armory: return Plan(mood: m, prop: nil, stand: Zone.armoryX - 44, facing: 1, duration: Self.armoryFor)
         case .airdrop: return Plan(mood: m, prop: nil, stand: Zone.dropX - 18, facing: 1, duration: Self.lootRareFor)
@@ -350,7 +351,7 @@ final class Director {
         case .roverRide: return world.theme == .moon
         case .gondola, .skiing: return world.theme == .alpine
         case .looting, .tinkering, .radio, .armory, .airdrop, .offering: return world.theme == .zone
-        case .tankCheck, .terminal, .mixing: return world.theme == .biolab
+        case .tankCheck, .typewriter, .herbs, .attache: return world.theme == .biolab
         case .moonJump: return world.theme == .moon
         case .scanning: return World.has(.scanner)
         case .captain: return World.has(.ship)
@@ -406,8 +407,8 @@ final class Director {
         case .tankCheck:                                    // one time in twenty, the thing opens its eye
             world.tankT = 0; world.tankEye = preview == nil && rng.next() % 20 == 0
             if world.tankEye { actEnd = now + Self.tankEyeFor }
-        case .terminal: world.termT = 0
-        case .mixing: world.mixT = 0
+        case .herbs: world.herbT = 0
+        case .attache: world.caseT = 0
         case .sandSlide, .skiing: world.slideT = 0; world.slideLand = nil; world.slideTumble = rng.next() % (p.mood == .skiing ? 20 : 4) == 0   // a roll; on skis, a big trick
         case .activating:                                   // one time in twenty the steles wake
             world.runeT = 0; world.runeAwake = rng.next() % 20 == 0
@@ -445,7 +446,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.tankT = nil; world.tankEye = false; world.termT = nil; world.mixT = nil; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.tankT = nil; world.tankEye = false; world.typeT = nil; world.herbT = nil; world.caseT = nil; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -497,8 +498,8 @@ final class Director {
         if let c = world.radioT { world.radioT = c + dt }
         if let c = world.dropOpenT { world.dropOpenT = c + dt }
         if let c = world.tankT { world.tankT = c + dt }
-        if let c = world.termT { world.termT = c + dt }
-        if let c = world.mixT { world.mixT = c + dt }
+        if let c = world.herbT { world.herbT = c + dt }
+        if let c = world.caseT { world.caseT = c + dt }
         if let c = world.offerT { world.offerT = c + dt }
         if let a = world.auroraT { world.auroraT = a + dt >= Alpine.auroraFor || world.theme != .alpine ? nil : a + dt }
         if let e = world.eggT {                                  // the baby hops out of the vat and comes along
@@ -517,6 +518,7 @@ final class Director {
         if let v = world.vendT { world.vendT = v + dt }
         stepRocket(now: now, dt: dt)
         stepAirdrop(now: now, dt: dt)
+        stepStalker(now: now, dt: dt)
         if var sn = world.snack { sn.t += dt; world.snack = sn.t > 0.8 ? nil : sn }
         // Helpers: one small Claude per running subagent (at most two), only while there is work. Arriving ones
         // fade in; leaving ones first high-five and wave for 1.2 s, then fade out.
@@ -750,6 +752,22 @@ final class Director {
         } else if now >= dropNext! { world.dropT = 0; world.dropLooted = false }
     }
 
+    /// Outbreak night: every 30-60 minutes a tall shadow walks slowly past the frosted window, the floor shaking at
+    /// each step; if Claude is out and about, it dives into the wardrobe until the footsteps are gone.
+    private func stepStalker(now: Double, dt: Double) {
+        guard world.theme == .biolab else { world.stalkerT = nil; return }
+        if stalkerNext == nil { stalkerNext = now + 1800 + ambient.unit() * 1800 }
+        if let s = world.stalkerT {
+            world.stalkerT = s + dt
+            if s + dt > Biolab.stalkerFor { world.stalkerT = nil; stalkerNext = now + 1800 + ambient.unit() * 1800 }
+        } else if now >= stalkerNext! {
+            world.stalkerT = 0
+            if preview == nil && world.inside == nil && world.hop == nil && act != .sleeping {
+                start(Plan(mood: .hiding, prop: .hedge, stand: World.centre(.hedge, world), facing: nil, duration: Self.hideFor), now)
+            }
+        }
+    }
+
     /// Long-press the river: Claude goes fishing at once (when idle).
     func longPress(x tx: CGFloat, now: Double) {
         World.layout = world.theme
@@ -872,6 +890,7 @@ final class Director {
             world.asleep = p.mood == .sleeping
             world.reading = p.mood == .reading
             world.peek = (p.mood != .sleeping && inside.truncatingRemainder(dividingBy: 4) > 3) || now < knockPeekUntil
+            if p.mood == .typewriter { world.typeT = inside; world.peek = false }   // its face shows at the desk
             if p.mood == .roverRide || p.mood == .gondola {    // drive out over the open ground and back; ride the cable up and down
                 world.peek = false
                 if rideTarget == nil { rideTarget = p.mood == .gondola ? Alpine.tower - 8 : 360 + CGFloat(rng.unit()) * 160; rideBack = false }

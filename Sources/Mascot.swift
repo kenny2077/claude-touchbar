@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, tankCheck, terminal, mixing
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, tankCheck, typewriter, herbs, attache
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -108,9 +108,10 @@ enum Mood: String, CaseIterable {
         case .radio: return "At the radio post (zone)"
         case .armory: return "Admiring the armory (zone)"
         case .airdrop: return "Opening the airdrop (zone)"
-        case .tankCheck: return "Checking the tanks (lab)"
-        case .terminal: return "At the terminal (lab)"
-        case .mixing: return "Mixing at the bench (lab)"
+        case .tankCheck: return "Checking the tank (outbreak)"
+        case .typewriter: return "At the typewriter (outbreak)"
+        case .herbs: return "Mixing herbs (outbreak)"
+        case .attache: return "Sorting the case (outbreak)"
         case .pacing: return "Pacing"
         case .giggle: return "Giggle"
         case .hopHop: return "Hop hop"
@@ -143,7 +144,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .tankCheck, .terminal, .mixing]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .tankCheck, .typewriter, .herbs, .attache]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -833,28 +834,27 @@ private func tankPose(_ t: Double, eye: Bool) -> Pose {
     return p
 }
 
-/// Lab: typing at the terminal, eyes on the screen; once it unlocks the door, a look across at it.
-private func termPose(_ t: Double) -> Pose {
+/// Outbreak night: a green leaf and a red one picked, ground in the mortar, a puff sprayed over itself; a ring of
+/// green light, a happy little shiver.
+private func herbPose(_ t: Double) -> Pose {
     var p = Pose(); breathe(&p, t)
-    if t < Biolab.unlock {
-        p.rArm.rot = 30 + 6 * CGFloat(sin(t * 22)); p.rArmReach = 4; p.lArm.rot = 20 + 6 * CGFloat(sin(t * 19 + 1))
-        p.eyes = .focused; p.eyeDX = 4; p.eyeDY = 1
-        return p
-    }
-    p.eyeDX = 5; p.eyeDY = -1; blink(&p, t)
-    if t > Biolab.doorFrom && t < Biolab.doorFrom + 0.4 { p.bodyDY = 2 * CGFloat(sin((t - Biolab.doorFrom) / 0.4 * .pi)) }   // a nod
+    if t < Biolab.grind { let k = CGFloat(sin(seg(t, 0.4, Biolab.grind) * .pi * 2)); p.rArm.rot = 40 + 10 * k; p.rArmReach = 4; p.eyes = .focused; p.eyeDX = 4; p.eyeDY = 2; return p }
+    if t < Biolab.spray { p.rArm.rot = 35 + 12 * CGFloat(sin(t * 18)); p.rArmReach = 3; p.eyes = .focused; p.eyeDX = 4; p.eyeDY = 2; return p }
+    if t < Biolab.glow { let k = CGFloat(power2Out(seg(t, Biolab.spray, Biolab.spray + 0.3))); p.rArm.rot = -70 * k; p.eyes = .focused; p.eyeDY = -2; return p }
+    blink(&p, t); p.bodyDX = CGFloat(sin(t * 40)) * 0.6 * CGFloat(max(0, 1 - (t - Biolab.glow) / 0.6))
     return p
 }
 
-/// Lab: a test tube held up, poured into the beaker, a watch as it bubbles, a lean back from the puff, a nod.
-private func mixPose(_ t: Double) -> Pose {
+/// Outbreak night: bent over the open case, turning one thing and slotting it in, the next; the lid shut, a nod.
+private func casePose(_ t: Double) -> Pose {
     var p = Pose(); breathe(&p, t)
-    if t < Biolab.pour { let k = CGFloat(power2Out(seg(t, 0, 0.6))); p.rArm.rot = -30 * k; p.eyeDX = 3; p.eyeDY = -1; return p }
-    if t < Biolab.pour + 0.8 { let k = CGFloat(power2InOut(seg(t, Biolab.pour, Biolab.pour + 0.5))); p.rArm.rot = -30 + 70 * k; p.rArmReach = 4 * k; p.eyes = .focused; p.eyeDX = 4; p.eyeDY = 2; return p }
-    if t < Biolab.puff { p.eyeDX = 4; p.eyeDY = 2; p.eyes = .focused; return p }
-    if t < Biolab.puff + 0.6 { p.bodyDX = -3; p.eyes = .wide; p.eyeDY = 1; return p }
-    p.eyeDX = 3; blink(&p, t)
-    if t > Biolab.puff + 0.9 && t < Biolab.puff + 1.3 { p.bodyDY = 2 * CGFloat(sin((t - Biolab.puff - 0.9) / 0.4 * .pi)) }
+    if t < Biolab.shut {
+        let k = CGFloat(power2Out(seg(t, 0, 0.5))); p.bodyRot = 10 * k; p.eyes = .focused; p.eyeDX = 4; p.eyeDY = 4
+        p.rArm.rot = 50 + 14 * CGFloat(sin(t * 1.5 * .pi)); p.rArmReach = 4
+        return p
+    }
+    let k = CGFloat(power2Out(seg(t, Biolab.shut, Biolab.shut + 0.3))); p.bodyRot = 10 * (1 - k); p.eyeDX = 3; blink(&p, t)
+    if t > Biolab.shut + 0.3 { p.bodyDY = 2 * CGFloat(sin(min(1, (t - Biolab.shut - 0.3) / 0.3) * .pi)) }
     return p
 }
 
@@ -1420,12 +1420,13 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, tactical, labVest, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
+enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, tactical, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
     static var costume: Costume?
     static var costumeT = 0.0          // seconds, for what moves on a costume (the desert scarf's tail)
+    static var lighter = false          // outbreak night: walking with a lighter held out
     static var gogglesDown = false     // factory: goggles over the eyes while Claude repairs
     static var fruit: UInt32 = 0xC8463D
     static var suit = false             // the moon: Claude in a white spacesuit
@@ -1448,7 +1449,7 @@ enum Renderer {
         case .factory: return .safetyHat
         case .alpine: return .downJacket
         case .zone: return .tactical
-        case .biolab: return .labVest
+        case .biolab: return nil
         }
     }
     private static let playMoods: Set<Mood> = Set(Mood.groups.filter { ["Idle", "World", "Seasons & surprises", "World specials", "Touch"].contains($0.0) }
@@ -1520,18 +1521,6 @@ enum Renderer {
                     c.setFillColor(rgb(0xF29A4A)); c.fill(CGRect(x: 25, y: -5, width: 57, height: 6))
                     c.setFillColor(rgb(0xFFF0D8).copy(alpha: 0.85)!); c.fill(CGRect(x: 28, y: -4.5, width: 9, height: 2))
                 }
-            }
-        case .labVest:                                      // a navy tactical vest, a blank badge, a flashlight on the shoulder, a radio
-            c.setFillColor(rgb(0x24304A)); c.fill(CGRect(x: 13, y: 28, width: 81, height: 30))
-            c.fill(CGRect(x: 13, y: 25, width: 10, height: 4)); c.fill(CGRect(x: 84, y: 25, width: 10, height: 4))
-            c.setFillColor(rgb(0x34425E)); c.fill(CGRect(x: 13, y: 28, width: 81, height: 2.5)); c.fill(CGRect(x: 13, y: 28, width: 4, height: 30))
-            if !p.back {
-                c.setFillColor(rgb(0x1A2236)); c.fill(CGRect(x: 44, y: 44, width: 18, height: 12)); c.fill(CGRect(x: 66, y: 44, width: 18, height: 12))   // pouches
-                c.setFillColor(rgb(0x8A9AB0)); c.fill(CGRect(x: 22, y: 33, width: 13, height: 8))                     // a blank badge
-                c.setFillColor(rgb(0x1A1A1E)); c.fill(CGRect(x: 16, y: 42, width: 9, height: 14)); c.fill(CGRect(x: 18, y: 34, width: 2, height: 8))   // the radio
-                c.setFillColor(rgb(0x6FF2A0)); c.fill(CGRect(x: 21, y: 44, width: 2, height: 2))
-                c.setFillColor(rgb(0x2A2E34)); c.fill(CGRect(x: 80, y: 23, width: 16, height: 8))                     // the flashlight
-                c.setFillColor(rgb(0xF7F0C8)); c.fill(CGRect(x: 96, y: 24, width: 4, height: 6))
             }
         case .tactical:                                     // a pack on the back, a plate carrier with pouches, a helmet with goggles up
             let pack = rgb(0xA08A5A), packLo = rgb(0x7E6A42), packHi = rgb(0xB8A270)
@@ -1663,10 +1652,11 @@ enum Renderer {
             : snap.world.holiday == .halloween && playMoods.contains(snap.mood) ? .ghost : themeCostume(snap.world.theme)
         fruit = Scenery.fruitColor(snap.world.theme)
         costumeT = snap.t
+        lighter = snap.world.theme == .biolab && snap.mood == .roaming && snap.world.inside == nil && snap.world.hop == nil && mascot
         gogglesDown = snap.mood == .repairing && snap.t > 0.4 && snap.t < 4.0 || snap.mood == .skiing && snap.t > 0.35
         if snap.mood == .mining && costume != .santaHat { costume = .minerHat }
-        outfit = costume == .downJacket ? (0xD8342C, 0x2A3A5A, 0x3A2A2A) : costume == .tactical ? (0x5A6440, 0x4A4A3A, 0x2A2620) : costume == .labVest ? (0x2A3448, 0x2A2E38, 0x1A1A1E) : nil
-        defer { costume = nil; suit = false; outfit = nil }
+        outfit = costume == .downJacket ? (0xD8342C, 0x2A3A5A, 0x3A2A2A) : costume == .tactical ? (0x5A6440, 0x4A4A3A, 0x2A2620) : nil
+        defer { costume = nil; suit = false; outfit = nil; lighter = false }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
         let s0 = bounds.height / G.viewUnits
@@ -1690,11 +1680,10 @@ enum Renderer {
         c.translateBy(x: cx - G.body.midX * s, y: bounds.minY - top * s)
         c.scaleBy(x: s, y: s)
         if !mascot {
-        } else if snap.world.theme == .biolab && visible && snap.world.inside == nil && snap.world.hop == nil && costume == .labVest {   // the flashlight's beam, then Claude
-            c.setFillColor(rgb(0xF7F0C8).copy(alpha: 0.07)!)
-            c.beginPath(); c.move(to: CGPoint(x: 100, y: 25)); c.addLine(to: CGPoint(x: 560, y: -30)); c.addLine(to: CGPoint(x: 560, y: 92)); c.addLine(to: CGPoint(x: 100, y: 29)); c.closePath(); c.fillPath()
-            c.setFillColor(rgb(0xF7F0C8).copy(alpha: 0.06)!)
-            c.beginPath(); c.move(to: CGPoint(x: 100, y: 26)); c.addLine(to: CGPoint(x: 400, y: 5)); c.addLine(to: CGPoint(x: 400, y: 60)); c.addLine(to: CGPoint(x: 100, y: 28)); c.closePath(); c.fillPath()
+        } else if lighter {                                  // a lighter's warm glow around Claude, then Claude holding it
+            let f = 0.9 + 0.1 * CGFloat(sin(snap.t * 23))
+            c.setFillColor(rgb(0xF2A33C).copy(alpha: 0.06 * f)!); c.fillEllipse(in: CGRect(x: 30, y: -50, width: 160, height: 140))
+            c.setFillColor(rgb(0xF2C878).copy(alpha: 0.08 * f)!); c.fillEllipse(in: CGRect(x: 70, y: -15, width: 80, height: 70))
             drawStage(c, sc)
         } else if let h = snap.world.hop, h.prop == .tree, snap.world.theme == .alpine {   // up the ice cliff with two axes, away to the top
             let k = CGFloat(h.entering ? h.k : 1 - h.k), rise = Alpine.climbRise * k * G.viewUnits / 30, sc = 1 - 0.55 * k
@@ -1729,8 +1718,14 @@ enum Renderer {
         case .idle:
             drawMascot(c, standPose(t))
 
-        case .roaming:
-            drawMascot(c, walkPose(t))
+        case .roaming:                                      // outbreak night: a lighter held out to see by
+            drawMascot(c, walkPose(t), prop: lighter ? { c in
+                c.setFillColor(rgb(0x3A3A3E)); c.fill(CGRect(x: 102, y: 26, width: 7, height: 10))
+                c.setFillColor(rgb(0xB0B4B8)); c.fill(CGRect(x: 102, y: 23, width: 7, height: 3))
+                let fl = CGFloat(sin(t * 23)) * 1.2
+                c.setFillColor(rgb(0xF2A33C)); c.fill(CGRect(x: 103.5, y: 14 + fl, width: 4, height: 9 - fl))
+                c.setFillColor(rgb(0xFFF0B0)); c.fill(CGRect(x: 104.5, y: 18, width: 2, height: 4))
+            } : nil)
 
         case .petted:
             drawMascot(c, happyPose(t))
@@ -1847,14 +1842,19 @@ enum Renderer {
                 c.setFillColor(rgb(0x9AA0A6)); for k in 0..<3 { c.fill(CGRect(x: 104, y: 28 + CGFloat(k) * 3, width: 6, height: 1)) }
             } : nil)
 
-        case .terminal:
-            drawMascot(c, termPose(t))
+        case .typewriter:                                   // inside the safe room; the room shows it; seen on the way in / out
+            drawMascot(c, standPose(t))
 
-        case .mixing:                                       // a test tube until it is poured
-            drawMascot(c, mixPose(t), prop: t < Biolab.pour + 0.8 ? { c in
-                c.setFillColor(rgb(0xC8E8F0).copy(alpha: 0.8)!); c.fill(CGRect(x: 104, y: 14, width: 6, height: 22))
-                c.setFillColor(rgb(0xF2E05A)); c.fill(CGRect(x: 104, y: 26, width: 6, height: 10))
-            } : nil)
+        case .herbs:                                        // a ring of green light once sprayed
+            drawMascot(c, herbPose(t))
+            if t > Biolab.spray && t < Biolab.glow + 0.8 {
+                let u = CGFloat((t - Biolab.spray) / (Biolab.glow + 0.8 - Biolab.spray))
+                c.setStrokeColor(rgb(0x8AF28A).copy(alpha: 0.7 * (1 - u))!); c.setLineWidth(4)
+                c.strokeEllipse(in: CGRect(x: 54 - 40 - u * 20, y: 30 - 40 - u * 20, width: 80 + u * 40, height: 80 + u * 40))
+            }
+
+        case .attache:
+            drawMascot(c, casePose(t))
 
         case .skiing:                                       // on the board the whole way
             let pose = skiPose(t, sc.world)

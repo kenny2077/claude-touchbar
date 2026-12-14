@@ -192,36 +192,49 @@ extension Scenery {
         if w.inside == .tree && w.peek { face(p, bx - 4 + bd, 25, w: 8, h: 4) }
     }
 
-    /// Home: a concrete apartment block with floor slabs, a row of windows, air-con units, a balcony with washing
-    /// on a line, a neon strip over the door.
+    /// Home: old shipping containers stacked into a home: teal and rust ones side by side on the street, a grey
+    /// one across them, a short mustard one on top with a lamp and an antenna. Ribbed sides, corner castings, a
+    /// doorway set into the teal one with a step, windows, a ladder up the side, an air-con box.
     private static func apartment(_ p: Pen, _ hx: CGFloat, _ w: WorldState, _ t: Double) {
         let hd = shake(w, .cottage)
-        put(p, pixelArt("c.apt", 58, 28) { x, y in
-            let yu = 27 - y, l = x + 3
-            if yu == 27 { return x > 1 && x < 56 ? Cz.wallHi : nil }
-            if yu == 9 || yu == 18 { return Cz.wallLo }                                                       // slabs
-            if yu >= 20 && yu <= 24 && [8, 24, 40].contains(where: { l >= $0 && l < $0 + 9 }) { return yu == 24 ? Cz.wallLo : Cz.dark }   // top windows
-            if x <= 1 { return Cz.wallHi }
-            if x >= 56 { return Cz.wallLo }
-            return hash3(x, y, 2) % 9 == 0 ? 0x34383F : Cz.wall
-        }, hx + 3)
-        for (i, wx) in [hx + 8, hx + 24, hx + 40].enumerated() where Int(t * 0.15 + Double(i)) % 4 == 0 { p.px(wx + 1, 21, 7, 3, 0xE8C27A, 0.35) }
-        for (ax, ay) in [(hx + 50.0, 11.0), (hx + 6, 13)] as [(CGFloat, CGFloat)] {                                // air-con units
-            p.px(ax, ay, 8, 5, 0x5A5E6A); p.px(ax, ay + 4.5, 8, 0.5, 0x6E747A); p.px(ax + 1, ay + 1, 4, 3, 0x3A3E48)
-            for k in 0..<3 { p.px(ax + 1.5 + CGFloat(k), ay + 1.5, 0.5, 2, 0x5A5E6A) }
+        put(p, pixelArt("c.containers", 64, 27) { x, y in
+            let yu = 26 - y
+            // (x from, x to, y from, y to, body, light, dark)
+            let boxes: [(Int, Int, Int, Int, UInt32, UInt32, UInt32)] = [
+                (30, 53, 21, 26, 0xB8902A, 0xD8AE48, 0x8A6A1E),          // mustard, on top
+                (6, 49, 11, 20, 0x5E646E, 0x7A808A, 0x464B54),           // grey, across
+                (1, 35, 0, 10, 0x2E6A6A, 0x4A8A88, 0x1E4A4A),            // teal, the door's
+                (36, 62, 0, 10, 0x8A4A32, 0xA8644A, 0x6A3424)]           // rust
+            for (x0, x1, y0, y1, body, hi, lo) in boxes where x >= x0 && x <= x1 && yu >= y0 && yu <= y1 {
+                let corner = (x <= x0 + 1 || x >= x1 - 1) && (yu <= y0 + 1 || yu >= y1 - 1)
+                if corner { return 0x2A2A2E }                                                               // corner castings
+                if yu == y1 { return hi }                                                                   // top rail, lit
+                if yu == y0 { return lo }                                                                   // bottom rail
+                if x == x0 { return hi }
+                if x == x1 { return lo }
+                if (x - x0) % 2 == 0 { return lo }                                                          // ribs
+                return hash3(x, y, 5) % 11 == 0 ? shade(body, 0.85) : body
+            }
+            if x >= 50 && x <= 52 && yu >= 11 && yu <= 21 { return x == 51 ? (yu % 2 == 0 ? 0x6E747A : nil) : 0x6E747A }   // the ladder
+            return nil
+        }, hx)
+        p.px(hx + 11 + hd, 0, 12, 10, 0x1A1C22); p.px(hx + 10, 0, 14, 0.6, 0x5A5E6A)                          // the doorway, a step
+        if w.doorOpen { p.px(hx + 12 + hd, 0.6, 10, 9, 0x0A0C12) }
+        else {
+            p.px(hx + 12 + hd, 0.6, 10, 9, 0x3A5A5E); p.px(hx + 12 + hd, 9, 10, 0.6, 0x4A6E72)
+            p.px(hx + 14 + hd, 5, 6, 2.5, 0x1C2430); p.px(hx + 14 + hd, 7, 2, 0.5, 0x9FD8F0, 0.4)                  // its little window
+            p.px(hx + 20 + hd, 4, 1, 1, 0x9AA2AC)                                                               // the handle
         }
-        p.px(hx + 53, 13, 2, 1, Int(t * 8) % 2 == 0 ? 0x6E747A : 0x4A505E)
-        p.px(hx + 22, 17.5, 30, 0.5, 0x6E747A); for k in 0..<6 { p.px(hx + 23 + CGFloat(k) * 5, 15, 0.5, 2.5, 0x6E747A) }   // the balcony rail
-        p.px(hx + 24, 23.5, 26, 0.3, 0x15161E)                                                                   // washing on a line
-        for (k, c) in ([0xE84F6A, 0xF4F1EA, 0x4F8AE8, 0xE8C23D] as [UInt32]).enumerated() {
-            let sway = CGFloat(sin(t * 1.3 + Double(k))) * 0.3
-            p.px(hx + 26 + CGFloat(k) * 6 + sway, 20.5, 3, 3, c, 0.8)
-        }
-        p.px(hx + 12 + hd, 0, 10, 13, w.doorOpen ? 0x0A0C12 : 0x5A5E6A); p.px(hx + 12 + hd, 12, 10, 1, Cz.wallLo)
-        p.px(hx + 11 + hd, 13.5, 12, 0.6, neon(1, hx + 17, w), 0.8); p.px(hx + 11 + hd, 13, 12, 2, neon(1, hx + 17, w), 0.12)
-        p.px(hx + 23.5, 6, 1.5, 2, Int(t * 2) % 2 == 0 ? 0x8FE8A8 : 0x3A5A40)
-        for wx in [hx + 30, hx + 44] { p.px(wx, 6, 10, 8, Cz.wallLo); p.px(wx + 1, 7, 8, 6, 0x1C2430); if !w.lit { p.px(wx + 2, 11, 2, 1, 0x9FD8F0, 0.3) } }
-        homeState(p, hx, w, t, windows: [30, 44], chimney: (40, 27))
+        let strip = neon(1, hx + 17, w)
+        p.px(hx + 11 + hd, 10.5, 12, 0.5, strip, 0.85); p.px(hx + 11 + hd, 10, 12, 2, strip, 0.12)
+        for wx in [hx + 24.5, hx + 45] { p.px(wx, 3, 10, 7, 0x23262E); p.px(wx + 1, 4, 8, 5, 0x1C2430); if !w.lit { p.px(wx + 2, 7, 2, 1, 0x9FD8F0, 0.35) } }
+        p.px(hx + 12, 14, 22, 4, 0x23262E); p.px(hx + 13, 15, 20, 2, 0x1C2430)                                   // a long window upstairs
+        if Int(t * 0.15) % 3 != 1 { p.px(hx + 13, 15, 20, 2, 0xE8C27A, 0.4) }
+        p.px(hx + 55, 11, 6, 4, 0x6E747A); p.px(hx + 56, 12, 3, 2, 0x4A505A); p.px(hx + 55, 14.5, 6, 0.5, 0x8A929C)   // air-con box
+        p.px(hx + 57, 12.5, 1, 1, Int(t * 8) % 2 == 0 ? 0x6E747A : 0x4A505E)
+        p.px(hx + 46, 27, 0.6, 3, 0x6E747A); p.px(hx + 45, 29, 2.5, 0.5, 0x6E747A)                                // antenna
+        p.px(hx + 34, 27, 3, 1, 0x4A505A); p.px(hx + 34.5, 28, 2, 1, 0xF2D08A, 0.9); p.px(hx + 33, 27, 5, 3, 0xF2D08A, 0.12)   // the lamp
+        homeState(p, hx, w, t, windows: [24.5, 45], wy: 3, chimney: (40, 27))
     }
 
     /// The broken sign on its post: a blade with a picture of a bowl and chopsticks that flickers and buzzes until

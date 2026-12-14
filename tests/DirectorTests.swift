@@ -726,7 +726,21 @@ func testWorldSpecials() {
     fs.fixedSeason = nil
     check(fs.update(.idle, now: 0.2).world.season == season(hour: 14), "back to seasons through the day")
     let (bw, _, _) = seen(.blocks)
-    check(bw.contains(.mining) && bw.contains(.fishing), "blocks: digging the diamond, fishing from the bridge")
+    check(bw.contains(.mining) && bw.contains(.fishing) && bw.contains(.building) && bw.contains(.smelting),
+          "blocks: digging the diamond, fishing from the bridge, building the little tower, smelting")
+    let td = Director(seed: 2); td.theme = .blocks; td.clock(hour: 10)
+    var tt = 0.0, high = 0
+    while tt < 7200 && high < 3 {
+        tt += 0.1
+        if Int(tt * 10) % 3000 == 0 { td.longPress(x: 500, now: tt) }   // keep Claude out of bed
+        high = max(high, td.update(.idle, now: tt).world.towerBlocks)
+    }
+    while td.update(.idle, now: tt).world.buildT != nil { tt += 0.1 }
+    check(high == 3, "blocks: the tower grows a block at a time, to three (\(high))")
+    td.preview(.building, now: tt)
+    check(td.update(.idle, now: tt + 0.1).mood != .building, "blocks: no building once the tower stands three high")
+    td.clock(hour: 2)
+    check(td.update(.idle, now: tt + 0.2).world.towerBlocks == 0, "blocks: a new day, the tower starts again")
     let (dg, _, _) = seen(.dungeon)
     check(dg.contains(.sneaking) && dg.contains(.swordPull) && dg.contains(.gazing) && dg.contains(.fishing),
           "dungeon: sneaking up on the dragon, the sword in the stone, the crystal ball, fishing")

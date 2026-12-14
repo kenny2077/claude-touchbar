@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, eggCheck, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, eggCheck, building, smelting, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -82,6 +82,8 @@ enum Mood: String, CaseIterable {
         case .captain: return "Spyglass on deck (pirate)"
         case .digging: return "Digging at the X (pirate)"
         case .eggCheck: return "Checking the egg (jungle)"
+        case .building: return "Building a little tower (blocks)"
+        case .smelting: return "Smelting at the furnace (blocks)"
         case .meditate: return "Meditating (jungle, desert)"
         case .mining: return "Mining a diamond (blocks)"
         case .sneaking: return "Sneaking up on the dragon (dungeon)"
@@ -128,7 +130,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .eggCheck, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .eggCheck, .building, .smelting, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -840,6 +842,35 @@ private func teaPose(_ t: Double) -> Pose {
     return p
 }
 
+/// Blocks: a block carried in both hands, set on the little tower (higher each time), a pat, a step back to admire.
+private func buildPose(_ t: Double, level: Int) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let up = CGFloat(level) * 30, k = CGFloat(power2InOut(seg(t, 0.6, Blockworld.place)))
+    if t < Blockworld.place { p.rArm.rot = -10 - up * k; p.lArm.rot = 10; p.rArmReach = 6 * k; p.eyeDX = 4; p.eyeDY = -CGFloat(level) * k; return p }
+    if t < 2.6 {
+        let pat = CGFloat(abs(sin((t - Blockworld.place) * 9)))
+        p.rArm.rot = -10 - up + 8 * pat; p.rArmReach = 6; p.eyeDX = 4; p.eyeDY = -CGFloat(level); p.eyes = .focused
+        return p
+    }
+    p.bodyDX = -2; p.eyeDX = 4; p.eyeDY = -CGFloat(level) - 1; p.lArm.rot = 30; p.rArm.rot = -30
+    if t > 3 { return happyPose(t - 3) }
+    return p
+}
+
+/// Blocks: ore into the furnace's mouth, a wait while it burns (a tap of the foot), the ingot out and held up.
+private func smeltPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    if t < Blockworld.oreIn + 0.3 { let k = CGFloat(power2Out(seg(t, 0.2, Blockworld.oreIn))); p.rArmReach = 9 * k; p.rArm.rot = 48 * k; p.bodyRot = 4 * k; p.eyeDX = 4; p.eyeDY = 3; return p }
+    if t < Blockworld.ingotOut {
+        p.eyeDX = 4; p.eyeDY = 2; p.legRot[3] = CGFloat(abs(sin(t * 6))) * -8; blink(&p, t)
+        return p
+    }
+    if t < Blockworld.ingotOut + 0.5 { p.rArmReach = 9; p.rArm.rot = 48; p.bodyRot = 4; p.eyeDX = 4; p.eyeDY = 3; return p }
+    let k = CGFloat(power2Out(seg(t, Blockworld.ingotOut + 0.5, Blockworld.ingotOut + 0.9)))
+    p.rArm.rot = 48 - 150 * k; p.eyeDX = 3; p.eyeDY = -2 * k; p.eyes = k > 0.9 ? .wide : .normal
+    return p
+}
+
 /// Jungle: a hand on the vat's glass, leaning in to watch the egg; when it hatches, wide eyes, then a happy hop.
 private func eggPose(_ t: Double, hatch: Bool) -> Pose {
     var p = Pose(); breathe(&p, t)
@@ -1528,6 +1559,14 @@ enum Renderer {
         case .eggCheck:
             drawMascot(c, eggPose(t, hatch: sc.world.eggHatch))
 
+        case .building:                                     // the block in hand until it is on the tower
+            let level = max(0, sc.world.towerBlocks - (t >= Blockworld.place ? 1 : 0))
+            drawMascot(c, buildPose(t, level: level), prop: t < Blockworld.place ? { c in drawBlockInHand(c, level) } : nil)
+
+        case .smelting:                                     // ore in, then the ingot out
+            let prop: ((CGContext) -> Void)? = t < Blockworld.oreIn ? { c in drawOre(c) } : t > Blockworld.ingotOut + 0.3 ? { c in drawIngot(c, t) } : nil
+            drawMascot(c, smeltPose(t), prop: prop)
+
         case .digging:                                      // the shovel, then what turned up
             let find = sc.world.digFind, fill = find == 2 ? digFillGold : digFill
             let holding = t > digStrokes + 0.4 && t < fill
@@ -1722,6 +1761,22 @@ enum Renderer {
             c.setFillColor(rgb(0xF0F2F4).copy(alpha: 0.6 * (1 - u))!)
             c.fill(CGRect(x: 104 + CGFloat(sin(Double(u) * 6 + Double(j))) * 3, y: 18 - u * 22, width: 4, height: 3))
         }
+    }
+
+    /// A block in the hand: cobble or planks, as the tower alternates.
+    private static func drawBlockInHand(_ c: CGContext, _ level: Int) {
+        let (a, b, d): (UInt32, UInt32, UInt32) = level % 2 == 0 ? (0x9A9A9E, 0x7C7C80, 0x5C5C62) : (0xB8945A, 0xA07E4A, 0x6E5030)
+        c.setFillColor(rgb(a)); c.fill(CGRect(x: 100, y: 10, width: 22, height: 22))
+        c.setFillColor(rgb(b)); c.fill(CGRect(x: 111, y: 10, width: 11, height: 11)); c.fill(CGRect(x: 100, y: 21, width: 11, height: 11))
+        c.setFillColor(rgb(d)); c.fill(CGRect(x: 100, y: 30, width: 22, height: 2)); c.fill(CGRect(x: 120, y: 10, width: 2, height: 22))
+    }
+
+    /// A fresh iron ingot, held up; it glints.
+    private static func drawIngot(_ c: CGContext, _ t: Double) {
+        c.setFillColor(rgb(0xC8D0D8)); c.fill(CGRect(x: 100, y: 16, width: 22, height: 9))
+        c.setFillColor(rgb(0xE8EEF4)); c.fill(CGRect(x: 102, y: 16, width: 18, height: 3))
+        c.setFillColor(rgb(0x8A929C)); c.fill(CGRect(x: 100, y: 23, width: 22, height: 2))
+        if Int(t * 5) % 3 == 0 { c.setFillColor(rgb(0xFFFFFF)); c.fill(CGRect(x: 104, y: 15, width: 3, height: 3)) }
     }
 
     /// A brass spyglass held to the eye, out to the right.

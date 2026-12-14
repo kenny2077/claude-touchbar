@@ -70,7 +70,7 @@ final class Director {
         (.sandSlide, 3), (.activating, 3),                   // the desert
         (.loadingOre, 3), (.repairing, 2), (.armControl, 2), // the factory floor
         (.teaTime, 3),                                       // the tea village
-        (.mining, 3),                                        // the block world
+        (.mining, 3), (.building, 2), (.smelting, 2),        // the block world
         (.sneaking, 2), (.swordPull, 3), (.gazing, 3),       // the dungeon
         (.noodles, 3), (.vending, 2), (.arcade, 2)]          // the neon city
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
@@ -81,6 +81,7 @@ final class Director {
     static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2, leafFor = 6.0, bootFor = 1.6, firecrackerFor = 5.0
     static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5, mineFor = mineBreak + 1.8
     static let slideSpeed: CGFloat = 46, slideCrouch = 0.7, runeFor = 4.6, runeAwakeFor = 8.2
+    static let buildFor = 3.8, smeltFor = 6.0
     static let eggFor = 6.0, eggHatchFor = 7.4, hatchedFor = 3 * 3600.0
     static let teaFor = 9.2, digFor = digFill + 1.0, digGoldFor = digFillGold + 1.0
     static let loadFor = 3.0, oreDrop = 1.8, repairFor = 5.2, repairFixed = 3.6, armFor = 5.4, botFollowFor = 45.0
@@ -159,6 +160,7 @@ final class Director {
     /// A season picked in the menu; nil = the seasons turn through the day.
     var fixedSeason: Season? { didSet { clock(hour: lastHour) } }
     func clock(hour: Int) {
+        if hour < lastHour { world.towerBlocks = 0 }              // a new day: the little tower starts again
         lastHour = hour
         world.season = world.theme.hasSeasons ? (fixedSeason ?? season(hour: hour)) : .summer
         world.night = isNight(hour: hour)
@@ -254,6 +256,8 @@ final class Director {
         case .sandSlide: return Plan(mood: m, prop: nil, stand: World.fixedX[.dune]! + World.duneCrest, facing: 1, duration: .infinity)
         case .activating: return Plan(mood: m, prop: nil, stand: World.fixedX[.steles]! - 50, facing: 1, duration: Self.runeFor)
         case .loadingOre: return Plan(mood: m, prop: nil, stand: Line.placeX - 16, facing: 1, duration: Self.loadFor)
+        case .building: return Plan(mood: m, prop: nil, stand: Blockworld.towerX - 18, facing: 1, duration: Self.buildFor)
+        case .smelting: return Plan(mood: m, prop: nil, stand: Blockworld.furnaceX - 20, facing: 1, duration: Self.smeltFor)
         case .eggCheck: return Plan(mood: m, prop: nil, stand: Jungle.vatX - 20, facing: 1, duration: Self.eggFor)
         case .digging: return Plan(mood: m, prop: nil, stand: Pirate.digX - 18, facing: 1, duration: Self.digFor)
         case .teaTime: return Plan(mood: m, prop: nil, stand: World.fixedX[.campfire]! - 30, facing: 1, duration: Self.teaFor)
@@ -334,6 +338,8 @@ final class Director {
         case .teaTime: return world.theme == .village
         case .digging: return world.theme == .pirate
         case .eggCheck: return world.theme == .jungle && !world.hatched
+        case .building: return world.theme == .blocks && world.towerBlocks < 3
+        case .smelting: return world.theme == .blocks
         case .repairing: return World.has(.assembler)
         case .armControl: return World.has(.arm)
         case .mining: return World.has(.mine) && world.oreBack == nil
@@ -367,6 +373,8 @@ final class Director {
             if world.runeAwake { actEnd = now + Self.runeAwakeFor }
         case .loadingOre: world.loadT = 0
         case .teaTime: world.teaT = 0
+        case .building: world.buildT = 0
+        case .smelting: world.smeltT = 0
         case .eggCheck:                                     // one time in twenty, it hatches
             world.eggT = 0; world.eggHatch = preview == nil && rng.next() % 20 == 0
             if world.eggHatch { actEnd = now + Self.eggHatchFor }
@@ -393,7 +401,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -435,6 +443,11 @@ final class Director {
         stepLine(dt)
         if let c = world.teaT { world.teaT = c + dt }
         if let c = world.digT { world.digT = c + dt }
+        if let b = world.buildT {                                // the block goes on the tower
+            world.buildT = b + dt
+            if b < Blockworld.place && b + dt >= Blockworld.place { world.towerBlocks = min(3, world.towerBlocks + 1) }
+        }
+        if let c = world.smeltT { world.smeltT = c + dt }
         if let e = world.eggT {                                  // the baby hops out of the vat and comes along
             world.eggT = e + dt
             if world.eggHatch && e < Jungle.babyOut && e + dt >= Jungle.babyOut && world.cat == nil {

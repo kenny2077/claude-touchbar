@@ -1,9 +1,15 @@
 import CoreGraphics
 
-// MARK: Block world: an original blocky sandbox. Every block is 5 pt (10 x 10 device pixels) with its own
-// hand-made 10 x 10 texture; one texel is one device pixel. Light comes from the top left: each block's top row
+// MARK: Block world: an original blocky sandbox. Every block has its own hand-made 10 x 10 texture and is drawn at
+// 10 pt, one texel to a point (sprites are made at 5 pt and drawn double size); the far hills stay at 5 pt. Light comes from the top left: each block's top row
 // is a touch lighter, its right column and bottom row a touch darker. Still things are drawn once into
 // sprites and reused; only what moves (water, the torch, the door, the furnace glow, the ores) is drawn each frame.
+
+/// Where things stand in the block world (stage points), and the timing of Claude's builds and smelts.
+enum Blockworld {
+    static let houseX: CGFloat = 160, towerX: CGFloat = 250, furnaceX: CGFloat = 705
+    static let place = 1.6, oreIn = 1.0, ingotOut = 3.6
+}
 
 extension Scenery {
     static let block: CGFloat = 5
@@ -141,42 +147,66 @@ extension Scenery {
     // MARK: The world
 
     static func blocks(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
-        let X = World.fixedX, B = block
-        // Far hills of blocks, dim, for depth.
-        put(p, sprite("b.hills", 1004, 15) { q in
+        let X = World.fixedX, B = block, light = Pirate.light, now = Pirate.clock
+        blockSky(p, x0, light, now)
+        // Far hills of small blocks in the haze of the hour, for depth.
+        let haze: UInt32 = light == .day ? 0x9AC4E8 : light == .dawn ? 0xC8A8B8 : light == .dusk ? 0xA8687A : 0x0A1430
+        put(p, sprite("b.hills.\(light.rawValue)", 1004, 15) { q in
             let tops = [1, 1, 2, 2, 2, 1, 1, 2, 3, 3, 2, 2, 1, 1, 1, 2, 2, 3, 3, 3, 2, 1, 1, 2, 2, 1, 1, 1, 2, 3, 2, 2, 1]
             for i in 0..<201 {
                 let hgt = tops[(i / 6) % tops.count]
                 for j in 0..<hgt { drawBlock(q, j == hgt - 1 ? .grass : .dirt, CGFloat(i) * B, CGFloat(j) * B, seed: i * 5 + j, bevel: false) }
             }
-            q.c.setFillColor(rgb(0x000000).copy(alpha: 0.7)!); q.c.fill(CGRect(x: 0, y: 0, width: 1004, height: 16))
-            q.c.setFillColor(rgb(0x1A2A4A).copy(alpha: 0.25)!); q.c.fill(CGRect(x: 0, y: 0, width: 1004, height: 16))   // a blue haze for distance
+            q.c.setFillColor(rgb(haze).copy(alpha: light == .night ? 0.75 : 0.45)!); q.c.fill(CGRect(x: 0, y: 0, width: 1004, height: 16))
         }, x0, 0)
-        // The grass along the ground.
-        put(p, sprite("b.ground", 1004, 1.5) { q in
-            for i in 0..<1004 * 2 {
-                let x = CGFloat(i) * 0.5, hh = hash3(i, 1, 9) % 4
-                q.px(x, 0, 0.5, 1, [0x5FA03A, 0x548E32, 0x6CB040, 0x4A8A2E][Int(hh)])
-                if hh == 0 { q.px(x, 1, 0.5, 0.5, 0x7CC04A) }
+        put(p, sprite("b.ground", 1004, 1.5) { q in                                                               // the grass
+            for i in 0..<1004 {
+                let hh = hash3(i, 1, 9) % 4
+                q.px(CGFloat(i), 0, 1, 1, [0x5FA03A, 0x548E32, 0x6CB040, 0x4A8A2E][Int(hh)])
+                if hh == 0 { q.px(CGFloat(i), 1, 1, 0.5, 0x7CC04A) }
             }
         }, x0, -1)
-        // Tall: an oak of logs and leaves.
+        // Everything is drawn at double size: blocks of 10 pt, one texel to a point. `big` hands back a Pen in
+        // local half-size units anchored on the ground.
+        // Tall: an oak, a trunk and a crown of leaves; now and then a leaf drifts down.
         let tx = x0 + X[.tree]!, dx = shake(w, .tree, dur: 0.6)
-        put(p, blockSprite("b.tree", ["  L  ", "  L  ", "#####", "#####", " ### "], ["L": .log, "#": .leaves]), tx - 2.5 * B + dx)
+        big(p, tx - 5 * B + dx) { q in put(q, blockSprite("b.oak", ["  L  ", "##L##", " ### "], ["L": .log, "#": .leaves]), 0) }
+        let lf = (now / 7).truncatingRemainder(dividingBy: 1)
+        if lf < 0.6 { let u = CGFloat(lf / 0.6); p.px(tx + 12 + u * 10 + CGFloat(sin(Double(u) * 9)) * 1.5, 12 - u * 12, 1, 1, 0x3E7A2A) }
         if w.inside == .tree && w.peek { face(p, tx - 4 + dx, 16) }
-        // Home: a plank house on a cobble footing, log corners, a glass window, a spruce roof, a torch by the door.
-        let hx = x0 + X[.cottage]! - 32.5, hd = shake(w, .cottage)
-        put(p, blockSprite("b.house", [" CCC CCCCCCCCC ", " LPP PPLPGGGPL ", " LPPPPPLPGGGPL ", " LPPPPPLPPPPPL ", "SSSSSSSSSSSSSSS", "  SSSSSSSSSSS  "],
-                           ["C": .cobble, "L": .log, "P": .planks, "G": .glass, "S": .spruce]), hx - B + hd)
-        put(p, blockSprite("b.door", ["D", "D"], ["D": .door]), hx + 3 * B + hd)
-        if w.doorOpen { p.px(hx + 3 * B + hd, 0, B, 2 * B, 0x120C08) }
-        homeState(p, hx, w, t, windows: [40.5, 45.5], wy: 4, chimney: (52, 29))
-        torch(p, hx + 4.6 * B + hd, 7.5, t)
-        // Everything below is drawn at double size (one texel = one point) so it reads at a glance; the house and
-        // the oak keep the fine texture. `big` hands back a Pen in local half-size units anchored on the ground.
-        // Water: a stream with a plank bridge on log posts, steps at each end.
+        // Home: a plank house with log corners, a glass window, a spruce roof, a door two blocks high, a torch.
+        let hx = x0 + Blockworld.houseX, hd = shake(w, .cottage)
+        big(p, hx + hd) { q in
+            put(q, blockSprite("b.house2", ["L PPPPL", "L PPGPL", "SSSSSSS"], ["L": .log, "P": .planks, "G": .glass, "S": .spruce]), 0)
+            put(q, blockSprite("b.door2", ["D", "D"], ["D": .door]), B)
+        }
+        if w.doorOpen { p.px(hx + 2 * B + hd, 0, 2 * B, 4 * B, 0x120C08) }
+        homeState(p, hx + hd, w, t, windows: [40], wy: 11, chimney: (60, 26))
+        torch(p, hx + 4.4 * B + hd, 12, t)
+        // The little tower Claude builds next to the house, a block at a time; one in place during the build.
+        let placing = (w.buildT ?? -1) >= Blockworld.place, tb = w.towerBlocks
+        big(p, x0 + Blockworld.towerX - B) { q in
+            for k in 0..<tb {
+                let drop: CGFloat = placing && k == tb - 1 ? CGFloat(max(0, 1 - ((w.buildT ?? 9) - Blockworld.place) / 0.2)) * 3 : 0
+                put(q, blockSprite("b.tower\(k)", ["O"], ["O": k % 2 == 0 ? .cobble : .planks]), 0, CGFloat(k) * B + drop)
+            }
+        }
+        if placing, let b = w.buildT, b < Blockworld.place + 0.5 {                                               // a puff of dust
+            let u = CGFloat((b - Blockworld.place) / 0.5), y = CGFloat(max(0, tb - 1)) * 10
+            for k in 0..<4 { p.px(x0 + Blockworld.towerX - 6 + CGFloat(k) * 4 + (k < 2 ? -u * 3 : u * 3), y + u * 2, 1, 1, 0xC8C0B0, 0.8 * (1 - u)) }
+        }
+        // Water: a stream flowing right, glints riding it, now and then a fish leaping; a plank bridge.
         let rc = x0 + X[.river]!, half = World.width[.river]! / 2
-        water(p, rc - half, half * 2, 0, 2.5, t, texel: 1)
+        p.px(rc - half, 0, half * 2, 2.5, 0x2A5AC8); p.px(rc - half, 2, half * 2, 0.5, 0x5A8AE8)
+        for k in 0..<8 {
+            let gx = (CGFloat(k) * 13 + CGFloat(t * 8)).truncatingRemainder(dividingBy: half * 2 - 4)
+            p.px(rc - half + gx, 1 + CGFloat(k % 2), 3, 0.5, 0xBFE0FF, 0.8)
+        }
+        let fph = now.truncatingRemainder(dividingBy: 19)
+        if fph < 1 {
+            let u = CGFloat(fph), fx = rc - 30 + CGFloat(hash3(Int(now / 19), 3, 3) % 50)
+            p.px(fx + u * 10, 2 + CGFloat(sin(Double(u) * .pi)) * 7, 3, 1.5, 0xE8A040); p.px(fx + u * 10 - 1, 2.5 + CGFloat(sin(Double(u) * .pi)) * 7, 1, 1, 0xC87A2A)
+        }
         put(p, sprite("b.bridge", 132, 4.5) { q in
             for i in 0..<104 {                                           // a plank slab deck from x 14 to 118, 1 pt texels
                 let x = 14 + CGFloat(i), c = [0xB8945A, 0xAC8850, 0xA07E4A][Int(hash3(i, 3, 3) % 3)] as UInt32
@@ -191,13 +221,22 @@ extension Scenery {
             for px in [14.0, 64, 114] { q.px(CGFloat(px), 0, 3, 2, 0x5E4428); q.px(CGFloat(px), 0, 1, 2, 0x4A3420) }
         }, rc - 66, 0)
         if let r = w.reactions[.river], r < 1 { p.px(rc + 10 - CGFloat(r) * 14, 2.5, 2 + CGFloat(r) * 28, 1, 0xBFE6FF, 0.8 * (1 - CGFloat(r))) }
-        // A workshop at triple size: a big chest, a furnace with a crafting table on top.
-        let ws = x0 + 690, flick = Int(t * 10)
-        big(p, ws, scale: 3) { q in
+        // The workshop: a double chest, a furnace with a crafting table on top. The furnace burns bright and smokes
+        // while Claude smelts; at night its mouth glows.
+        let ws = x0 + Blockworld.furnaceX - 25, s = w.smeltT ?? -1, burning = s >= Blockworld.oreIn && s < Blockworld.ingotOut
+        big(p, ws) { q in
             put(q, blockSprite("b.shop", ["CCF", "  T"], ["C": .chest, "F": .furnace, "T": .craftSide]), 0)
             q.px(4.5, 2, 1, 1.5, 0xE8C23D); q.px(0, 4.5, 10, 0.5, 0x5A3A1A)
-            let glow = 0.55 + 0.25 * CGFloat(sin(t * 3)) + 0.1 * CGFloat(hash3(flick, 2, 3) % 2)
+            let fl = Int(t * 10), glow = (burning ? 0.9 : light == .night ? 0.7 : 0.45) + 0.1 * CGFloat(hash3(fl, 2, 3) % 2)
             q.px(11, 0.5, 3, 2, 0xF2A33C, glow); q.px(11.5, 0.5, 2, 1, 0xFFE08A, glow)
+            if burning { for k in 0..<3 { q.px(11 + CGFloat(k), 2.5, 1, 0.5 + CGFloat(hash3(k, fl, 1) % 2) * 0.5, 0xF2A33C) } }
+        }
+        if burning || light == .night { p.px(ws + 21, 0, 12, 8, 0xF2A33C, burning ? 0.12 : 0.06) }
+        if burning {                                                                                             // smoke
+            for k in 0..<4 {
+                let u = CGFloat((t * 0.4 + Double(k) / 4).truncatingRemainder(dividingBy: 1))
+                p.px(ws + 25 + u * 6, 20 + u * 8, 2 + u * 2, 2, 0x9A9A9A, 0.55 * (1 - u))
+            }
         }
         // The mine: a hill of stone with grass on its shoulders, a cave, ores, and the diamond Claude digs out.
         big(p, x0 + X[.mine]! - 55) { q in
@@ -224,6 +263,69 @@ extension Scenery {
                              k % 2 == 0 ? 0x3ED8CC : 0x8A8A8E, 1 - u)
                     }
                 }
+            }
+        }
+        // Little birds cross by day; fireflies by night.
+        if light == .night {
+            for i in 0..<10 {
+                let fx = x0 + CGFloat(hash3(i, 1, 3) % 1000) + CGFloat(sin(now * 0.5 + Double(i) * 2)) * 10
+                let fy = 4 + CGFloat(hash3(i, 3, 5) % 12) + CGFloat(sin(now * 0.9 + Double(i))) * 2
+                let a = CGFloat(max(0, sin(now * 1.9 + Double(i) * 1.7)))
+                p.px(fx, fy, 0.6, 0.6, 0xE8F27A, 0.9 * a); p.px(fx - 0.7, fy - 0.7, 2, 2, 0xE8F27A, 0.15 * a)
+            }
+        } else {
+            let bph = now.truncatingRemainder(dividingBy: 70)
+            if bph < 24 {
+                for k in 0..<3 {
+                    let bx = x0 - 20 + CGFloat(bph / 24) * 1044 - CGFloat(k) * 9, by = 22 + CGFloat(k % 2) * 2 + CGFloat(sin(now * 2 + Double(k))) * 0.8
+                    let up = Int(now * 6 + Double(k)) % 2 == 0
+                    p.px(bx, by, 1, 1, 0x2A2A34); p.px(bx - 1.5, by + (up ? 1 : 0), 1.5, 0.6, 0x2A2A34); p.px(bx + 1, by + (up ? 1 : 0), 1.5, 0.6, 0x2A2A34)
+                }
+            }
+        }
+    }
+
+    /// The sky for the hour: a pixel sun or a moon with stars, soft clouds drifting.
+    private static func blockSky(_ p: Pen, _ x0: CGFloat, _ light: Pirate.Light, _ now: Double) {
+        let stops: [UInt32]
+        switch light {
+        case .dawn: stops = [0x4A5A9A, 0x8A9AC8, 0xE8B0A8, 0xF8D4B0]
+        case .day: stops = [0x3A7CD8, 0x5A9AE4, 0x8EC4F0, 0xC4E2F6]
+        case .dusk: stops = [0x2A2A5A, 0x6A4A7A, 0xD87A5A, 0xF8B060]
+        case .night: stops = [0x04081A, 0x0A1430, 0x12204A, 0x1A2C5A]
+        }
+        put(p, sprite("b.sky.\(light.rawValue)", 1004, 30) { q in
+            func ch(_ v: UInt32, _ sh: UInt32) -> Double { Double((v >> sh) & 0xFF) }
+            for y in 0..<60 {
+                let f = Double(59 - y) / 59 * 3, i = min(2, Int(f)), k = f - Double(i), a = stops[i], b = stops[i + 1]
+                let c = [16, 8, 0].reduce(UInt32(0)) { $0 | UInt32(ch(a, UInt32($1)) + (ch(b, UInt32($1)) - ch(a, UInt32($1))) * k) << UInt32($1) }
+                q.px(0, CGFloat(y) / 2, 1004, 0.5, c)
+            }
+        }, x0, 0)
+        func disc(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ c: UInt32, _ halo: UInt32, _ ha: CGFloat) {
+            for (rr, a) in [(r * 2.6, ha * 0.5), (r * 1.8, ha)] as [(CGFloat, CGFloat)] {
+                p.c.setFillColor(rgb(halo).copy(alpha: a)!); p.c.fillEllipse(in: CGRect(x: x - rr, y: p.groundY - y - rr, width: rr * 2, height: rr * 2))
+            }
+            var dy = -r
+            while dy <= r { let half = (sqrt(max(0, r * r - dy * dy)) * 2).rounded() / 2; p.px(x - half, y + dy, half * 2, 1, c); dy += 1 }
+        }
+        switch light {
+        case .dawn: disc(x0 + 130, 13, 3, 0xFFD8A8, 0xFFC0A0, 0.3)
+        case .day: disc(x0 + 470, 25, 2.5, 0xFFFCEC, 0xFFF6D0, 0.25)
+        case .dusk: disc(x0 + 760, 12, 4, 0xFFA848, 0xFF8A3A, 0.35)
+        case .night:
+            for i in 0..<24 {
+                let tw = Int(now * 1.3 + Double(i) * 2.7) % 6 != 0
+                p.px(x0 + CGFloat(hash3(i, 6, 6) % 1000), 13 + CGFloat(hash3(i, 7, 7) % 16), 0.5, 0.5, 0xE8ECF4, tw ? 0.75 : 0.25)
+            }
+            disc(x0 + 640, 24, 2.5, 0xF2F0E4, 0xC8D4F0, 0.18)
+        }
+        if light != .night {
+            let (c1, c2): (UInt32, UInt32) = light == .day ? (0xFFFFFF, 0xD8E6F2) : light == .dawn ? (0xFCE0E0, 0xD8A8B8) : (0xFFC8A0, 0xC87A7A)
+            for k in 0..<4 {
+                let len = CGFloat([24, 18, 30, 20][k]), y = CGFloat([24, 27, 21, 25][k])
+                let cx = x0 + CGFloat((now * [1.1, 0.7, 1.4, 0.9][k] + Double(k) * 263).truncatingRemainder(dividingBy: 1100)) - 50
+                p.px(cx, y, len, 1.5, c2); p.px(cx + 2, y + 1, len - 4, 1.5, c1); p.px(cx + len * 0.25, y + 2.5, len * 0.4, 1.5, c1)
             }
         }
     }

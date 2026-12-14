@@ -327,6 +327,9 @@ struct WorldState: Equatable {
     var runeAwake = false          // desert: this time the steles wake, and every ruin's runes light in turn
     var teaT: Double?              // village: seconds into Claude's tea by the brazier
     var digT: Double?              // pirate: seconds into digging at the X
+    var buildT: Double?            // blocks: seconds into adding a block to the little tower
+    var towerBlocks = 0            // blocks: how high the little tower stands today (0...3)
+    var smeltT: Double?            // blocks: seconds into smelting ore at the furnace
     var eggT: Double?              // jungle: seconds into Claude checking the egg in the vat
     var eggHatch = false           // jungle: this time the egg hatches
     var hatched = false            // jungle: the baby dinosaur is about (the vat stands empty)

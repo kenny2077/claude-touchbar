@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, signFix
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -100,7 +100,6 @@ enum Mood: String, CaseIterable {
         case .noodles: return "Noodles (city)"
         case .vending: return "Vending machine (city)"
         case .arcade: return "Arcade (city)"
-        case .signFix: return "Fixing the sign (city)"
         case .pacing: return "Pacing"
         case .giggle: return "Giggle"
         case .hopHop: return "Hop hop"
@@ -133,7 +132,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .signFix]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -1020,27 +1019,6 @@ private func vendPose(_ t: Double) -> Pose {
     return p
 }
 
-/// City: a look up at the flickering sign, a reach and a tap; if it sparks, a start back, then a hop of joy
-/// as the street changes colour; if not, a nod.
-private func signPose(_ t: Double, spark: Bool) -> Pose {
-    var p = Pose(); breathe(&p, t)
-    p.eyeDX = 3; p.eyeDY = -4
-    if t < 1.1 { blink(&p, t); return p }
-    if t < Neon.tap + 0.2 {
-        let k = CGFloat(power2Out(seg(t, 1.1, Neon.tap))), bump = CGFloat(max(0, 1 - abs(t - Neon.tap) / 0.1))
-        p.rArm.rot = -125 * k + 12 * bump; p.rArmReach = 5 * k; p.eyes = .focused
-        return p
-    }
-    if spark {
-        if t < Neon.wave + 0.5 { p.eyes = .wide; p.bodyDX = -3; p.lArm.rot = 40; p.rArm.rot = -40; return p }
-        var h = happyPose(t - Neon.wave - 0.5); h.eyeDY = -3; return h
-    }
-    let k = CGFloat(1 - power2Out(seg(t, Neon.tap + 0.2, Neon.tap + 0.6)))
-    p.rArm.rot = -125 * k; p.rArmReach = 5 * k
-    if t > 2.4 && t < 2.9 { p.bodyDY = 2 * CGFloat(sin((t - 2.4) / 0.5 * .pi)); p.eyeDY = -2 }   // a nod
-    return p
-}
-
 /// City: playing an arcade cabinet: hands on the buttons, a little hop on a win every 5 s.
 private func arcadePose(_ t: Double) -> Pose {
     var p = Pose()
@@ -1643,8 +1621,6 @@ enum Renderer {
         case .arcade:
             drawMascot(c, arcadePose(t))
 
-        case .signFix:
-            drawMascot(c, signPose(t, spark: sc.world.signSpark))
 
         case .visiting, .climbing, .reading, .roverRide:   // only seen on the way in / out
             drawMascot(c, standPose(t))

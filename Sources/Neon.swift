@@ -5,14 +5,12 @@ import Foundation
 // night: a violet evening, a blue-black deep night, mist before dawn. Three ranges of towers with lit windows and red
 // beacons, a giant stepped tower with light bands, lanes of flying cars, picture signs (no words) that move and now
 // and then flicker, a hologram koi swimming over the roofs. Rain that splashes on wet asphalt that mirrors the neon,
-// steam from a manhole. Crates, a slim neon tower, Claude's apartment, a street sign that keeps
-// flickering, the vending machine, the arcade, the capsule hotel.
+// steam from a manhole. Crates, a slim tower, Claude's container home, the vending machine, the arcade, the capsule hotel.
 
-/// The broken sign Claude fixes, and the timing of the act (seconds into it).
+/// Where things stand in the city, and its neon colours.
 enum Neon {
-    static let signX: CGFloat = 410, manholeX: CGFloat = 520
-    static let tap = 1.6, wave = 2.4
-    /// The four neon colours; the street's palette turns by `shift` after a spark.
+    static let manholeX: CGFloat = 520
+    /// The four neon colours.
     static let colours: [UInt32] = [0xE84FA8, 0x4FD8E8, 0xE8C23D, 0x8FE8A8]
 }
 
@@ -21,24 +19,18 @@ private enum Cz {
 }
 
 extension Scenery {
-    /// Neon colour `i` at stage x: while a colour wave runs out from the sign, places it has not reached keep the old palette.
-    private static var cityX0: CGFloat = 0
-    private static func neon(_ i: Int, _ x: CGFloat, _ w: WorldState) -> UInt32 {
-        var s = w.neonShift
-        if w.signSpark, let e = w.signT, e >= Neon.wave, abs(x - cityX0 - Neon.signX) > CGFloat(e - Neon.wave) * 500 { s -= 1 }
-        return Neon.colours[((i + s) % 4 + 4) % 4]
-    }
+    /// Neon colour `i` (the street's four colours in turn).
+    private static func neon(_ i: Int, _ x: CGFloat, _ w: WorldState) -> UInt32 { Neon.colours[i % 4] }
 
     // MARK: The world
 
     static func cyber(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
         let X = World.fixedX, light = Pirate.light, now = Pirate.clock
-        cityX0 = x0
         citySky(p, x0, light, w, t, now)
         put(p, sprite("c.street", 1004, 1.5) { q in                                                           // wet asphalt
             for i in 0..<1004 { q.px(CGFloat(i), 0, 1, 1.5, hash3(i, 2, 2) % 5 == 0 ? 0x1C1E28 : 0x14161E) }
         }, x0, -1.5)
-        for (k, rx) in [120.0, 300, 410, 600, 680, 775, 900].enumerated() {                                     // the neon mirrored in it
+        for (k, rx) in [120.0, 300, 600, 680, 775, 900].enumerated() {                                     // the neon mirrored in it
             let c = neon(k, x0 + CGFloat(rx), w)
             for j in 0..<5 { p.px(x0 + CGFloat(rx) - 5 + CGFloat(j) * 2.5 + CGFloat(sin(t * 3 + Double(j + k))) * 0.5, -1.5, 1, 1.5, c, 0.35 - CGFloat(j % 2) * 0.12) }
         }
@@ -50,7 +42,6 @@ extension Scenery {
         if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
         slimTower(p, x0 + X[.tree]!, w, t)
         apartment(p, x0 + X[.cottage]! - 32, w, t)
-        signPost(p, x0 + Neon.signX, w, t)
         steam(p, x0 + Neon.manholeX, 0, t, 0.6)
         p.px(x0 + Neon.manholeX - 4, -0.5, 8, 0.5, 0x3A3E48); p.px(x0 + Neon.manholeX - 3, -0.5, 1, 0.5, 0x5A5E6A)
         vending(p, x0 + X[.vending]!, w, t)
@@ -235,22 +226,6 @@ extension Scenery {
         p.px(hx + 46, 27, 0.6, 3, 0x6E747A); p.px(hx + 45, 29, 2.5, 0.5, 0x6E747A)                                // antenna
         p.px(hx + 34, 27, 3, 1, 0x4A505A); p.px(hx + 34.5, 28, 2, 1, 0xF2D08A, 0.9); p.px(hx + 33, 27, 5, 3, 0xF2D08A, 0.12)   // the lamp
         homeState(p, hx, w, t, windows: [24.5, 45], wy: 3, chimney: (40, 27))
-    }
-
-    /// The broken sign on its post: a blade with a picture of a bowl and chopsticks that flickers and buzzes until
-    /// Claude gives it a tap; one time in twenty it sparks and every sign in the street changes colour.
-    private static func signPost(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
-        p.px(x - 0.5, 0, 1.5, 27, 0x4A505A); p.px(x - 0.5, 0, 0.5, 27, 0x6E747A); p.px(x - 2, 0, 4, 1, 0x3A3E48); p.px(x, 26, 3, 0.5, 0x6E747A)
-        let c = neon(2, x, w), e = w.signT ?? -1
-        let flicker = !w.signOK && !(e >= Neon.tap) && (hash3(Int(t * 12), 5, 5) % 3 == 0 || Int(t * 2) % 5 == 0)
-        let a: CGFloat = flicker ? 0.15 : 1, bx = x + 1, by: CGFloat = 15
-        p.px(bx, by, 8, 11, 0x0A0A14); p.px(bx, by, 8, 0.5, c, a); p.px(bx, by + 10.5, 8, 0.5, c, a); p.px(bx + 7.5, by, 0.5, 11, c, a); p.px(bx, by, 0.5, 11, c, a)
-        p.px(bx + 2, by + 3, 4, 1, c, a); p.px(bx + 1.5, by + 4, 5, 1, c, a); p.px(bx + 2.5, by + 5, 0.5, 3, c, a); p.px(bx + 4.5, by + 5, 0.5, 4, c, a)   // a bowl, chopsticks
-        p.px(bx - 1, by - 1, 10, 13, c, 0.1 * a)
-        if w.signSpark && e >= Neon.tap && e < Neon.wave + 0.4 {                                                 // sparks
-            let u = CGFloat((e - Neon.tap) / (Neon.wave + 0.4 - Neon.tap))
-            for k in 0..<7 { let a2 = Double(k) / 7 * 2 * .pi; p.px((bx + 4 + CGFloat(cos(a2)) * 7 * u).rounded(), (20 + CGFloat(sin(a2)) * 5 * u - 6 * u * u).rounded(), 0.6, 0.6, k % 2 == 0 ? 0xFFF4B0 : 0xF2A33C, 1 - u) }
-        }
     }
 
     /// The vending machine: a lit panel of drinks in rows, buttons, a coin slot, the tray where a can drops.

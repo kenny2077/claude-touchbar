@@ -736,15 +736,6 @@ func testWorldSpecials() {
     let (c, _, _) = seen(.cyber)
     check(c.contains(.noodles) && c.contains(.vending) && c.contains(.arcade) && c.contains(.visiting) && !c.contains(.fishing),
           "city: noodles, vending machine, arcade, a home to visit; no fishing")
-    check(c.contains(.signFix), "city: fixing the flickering sign")
-    let cd = Director(seed: 4); cd.theme = .cyber; cd.preview(.signFix, now: 0)
-    var ct = 0.0
-    while ct < 3 { ct += 0.1; _ = cd.update(.idle, now: ct) }
-    check(cd.update(.idle, now: ct).world.signOK, "city: a tap and the sign works again")
-    while cd.update(.idle, now: ct).mood == .signFix { ct += 0.1 }
-    var again = false
-    for _ in 0..<5000 { ct += 0.1; if cd.update(.idle, now: ct).mood == .signFix { again = true } }
-    check(!again, "city: no fixing a sign that works")
     let fs = Director(seed: 1); fs.theme = .village; fs.fixedSeason = .spring; fs.clock(hour: 14)
     check(fs.update(.idle, now: 0.1).world.season == .spring, "a season picked in the menu holds all day")
     fs.fixedSeason = nil

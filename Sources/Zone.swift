@@ -182,7 +182,6 @@ extension Scenery {
         let lit = Int(Pirate.clock / 40) % 3
         p.px(bx + 4 + CGFloat(lit) * 9, 6 + 8 * CGFloat(lit % 2 + 1) - 1, 5, 4, 0xE8C27A, 0.45)                   // a lit window somewhere
         p.px(bx + 38, 0, 5, 7, 0x161616); p.px(bx + 36, 7, 9, 1, 0x6A6A64)                                          // the door, its canopy
-        glyph(p, bx + 47, 2.5, 0.75)                                                                                // a mark by the entrance
         let mx = bx + 65, my: CGFloat = 21                                                                           // the marked room
         let fl = 0.55 + 0.35 * CGFloat(hash3(Int(t * 7), 9, 9) % 3) / 2
         p.px(mx, my, 5, 4, 0x2A0A08); p.px(mx, my, 5, 4, 0xC83A2A, 0.35 * fl); p.px(mx + 1.5, my + 1, 2, 2, 0x8A2A22, 0.9)   // red light, a mark on the far wall
@@ -281,7 +280,7 @@ extension Scenery {
         else { p.px(x - 6, y + 7, 12, 1, Zz.oliveHi) }
     }
 
-    /// Home: a Quonset hut seen end on: a half-round shell of corrugated iron (rust streaks), a plank end wall with a
+    /// Home: a Quonset hut seen end on: a half-round shell of corrugated iron, a plank end wall with a
     /// door and two windows, a lamp over the door, sandbags along its foot, an aerial.
     private static func quonset(_ p: Pen, _ hx: CGFloat, _ w: WorldState, _ t: Double) {
         let hd = shake(w, .cottage)
@@ -291,7 +290,6 @@ extension Scenery {
             guard r <= 1 else { return nil }
             if r > 0.8 {                                                                                    // the corrugated shell
                 let rib = Int((atan2(v, u) * 30).rounded()) % 2 == 0
-                if yu < 14 && hash3(x, yu / 3, 5) % 7 == 0 { return 0x6A4A32 }                               // rust streaks
                 return u < 0 ? (rib ? 0x8A9086 : 0x6E746C) : (rib ? 0x6E746C : 0x585E58)
             }
             if yu == 0 { return 0x4A4A44 }
@@ -304,7 +302,6 @@ extension Scenery {
         p.px(hx + 40, 23, 0.6, 6, 0x3A3E42); p.px(hx + 40, 29, 1, 1, Int(t) % 3 == 0 ? 0xE8463D : 0x4A2020)            // aerial
         for k in 0..<4 { p.px(hx + 46 + CGFloat(k) * 4, 0, 4, 2.5, k % 2 == 0 ? Zz.sand : Zz.sandLo); p.px(hx + 46 + CGFloat(k) * 4, 2, 4, 0.5, Zz.sandHi) }   // sandbags
         for k in 0..<2 { p.px(hx + 50 + CGFloat(k) * 4, 2.5, 4, 2.5, k == 0 ? Zz.sand : Zz.sandLo); p.px(hx + 50 + CGFloat(k) * 4, 4.5, 4, 0.5, Zz.sandHi) }
-        glyph(p, hx + 22.5, 3, 0.8)                                                                                // a cult mark on the end wall
         homeState(p, hx, w, t, windows: [30, 44], chimney: (40, 24))
     }
 

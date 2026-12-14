@@ -829,6 +829,26 @@ func testWorldSpecials() {
     check(plain > 40 && rares.isSubset(of: [1, 2]), "zone: most searches turn up odds and ends, now and then a gold chain or a graphics card (\(plain) plain, \(rares))")
     let xd = Director(seed: 3); xd.theme = .zone; xd.preview(.extract, now: 0)
     check(xd.update(.idle, now: 0.1).world.extracting, "zone: the big pack goes on for the way out")
+    // The abandoned lab: the tanks (now and then the thing inside opens its eye), the terminal, the bench.
+    let (lm, _, _) = seen(.biolab)
+    check(lm.contains(.tankCheck) && lm.contains(.terminal) && lm.contains(.mixing) && !lm.contains(.fishing) && !lm.contains(.warming) && !lm.contains(.eating),
+          "lab: the tanks, the terminal, the bench; no fishing, no fire, no fruit")
+    var eyes = 0, calm = 0
+    for seed in UInt64(1)...80 {
+        let ld = Director(seed: seed); ld.theme = .biolab
+        var lt = 0.0
+        while lt < 900 {
+            lt += 0.1
+            if Int(lt * 10) % 3000 == 0 { ld.longPress(x: 500, now: lt) }
+            let s = ld.update(.idle, now: lt)
+            if s.mood == .tankCheck, s.world.tankT != nil { if s.world.tankEye { eyes += 1 } else { calm += 1 }; break }
+        }
+    }
+    check(calm > 40 && eyes < 15, "lab: the thing in the tank only now and then opens its eye (\(eyes) of \(eyes + calm))")
+    let termD = Director(seed: 4); termD.theme = .biolab; termD.preview(.terminal, now: 0)
+    var tt2 = 0.0, unlocked = false
+    while tt2 < 5 { tt2 += 0.1; if let e = termD.update(.idle, now: tt2).world.termT, e >= Biolab.unlock { unlocked = true } }
+    check(unlocked, "lab: the terminal unlocks the isolation door")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

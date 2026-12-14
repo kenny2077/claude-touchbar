@@ -75,7 +75,8 @@ final class Director {
         (.sneaking, 2), (.swordPull, 3), (.gazing, 3),       // the dungeon
         (.noodles, 3), (.vending, 2), (.arcade, 2),          // the neon city
         (.skiing, 3), (.gondola, 2),                         // the alpine summit
-        (.looting, 3), (.tinkering, 2), (.extract, 2)]      // the extraction zone
+        (.looting, 3), (.tinkering, 2), (.extract, 2),       // the extraction zone
+        (.tankCheck, 3), (.terminal, 2), (.mixing, 2)]      // the abandoned lab
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
     static var maxX: CGFloat { World.maxX }
@@ -85,6 +86,7 @@ final class Director {
     static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5, mineFor = mineBreak + 1.8
     static let slideSpeed: CGFloat = 46, slideCrouch = 0.7, runeFor = 4.6, runeAwakeFor = 8.2
     static let lootFor = 5.2, lootRareFor = 7.2
+    static let tankFor = 5.0, tankEyeFor = 6.6, termFor = 6.0, mixFor = 4.6
     static let climbFor = 3.2, auroraOdds: UInt64 = 20
     static let feedFor = 6.2, feedTurtleFor = 8.6
     static let buildFor = 3.8, smeltFor = 6.0
@@ -248,6 +250,9 @@ final class Director {
         case .firecracker: return Plan(mood: m, prop: nil, stand: 420, facing: 1, duration: Self.firecrackerFor)
         case .watching: return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: randomDuration(15, 30))
         case .listening: return Plan(mood: m, prop: nil, stand: World.fixedX[.dish]! - 34, facing: 1, duration: randomDuration(10, 16))
+        case .tankCheck: return Plan(mood: m, prop: nil, stand: Biolab.tankX - 46, facing: 1, duration: Self.tankFor)
+        case .terminal: return Plan(mood: m, prop: nil, stand: Biolab.termX - 22, facing: 1, duration: Self.termFor)
+        case .mixing: return Plan(mood: m, prop: nil, stand: Biolab.benchX - 20, facing: 1, duration: Self.mixFor)
         case .looting: return Plan(mood: m, prop: nil, stand: Zone.crateX - 22, facing: 1, duration: Self.lootFor)
         case .tinkering: return Plan(mood: m, prop: nil, stand: Zone.benchX - 12, facing: 1, duration: randomDuration(8, 12))
         case .extract: return Plan(mood: m, prop: .gate, stand: World.fixedX[.gate]!, facing: nil, duration: randomDuration(20, 40))
@@ -341,6 +346,7 @@ final class Director {
         case .roverRide: return world.theme == .moon
         case .gondola, .skiing: return world.theme == .alpine
         case .looting, .tinkering: return world.theme == .zone
+        case .tankCheck, .terminal, .mixing: return world.theme == .biolab
         case .extract: return World.has(.gate)
         case .moonJump: return world.theme == .moon
         case .scanning: return World.has(.scanner)
@@ -387,6 +393,11 @@ final class Director {
             world.lootT = 0; world.lootRare = preview == nil && rng.next() % 20 == 0 ? 1 + Int(rng.next() % 2) : 0
             if world.lootRare > 0 { actEnd = now + Self.lootRareFor }
         case .tinkering: world.benchOn = true
+        case .tankCheck:                                    // one time in twenty, the thing opens its eye
+            world.tankT = 0; world.tankEye = preview == nil && rng.next() % 20 == 0
+            if world.tankEye { actEnd = now + Self.tankEyeFor }
+        case .terminal: world.termT = 0
+        case .mixing: world.mixT = 0
         case .sandSlide, .skiing: world.slideT = 0; world.slideLand = nil; world.slideTumble = rng.next() % (p.mood == .skiing ? 20 : 4) == 0   // a roll; on skis, a big trick
         case .activating:                                   // one time in twenty the steles wake
             world.runeT = 0; world.runeAwake = rng.next() % 20 == 0
@@ -424,7 +435,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.tankT = nil; world.tankEye = false; world.termT = nil; world.mixT = nil; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -473,6 +484,9 @@ final class Director {
         if let c = world.smeltT { world.smeltT = c + dt }
         if let c = world.feedT { world.feedT = c + dt }
         if let c = world.lootT { world.lootT = c + dt }
+        if let c = world.tankT { world.tankT = c + dt }
+        if let c = world.termT { world.termT = c + dt }
+        if let c = world.mixT { world.mixT = c + dt }
         world.extracting = act == .extract && world.theme == .zone
         if let a = world.auroraT { world.auroraT = a + dt >= Alpine.auroraFor || world.theme != .alpine ? nil : a + dt }
         if let e = world.eggT {                                  // the baby hops out of the vat and comes along
@@ -689,7 +703,7 @@ final class Director {
         for (kind, at) in surpriseNext where now >= at {
             let ok: Bool, th = world.theme
             switch kind {
-            case _ where th == .dungeon || th == .desert || th == .factory || th == .zone: ok = false   // underground, the open desert, indoors, the zone
+            case _ where th == .dungeon || th == .desert || th == .factory || th == .zone || th == .biolab: ok = false   // underground, the open desert, indoors, the zone, the lab
             case .star: ok = (world.night || th == .moon) && th != .ocean && th != .cyber
             case .ufoTake: ok = World.hasBall && !world.ballHeld && !world.ballTaken && act != .kicking && act != .juggling && activity == .idle
             case .balloon, .plane: ok = th != .moon && th != .ocean

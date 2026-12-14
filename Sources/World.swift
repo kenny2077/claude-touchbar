@@ -39,6 +39,7 @@ enum World {
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
         .alpine: [.hedge: 40, .tree: 150, .cottage: 290, .dune: 455, .garage: 600, .tent: 840, .campfire: 945],
         .zone: [.hedge: 40, .tree: 145, .cottage: 270, .campfire: 805, .gate: 935],
+        .biolab: [.hedge: 40, .tree: 135, .cottage: 265],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
     static var fixedX: [Prop: CGFloat] { layouts[layout]! }
@@ -46,9 +47,9 @@ enum World {
     /// Worlds with a ball to play with.
     static var hasBall: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
-    static var hasPet: Bool { [.riverside, .pirate, .alpine, .zone].contains(layout) }
+    static var hasPet: Bool { [.riverside, .pirate, .alpine, .zone, .biolab].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
-    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone].contains(layout) }
+    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .biolab].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
     static var hasFire: Bool { [.riverside, .pirate, .jungle, .alpine, .zone].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
@@ -62,13 +63,14 @@ enum World {
         case .cyber: w[.tree] = 40; w[.tent] = 56
         case .alpine: w[.tree] = 40; w[.hedge] = 40; w[.garage] = 30; w[.tent] = 44
         case .zone: w[.hedge] = 44; w[.tree] = 30; w[.campfire] = 16
+        case .biolab: w[.hedge] = 40; w[.tree] = 24
         default: break
         }
         return w
     }
     static var doorX: CGFloat { fixedX[.cottage]! - (layout == .ocean ? 0 : 15) }  // the home's door: on its left side; the sea station's hatch is in the middle
     static let snowmanX: CGFloat = 215                    // winter only, between the football field and the tree
-    static var catX: CGFloat { fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps
+    static var catX: CGFloat { layout == .biolab ? fixedX[.cottage]! - 45 : fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps (the lab mouse: by the office)
     static var xmasX: CGFloat { fixedX[.cottage]! + 50 }  // Christmas tree, right of the home
     static var pumpkinX: CGFloat { fixedX[.cottage]! - 45 }   // Halloween, left of the home
     static var potX: CGFloat { fixedX[.cottage]! - 29 }   // the boot flower pot, left of the door
@@ -140,7 +142,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone
+    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, biolab
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -156,6 +158,7 @@ enum WorldTheme: String, CaseIterable {
         case .factory: return "Factory floor"
         case .alpine: return "Alpine summit"
         case .zone: return "Extraction zone"
+        case .biolab: return "Abandoned lab"
         }
     }
     /// Only these worlds turn through the four seasons; the others keep one look.
@@ -341,6 +344,10 @@ struct WorldState: Equatable {
     var buildT: Double?            // blocks: seconds into adding a block to the little tower
     var towerBlocks = 0            // blocks: how high the little tower stands today (0...3)
     var smeltT: Double?            // blocks: seconds into smelting ore at the furnace
+    var tankT: Double?             // lab: seconds into Claude checking the culture tanks
+    var tankEye = false            // lab: this time the thing in the tank opens its eye
+    var termT: Double?             // lab: seconds into Claude at the terminal (it unlocks the isolation door)
+    var mixT: Double?              // lab: seconds into Claude mixing at the bench
     var lootT: Double?             // zone: seconds into searching the supply crates
     var lootRare = 0               // zone: this search turns up something rare (1 a gold chain, 2 a graphics card)
     var benchOn = false            // zone: Claude is at the workbench

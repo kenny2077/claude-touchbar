@@ -3,16 +3,18 @@ import Foundation
 
 // MARK: Extraction zone, in big pixels (one texel = 1 pt) with selective outlines, lit from the upper left. An
 // abandoned industrial military area in grey-green, rust and concrete, with army green and hazard yellow. The sky
-// follows the real hour: cold mist at dawn, an overcast day, a rust-red dusk, a dark night where the searchlight and
-// the fire show. Far off, a dead factory (stacks, sheds, tanks), pylons and power lines, low fog. Sandbags to hide
-// behind, a watchtower, a Quonset hut (home), a checkpoint whose barrier lifts as Claude passes, supply crates to
-// search, a rusted armoured car with grass on it, a workbench, a burning oil drum, the extraction gate. Crows, a stray
-// dog, drizzle now and then, a flare rising far off. No guns anywhere.
+// follows the real hour: cold mist at dawn, an overcast day, a rust-red dusk, a dark night where the fire and the
+// candles show. Far off, a dead factory (stacks, sheds), pylons and power lines, low fog. A rusting van to hide
+// behind, a panel dormitory (its top-floor end room marked by the cult), a ritual circle, a Quonset hut (home), a
+// checkpoint whose barrier lifts as Claude passes, supply crates, a radio post, a workbench and an armory display, a
+// burning oil drum, the extraction gate; now and then an airdrop. Crows, a stray dog, drizzle, a far flare. The
+// guns only ever sit in their cabinet.
 
 /// Where things stand in the zone (stage points), and the timing of a search (seconds into it).
 enum Zone {
-    static let checkX: CGFloat = 372, crateX: CGFloat = 470, carX: CGFloat = 590, benchX: CGFloat = 700
-    static let lid = 0.6, find = 3.6
+    static let ritualX: CGFloat = 212, checkX: CGFloat = 372, crateX: CGFloat = 470, dropX: CGFloat = 532, radioX: CGFloat = 592
+    static let benchX: CGFloat = 690, armoryX: CGFloat = 752
+    static let lid = 0.6, find = 3.6, dropFall = 18.0
 }
 
 private enum Zz {
@@ -37,12 +39,15 @@ extension Scenery {
             for px in [200.0, 430, 655, 870] { q.px(CGFloat(px), 1, 14, 0.5, 0x3A4048) }                      // puddles
         }, x0, -1.5)
         if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
-        watchtower(p, x0 + X[.tree]!, w, t, light)
+        dormitory(p, x0 + X[.tree]!, w, t)
+        ritualCircle(p, x0 + Zone.ritualX, t)
         quonset(p, x0 + X[.cottage]! - 32, w, t)
         checkpoint(p, x0 + Zone.checkX, w, t)
-        armouredCar(p, x0 + Zone.carX, t)
+        radioPost(p, x0 + Zone.radioX, w, t)
         supplyCrates(p, x0 + Zone.crateX, w, t)
         workbench(p, x0 + Zone.benchX, w, t)
+        armory(p, x0 + Zone.armoryX, w, t)
+        airdrop(p, x0, w, t)
         oilDrumFire(p, x0 + X[.campfire]!, w, t)
         extractionGate(p, x0 + X[.gate]!, w, t)
         let fog = CGFloat(0.5 + 0.5 * sin(now * 0.02))                                                        // low fog drifting
@@ -118,46 +123,197 @@ extension Scenery {
         }
     }
 
-    /// The hiding spot: a wall of sandbags laid like bricks, seams and sags, the top row lit.
-    static func sandbags(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
+    /// The hiding spot: an old Soviet "loaf" van, faded olive and rusting on flat tyres, a spare wheel on its back.
+    static func loafVan(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
         let dx = shake(w, .hedge)
-        put(p, pixelArt("ez.sandbags", 44, 19) { x, y in
-            let yu = 18 - y, row = yu / 3, off = (row % 2) * 4, bx = (x + off) % 8, inRow = yu % 3
-            let half = 22 - Double(row) * 1.5
-            guard abs(Double(x) - 21.5) <= half else { return nil }
-            if bx == 0 || inRow == 0 && (bx == 1 || bx == 7) { return Zz.sandLo }                           // seams between bags
-            if inRow == 2 { return row == 5 || bx < 4 ? Zz.sandHi : Zz.sand }                                 // the bulging top of each bag
-            if inRow == 1 && bx == 4 { return 0x8E8258 }                                                     // a stitch
-            return Zz.sand
-        }, cx - 22 + dx)
+        put(p, pixelArt("ez.van", 42, 19) { x, y in
+            let yu = 18 - y, fx = Double(x)
+            let dy = Double(yu - 2)
+            for wx in [9.0, 32] {                                                                                    // flat tyres
+                let ddx = fx - wx
+                guard ddx * ddx + dy * dy * 1.3 <= 10 else { continue }
+                let hub: Bool = abs(ddx) < 1.2 && abs(dy) < 1.5
+                return hub ? UInt32(0x6E7276) : (yu == 0 ? UInt32(0x161616) : UInt32(0x242424))
+            }
+            if x <= 1 && yu >= 5 && yu <= 11 { return x == 0 ? 0x2A2A2A : 0x3A3A3A }                           // the spare wheel
+            let top = 17 - (fx < 6 ? (6 - fx) * 0.5 : fx > 36 ? (fx - 36) * 0.8 : 0)
+            guard x >= 2 && x <= 41 && Double(yu) <= top && yu >= 2 else { return nil }
+            if yu >= 10 && yu <= 14 && ((x >= 6 && x <= 12) || (x >= 15 && x <= 21) || (x >= 24 && x <= 29)) { return yu == 14 ? 0x2A2E2A : 0x1A201E }   // side windows
+            if yu >= 9 && yu <= 15 && x >= 35 && x <= 39 { return 0x24302C }                                      // the windscreen
+            if hash3(x, yu, 7) % 23 == 0 || yu < 4 && hash3(x, 1, 7) % 3 == 0 { return Zz.rust }
+            if yu == 7 { return 0x5A6A4A }                                                                          // a waist line
+            return Double(yu) > top - 1.5 ? 0x8A9A72 : x < 6 ? 0x7A8A62 : 0x6A7A54
+        }, cx - 21 + dx)
+        p.px(cx + 17 + dx, 5, 2, 1, 0xC8C0A0, 0.6)                                                                  // a headlamp
     }
 
-    /// The tall thing: a watchtower: steel legs with braces, a ladder, a plank cabin with a tin roof, a searchlight
-    /// that sweeps (brighter at night); Claude's face shows in the cabin's window.
-    private static func watchtower(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double, _ light: Pirate.Light) {
-        let dx = shake(w, .tree, dur: 0.6)
-        put(p, pixelArt("ez.tower", 30, 28) { x, y in
-            let yu = 27 - y
-            if yu >= 26 { return x >= 0 && x <= 29 ? (yu == 27 ? 0x8A8E90 : 0x5E6266) : nil }               // the tin roof
-            if yu >= 17 {                                                                                    // the cabin
-                guard x >= 3 && x <= 26 else { return nil }
-                if yu == 17 { return 0x4A3A2A }
-                if x >= 10 && x <= 19 && yu >= 20 && yu <= 24 { return 0x1A1C20 }                            // its window
-                if x == 3 || x == 26 { return 0x4A3A2A }
-                return x % 3 == 0 ? 0x5A4630 : 0x6E5638
+    /// One of the cult's marks: a ring with a spine and a peak, three dots under it, in dried red-brown paint.
+    private static func glyph(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ a: CGFloat = 0.85) {
+        let rows = ["..###..", ".#.#.#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###..", ".......", "..#.#.#"]
+        for (r, row) in rows.enumerated() {
+            for (i, ch) in row.enumerated() where ch == "#" { p.px(x + CGFloat(i), y + CGFloat(rows.count - 1 - r), 1, 1, 0x8A2A22, a) }
+        }
+    }
+
+    /// The tall thing: a three-storey panel dormitory: concrete slabs with seams, rows of windows (some broken, some
+    /// boarded, a few lit), balconies, a slab canopy over the door, colour-block graffiti. Its top-floor end room is
+    /// the cult's marked room: marks painted round the window, candles on the sill, red light flickering inside.
+    private static func dormitory(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
+        let dx = shake(w, .tree, dur: 0.6), bx = cx - 38 + dx
+        put(p, pixelArt("ez.dorm", 76, 27) { x, y in
+            let yu = 26 - y
+            if yu == 26 { return x >= 1 && x <= 74 ? 0x5A5A56 : nil }                                                 // the roof edge
+            guard x >= 2 && x <= 73 else { return nil }
+            if yu < 2 { return 0x5A5A54 }
+            let floor = (yu - 2) / 8, inF = (yu - 2) % 8, bay = (x - 2) / 9, inB = (x - 2) % 9
+            if inF == 0 { return 0x6E6E68 }                                                                         // slab seams
+            if inB == 0 { return 0x7A7A74 }
+            if inF >= 3 && inF <= 6 && inB >= 2 && inB <= 6 {                                                      // windows
+                if floor == 0 && bay == 4 { return nil }                                                           // the doorway (drawn live)
+                if floor == 2 && bay == 7 { return nil }                                                           // the marked room (live)
+                let kind = hash3(bay, floor, 11) % 6
+                if kind == 0 { return (inB + inF) % 3 == 0 ? 0x1A1A1A : 0x2A2E30 }                                // broken
+                if kind == 1 { return inF % 2 == 0 ? 0x7A5A36 : 0x5A4026 }                                         // boarded up
+                return inF == 6 ? 0x4A4E52 : 0x1E2428
             }
-            if (x == 4 || x == 25) || (x == 5 || x == 24) && yu < 16 { return x < 15 ? Zz.steelHi : Zz.steelLo }   // legs
-            if yu == 8 && x > 4 && x < 25 { return Zz.steel }
-            if (x - 5 == yu % 8 * 20 / 8 || 24 - x == yu % 8 * 20 / 8) && yu < 16 && yu % 8 != 0 { return Zz.steelLo }   // braces
-            if x >= 13 && x <= 16 && yu < 17 { return x == 13 || x == 16 ? 0x6A6E72 : (yu % 2 == 0 ? 0x6A6E72 : nil) }   // the ladder
-            return nil
-        }, cx - 15 + dx)
-        let a = sin(t * 0.4) * 0.8, lx = cx + 13 + dx, ly: CGFloat = 26                                       // the searchlight
-        p.px(lx - 1, ly, 3, 2, 0x3A3E42); p.px(lx + 1.5, ly + 0.5, 1, 1, 0xF7F0C8)
-        let reach: CGFloat = 60, ex = lx + CGFloat(cos(a)) * reach, ey = ly - CGFloat(abs(sin(a))) * 4 - 22
-        let bright: CGFloat = light == .night ? 0.22 : light == .dusk ? 0.12 : 0.05
-        p.poly([(lx + 2, ly + 1.5), (lx + 2, ly + 0.5), (ex, max(0, ey)), (ex + 14, max(0, ey + 4))], 0xF7F0C8, bright)
-        if w.inside == .tree && w.peek { face(p, cx - 4 + dx, 20, w: 8, h: 4) }
+            if floor == 1 && inF <= 1 && inB >= 1 { return 0x4A4E52 }                                                // balcony slabs
+            if floor == 0 && inF >= 1 && inF <= 2 && (bay == 1 || bay == 6) { return [0xC8642A, 0x4A7AC8, 0xC8C23A][(x / 3) % 3] }   // graffiti blocks
+            return (x + yu) % 7 == 0 ? 0x8E8E86 : x < 6 ? 0x9A9A92 : 0x86867E
+        }, bx)
+        for k in 0..<8 where k != 4 { p.px(bx + 3 + CGFloat(k) * 9, 10.5, 7, 0.5, 0x5A5E62) }                     // balcony rails
+        let lit = Int(Pirate.clock / 40) % 3
+        p.px(bx + 4 + CGFloat(lit) * 9, 6 + 8 * CGFloat(lit % 2 + 1) - 1, 5, 4, 0xE8C27A, 0.45)                   // a lit window somewhere
+        p.px(bx + 38, 0, 5, 7, 0x161616); p.px(bx + 36, 7, 9, 1, 0x6A6A64)                                          // the door, its canopy
+        glyph(p, bx + 47, 2.5, 0.75)                                                                                // a mark by the entrance
+        let mx = bx + 65, my: CGFloat = 21                                                                           // the marked room
+        let fl = 0.55 + 0.35 * CGFloat(hash3(Int(t * 7), 9, 9) % 3) / 2
+        p.px(mx, my, 5, 4, 0x2A0A08); p.px(mx, my, 5, 4, 0xC83A2A, 0.35 * fl); p.px(mx + 1.5, my + 1, 2, 2, 0x8A2A22, 0.9)   // red light, a mark on the far wall
+        for (k, (gx, gy)) in [(-1.5, 20.0), (5.5, 20.5), (-1.5, 23.5), (5.5, 24), (1, 25.5), (3.5, 25.5)].enumerated() {   // marks round the frame
+            p.px(mx + CGFloat(gx), CGFloat(gy), 1, k < 4 ? 1.5 : 1, 0x8A2A22, 0.85)
+        }
+        for k in 0..<3 { p.px(mx + 0.5 + CGFloat(k) * 1.8, my - 1, 0.6, 1, 0xE8E0C8); p.px(mx + 0.5 + CGFloat(k) * 1.8, my, 0.6, 0.6, 0xF2C14E, fl) }   // candles on the sill
+        p.px(mx - 2, my - 2, 9, 8, 0xC83A2A, 0.08 * fl)
+        if w.inside == .tree && w.peek { face(p, bx + 22, 22, w: 6, h: 3) }
+        for k in 0..<2 { p.px(bx + 10 + CGFloat(k) * 40, 27, 0.6, 3, 0x3A3E42) }                                     // aerials on the roof
+    }
+
+    /// The ritual circle by the dorm: a chalk ring on the ground ringed with candles, a mark drawn inside it, a pole
+    /// with antlers tied at its top; the candles glow brighter after dark.
+    private static func ritualCircle(_ p: Pen, _ x: CGFloat, _ t: Double) {
+        let night = Pirate.light == .night || Pirate.light == .dusk
+        for k in 0..<24 {
+            let a = Double(k) / 24 * 2 * .pi
+            p.px((x + CGFloat(cos(a)) * 12).rounded(), sin(a) > 0 ? 0.5 : 0, 1, 0.5, 0xE8E4D8, 0.95)                   // the chalk ring
+        }
+        p.px(x - 6, 0.4, 12, 0.4, 0x8A2A22, 0.8); p.px(x - 0.5, 0, 1, 1, 0x8A2A22, 0.8)                            // a mark inside
+        for (k, cxo) in [-12.0, -7, 0, 7, 12].enumerated() {                                                         // candles
+            let cx = x + CGFloat(cxo), f = 0.6 + 0.4 * CGFloat(hash3(Int(t * 8), k, 4) % 3) / 2
+            p.px(cx - 0.5, 0, 1, 2 + CGFloat(k % 2), 0xE8E0C8)
+            p.px(cx - 0.5, 2 + CGFloat(k % 2), 1, 1, 0xF2C14E, f); p.px(cx - 0.25, 3 + CGFloat(k % 2), 0.5, 0.5, 0xFFF0B0, f)
+            if night { p.px(cx - 2, 1, 4, 4, 0xF2A33C, 0.12 * f) }
+        }
+        let px = x + 15                                                                                              // the pole with antlers
+        p.px(px, 0, 1, 11, 0x5A4030); p.px(px - 1, 10, 3, 1, 0x5A4030)
+        for (s, k) in [(-1.0, 0), (1, 1)] as [(CGFloat, Int)] {
+            p.px(px + s * 1.5, 11, 1, 2, 0xD8CCB0); p.px(px + s * 2.5, 13, 1, 2, 0xD8CCB0); p.px(px + s * 3.5, 14.5, 1, 1.5, 0xD8CCB0)
+            p.px(px + s * 1.5 + (k == 0 ? -1 : 1), 13.5, 1, 1, 0xD8CCB0)
+        }
+        p.px(px - 0.5, 8, 2, 1.5, 0x8A2A22, 0.8)                                                                     // a rag tied on
+    }
+
+    /// The radio post: a folding table with a big field radio (dials, a waveform on its screen), a rugged laptop,
+    /// headphones hung on the side; a mast with guy wires and a blinking light.
+    private static func radioPost(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
+        let busy = w.radioT != nil
+        p.px(x - 16, 0, 1, 8, 0x3A3E42); p.px(x + 14, 0, 1, 8, 0x3A3E42); p.px(x - 17, 8, 33, 1.5, 0x5A5E50); p.px(x - 17, 9, 33, 0.5, 0x7A7E6A)   // the table
+        put(p, pixelArt("ez.radio", 14, 8) { xx, y in
+            let yu = 7 - y
+            if xx >= 2 && xx <= 7 && yu >= 3 && yu <= 6 { return nil }                                               // its screen (live)
+            if yu == 7 { return Zz.oliveHi }
+            if yu == 1 && (xx == 9 || xx == 12) || yu == 4 && (xx == 10 || xx == 12) { return 0x1A1A1A }            // dials
+            return xx == 0 ? Zz.oliveHi : xx == 13 ? Zz.oliveLo : Zz.olive
+        }, x - 15, 9.5)
+        p.px(x - 13, 12.5, 6, 4, 0x061208)
+        for k in 0..<6 {                                                                                              // the waveform
+            let h = CGFloat(abs(sin(t * (busy ? 9 : 2) + Double(k) * 1.3))) * (busy ? 3 : 1.2) + 0.5
+            p.px(x - 13 + CGFloat(k), 12.5 + (4 - h) / 2, 1, h, 0x6FF2A0, 0.9)
+        }
+        p.px(x - 15, 17.5, 1, 4, 0x2A2E30)                                                                          // its whip aerial
+        p.px(x + 2, 9.5, 10, 1, 0x4A4E52); p.px(x + 3, 10.5, 8, 6, 0x3A3E42); p.px(x + 4, 11.5, 6, 4, 0x0C1418)     // the laptop
+        for row in 0..<3 { p.px(x + 4.5, 14.5 - CGFloat(row) * 1.2, 2 + CGFloat(hash3(Int(t * (busy ? 5 : 0.5)) + row, 2, 2) % 4), 0.6, 0x6FF2A0, 0.8) }
+        if !busy { p.px(x + 15, 5, 3, 3, 0x2A2A2A); p.px(x + 15.5, 8, 2, 1, 0x2A2A2A) }                             // headphones hung up
+        let mx = x + 22                                                                                              // the mast
+        p.px(mx, 0, 1, 26, 0x4A4E52); p.px(mx - 3, 26, 7, 0.6, 0x4A4E52); p.px(mx - 0.5, 27, 2, 1, Int(t) % 2 == 0 ? 0xE8463D : 0x4A2020)
+        for k in 0..<10 { p.px(mx - 1 - CGFloat(k) * 0.9, 24 - CGFloat(k) * 2.4, 0.5, 0.5, 0x6A6E72, 0.6); p.px(mx + 1 + CGFloat(k) * 0.9, 24 - CGFloat(k) * 2.4, 0.5, 0.5, 0x6A6E72, 0.6) }   // guy wires
+    }
+
+    /// The armory display: a glass-fronted cabinet, two columns of three: a scoped bolt-action rifle and a wood-stocked
+    /// assault rifle, a pump shotgun and a suppressed marksman rifle, a compact PDW and a carbine; on top, a heavy
+    /// helmet with a dark face shield. Pixel silhouettes of our own; no one ever fires them.
+    private static func armory(_ p: Pen, _ x: CGFloat, _ w: WorldState, _ t: Double) {
+        put(p, pixelArt("ez.armory", 32, 22) { xx, y in
+            let yu = 21 - y
+            if xx == 0 || xx == 31 || yu == 0 || yu == 21 || xx == 15 || xx == 16 { return xx == 0 || yu == 21 ? 0x6A4A2A : 0x4A3020 }   // the frame
+            if yu == 7 || yu == 14 { return 0x3A2818 }                                                            // shelves
+            return (xx + yu) % 3 == 0 ? 0x7A6648 : 0x8E7A58                                                          // the pegboard behind
+        }, x - 16)
+        let guns: [[String]] = [
+            ["...ssss.....", "ooobbbbbbbbb", "oo..b.......", "o..........."],          // a scoped bolt-action rifle
+            ["............", "wwbbbbWWbbbb", "w..b.b......", "...b.bb.....", "......b....."],   // a wood-stocked assault rifle
+            ["............", "wwwbbbbbbbbb", "ww..bWWWbbbb", "w..........."],          // a pump shotgun
+            ["............", "gg.bbbkkkkkk", "g.gbbbkkkkkk", "....b.b.....", ".....b......"],   // a suppressed marksman rifle
+            ["....bbbb....", "..gbbbbbbb..", "....b..b....", "....b......."],          // a compact PDW
+            ["...bbb......", "bbbbbbbbbbbb", "bb..b.b.....", "......b....."]]           // a carbine
+        let pal: [Character: UInt32] = ["b": 0x1E2024, "k": 0x2E3034, "g": 0x3A3E44, "w": 0x7A4A2A, "W": 0x9A6236, "o": 0x4E5636, "s": 0x5A6068]
+        for (i, g) in guns.enumerated() {
+            let col = i % 2, row = i / 2, gx = x - 14 + CGFloat(col) * 16, gy = 15 - CGFloat(row) * 7 + 1
+            for (r, line) in g.enumerated() {
+                for (c, ch) in line.enumerated() { if let colr = pal[ch] { p.px(gx + CGFloat(c), gy + CGFloat(g.count - 1 - r), 1, 1, colr) } }
+            }
+            p.px(gx, gy + CGFloat(g.count), 12, 0.3, 0xC8B89A, 0.25)                                                 // a glint on each
+        }
+        p.px(x - 15, 20, 30, 0.5, 0xF2D08A, 0.5); p.px(x - 15, 14, 30, 6, 0xF2D08A, 0.04)                          // a strip light inside
+        for k in 0..<3 { p.px(x - 12 + CGFloat(k) * 9 + CGFloat(Int(t * 0.3) % 3), 3 + CGFloat(k) * 6, 3, 0.5, 0xFFFFFF, 0.18) }   // glass
+        put(p, pixelArt("ez.helmet", 11, 7) { xx, y in                                                               // the heavy helmet on top
+            let yu = 6 - y, u = (Double(xx) - 5) / 5.5, v = Double(yu) / 6.5
+            guard u * u + v * v <= 1 else { return nil }
+            if yu <= 3 && xx >= 2 && xx <= 9 { return yu == 3 ? 0x4A5A5A : 0x1E2A2C }                               // the face shield
+            if yu == 4 && (xx == 1 || xx == 9) { return 0x3A3E30 }
+            return xx <= 3 && yu >= 5 ? 0x7A8A52 : 0x5A6A40
+        }, x - 5.5, 22)
+        p.px(x - 2, 23.5, 2, 0.5, 0x8AA0A0, 0.7)
+    }
+
+    /// The airdrop: an olive crate under an orange canopy, swaying down; on the ground its canopy slumps beside it
+    /// and a red smoke flare marks it; once Claude has opened it, its lid stands up.
+    private static func airdrop(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
+        guard let d = w.dropT else { return }
+        let falling = d < Zone.dropFall, k = CGFloat(min(1, d / Zone.dropFall))
+        let sway = falling ? CGFloat(sin(d * 0.9)) * 4 * (1 - k) : 0
+        let x = (x0 + Zone.dropX + sway).rounded(), y = falling ? (34 * (1 - k)).rounded() : 0
+        if falling {
+            for s in [-1.0, 1.0] as [CGFloat] { for j in 0..<10 { p.px(x + s * CGFloat(j) * 0.9, y + 8 + CGFloat(j) * 0.9, 0.5, 0.5, 0xC8C0A8, 0.8) } }   // lines
+            put(p, pixelArt("ez.canopy", 22, 6, outline: false) { xx, yy in
+                let u = (Double(xx) - 10.5) / 11, v = Double(5 - yy) / 6
+                guard u * u + v * v <= 1 else { return nil }
+                return (xx / 4) % 2 == 0 ? 0xE8742A : 0xF2E8D8
+            }, x - 11, y + 16)
+        } else {
+            put(p, pixelArt("ez.slump", 14, 3, outline: false) { xx, yy in yy == 2 || xx % 4 != 0 ? ((xx / 4) % 2 == 0 ? 0xE8742A : 0xF2E8D8) : nil }, x + 7, 0)
+            let since = d - Zone.dropFall
+            if since < 180 {                                                                                         // red smoke
+                for j in 0..<6 {
+                    let u = CGFloat((t * 0.22 + Double(j) / 6).truncatingRemainder(dividingBy: 1))
+                    p.px((x - 9 + CGFloat(sin(Double(u) * 4 + Double(j))) * 3 - u * 6).rounded(), (1 + u * 26).rounded(), 3 + u * 5, 2.5, 0xD84A3A, 0.45 * (1 - u) * CGFloat(max(0, 1 - since / 180)))
+                }
+                p.px(x - 9, 0, 1.5, 1.5, 0x3A1A18)
+            }
+        }
+        let open = w.dropOpenT.map { CGFloat(min(1, $0 / Zone.lid)) } ?? (w.dropLooted ? 1 : 0)
+        p.px(x - 6, y, 12, 7, Zz.olive); p.px(x - 6, y, 1, 7, Zz.oliveHi); p.px(x + 5, y, 1, 7, Zz.oliveLo)          // the crate
+        p.px(x - 6, y + 3, 12, 0.6, 0xE8C23D); for cx in [x - 6, x + 5] { p.px(cx, y, 1, 1, Zz.steelHi); p.px(cx, y + 6, 1, 1, Zz.steelHi) }
+        if open > 0 { p.px(x - 6, y + 7, 12, 0.5, 0x1A1C18); p.px(x - 6, y + 7 + open * 5, 12, 1.2, Zz.oliveHi); p.px(x - 6, y + 7, 1, open * 5, Zz.oliveLo) }
+        else { p.px(x - 6, y + 7, 12, 1, Zz.oliveHi) }
     }
 
     /// Home: a Quonset hut seen end on: a half-round shell of corrugated iron (rust streaks), a plank end wall with a
@@ -183,6 +339,7 @@ extension Scenery {
         p.px(hx + 40, 23, 0.6, 6, 0x3A3E42); p.px(hx + 40, 29, 1, 1, Int(t) % 3 == 0 ? 0xE8463D : 0x4A2020)            // aerial
         for k in 0..<4 { p.px(hx + 46 + CGFloat(k) * 4, 0, 4, 2.5, k % 2 == 0 ? Zz.sand : Zz.sandLo); p.px(hx + 46 + CGFloat(k) * 4, 2, 4, 0.5, Zz.sandHi) }   // sandbags
         for k in 0..<2 { p.px(hx + 50 + CGFloat(k) * 4, 2.5, 4, 2.5, k == 0 ? Zz.sand : Zz.sandLo); p.px(hx + 50 + CGFloat(k) * 4, 4.5, 4, 0.5, Zz.sandHi) }
+        glyph(p, hx + 22.5, 3, 0.8)                                                                                // a cult mark on the end wall
         homeState(p, hx, w, t, windows: [30, 44], chimney: (40, 24))
     }
 
@@ -207,34 +364,6 @@ extension Scenery {
             p.px(px, py, 1, 1.5, (k / 4) % 2 == 0 ? 0xD8342C : 0xF0EEE6)
         }
     }
-
-    /// The rusted armoured car: an angular hull on eight flat tyres (one gone), hatches, rust, grass on its roof, a
-    /// broken aerial whipping in the wind; no gun.
-    private static func armouredCar(_ p: Pen, _ cx: CGFloat, _ t: Double) {
-        put(p, pixelArt("ez.car", 66, 18) { x, y in
-            let yu = 17 - y, fx = Double(x)
-            for wx in [8, 20, 44, 56] where (fx - Double(wx)) * (fx - Double(wx)) + Double(yu - 3) * Double(yu - 3) * 1.4 <= 13 {
-                if wx == 20 { return nil }                                                                    // a wheel gone
-                return abs(fx - Double(wx)) < 1.5 && abs(yu - 3) < 2 ? Zz.steelLo : (yu == 0 ? 0x1A1A1A : 0x2A2A2A)   // flat tyres
-            }
-            if wx20(x, yu) { return 0x2A2A28 }
-            let top = yu <= 13 ? (fx > 8 && fx < 58) : yu <= 15 ? (fx > 18 && fx < 42) : false
-            let nose = yu >= 4 && yu <= 11 && fx >= 2 + Double(11 - yu) * 0.8 && fx <= 64 - Double(yu - 4) * 0.5
-            guard nose || top else { return nil }
-            if (x * 5 + yu * 11) % 23 == 0 || yu == 4 && x % 5 == 0 { return Zz.rust }                       // rust
-            if yu == 11 && x > 8 && x < 58 { return Zz.oliveLo }
-            if yu == 15 || yu == 13 && (fx <= 18 || fx >= 42) { return Zz.oliveHi }
-            if x >= 26 && x <= 32 && yu >= 7 && yu <= 9 { return 0x2A2E2A }                                  // a vision slit
-            return fx < 14 ? Zz.oliveHi : Zz.olive
-        }, cx - 33)
-        for (k, gx) in [22.0, 27, 33, 38].enumerated() {                                                         // grass on the roof
-            let sway = CGFloat(sin(t * 1.5 + Double(k))) * 0.5
-            p.px(cx - 33 + CGFloat(gx) + sway, 16, 1, 1.5 + CGFloat(k % 2), 0x6A7A40); p.px(cx - 32 + CGFloat(gx), 16, 1, 1, 0x7A8A48)
-        }
-        let whip = CGFloat(sin(t * 2.2)) * 1.5                                                                    // a bent aerial
-        p.px(cx + 16, 14, 0.6, 4, 0x3A3E42); p.px(cx + 16 + whip * 0.5, 18, 0.6, 3, 0x3A3E42)
-    }
-    private static func wx20(_ x: Int, _ yu: Int) -> Bool { abs(x - 20) <= 3 && yu <= 5 && yu >= 1 }   // the hub where the wheel was
 
     /// Supply crates: two green steel boxes with latches and a painted band, a wooden crate on top; Claude lifts the
     /// front lid to search, and finds go up and drop back; the rare find glows.

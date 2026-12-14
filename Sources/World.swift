@@ -38,7 +38,7 @@ enum World {
         .factory: [.hedge: 40, .tree: 130, .cottage: 250, .cart: 360, .furnace: 470, .arm: 595, .assembler: 672, .dock: 905],
         .cyber: [.hedge: 40, .tree: 150, .cottage: 300, .vending: 600, .arcade: 680, .tent: 800],
         .alpine: [.hedge: 40, .tree: 150, .cottage: 290, .dune: 455, .garage: 600, .tent: 840, .campfire: 945],
-        .zone: [.hedge: 40, .tree: 145, .cottage: 270, .campfire: 805, .gate: 935],
+        .zone: [.hedge: 40, .tree: 150, .cottage: 270, .campfire: 805, .gate: 935],
         .biolab: [.hedge: 40, .tree: 135, .cottage: 265],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -62,7 +62,7 @@ enum World {
         case .ocean: w[.cottage] = 80; w[.tree] = 30
         case .cyber: w[.tree] = 40; w[.tent] = 56
         case .alpine: w[.tree] = 40; w[.hedge] = 40; w[.garage] = 30; w[.tent] = 44
-        case .zone: w[.hedge] = 44; w[.tree] = 30; w[.campfire] = 16
+        case .zone: w[.hedge] = 42; w[.tree] = 76; w[.campfire] = 16
         case .biolab: w[.hedge] = 40; w[.tree] = 24
         default: break
         }
@@ -351,6 +351,11 @@ struct WorldState: Equatable {
     var lootT: Double?             // zone: seconds into searching the supply crates
     var lootRare = 0               // zone: this search turns up something rare (1 a gold chain, 2 a graphics card)
     var benchOn = false            // zone: Claude is at the workbench
+    var radioT: Double?            // zone: seconds into Claude at the radio post
+    var dropT: Double?             // zone: seconds since an airdrop's canopy opened (it lands at Zone.dropFall)
+    var dropOpenT: Double?         // zone: seconds into Claude opening the airdrop
+    var dropLooted = false         // zone: this airdrop has been opened
+    var dropLoot = 1               // zone: what is in it (1 a gold chain, 2 a graphics card)
     var extracting = false         // zone: Claude is heading out through the gate, the big pack on
     var auroraT: Double?           // alpine: seconds into the aurora that comes after a climb, now and then
     var feedT: Double?             // sea: seconds into Claude feeding the fish

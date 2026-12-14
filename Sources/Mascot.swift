@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, extract, tankCheck, terminal, mixing
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, extract, radio, armory, airdrop, tankCheck, terminal, mixing
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -105,6 +105,9 @@ enum Mood: String, CaseIterable {
         case .looting: return "Searching the crates (zone)"
         case .tinkering: return "At the workbench (zone)"
         case .extract: return "Heading to extraction (zone)"
+        case .radio: return "At the radio post (zone)"
+        case .armory: return "Admiring the armory (zone)"
+        case .airdrop: return "Opening the airdrop (zone)"
         case .tankCheck: return "Checking the tanks (lab)"
         case .terminal: return "At the terminal (lab)"
         case .mixing: return "Mixing at the bench (lab)"
@@ -140,7 +143,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .extract, .tankCheck, .terminal, .mixing]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .extract, .radio, .armory, .airdrop, .tankCheck, .terminal, .mixing]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -874,6 +877,30 @@ private func lootPose(_ t: Double, rare: Bool) -> Pose {
     let s = CGFloat(power2InOut(seg(t, Zone.find + 1.0, Zone.find + 1.4)))
     p.rArm.rot = -50 + 110 * s                                                                               // into the pack
     if t > Zone.find + 1.3 && t < Zone.find + 1.7 { p.bodyDY = 2 * CGFloat(sin((t - Zone.find - 1.3) / 0.4 * .pi)) }   // a nod
+    return p
+}
+
+/// Zone: headphones on at the radio post: a hand turning a dial, the other at an ear, a nod when a voice comes in.
+private func radioPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    p.rArm.rot = 28 + 5 * CGFloat(sin(t * 3)); p.rArmReach = 4; p.lArm.rot = -55
+    p.eyes = .focused; p.eyeDX = 4; p.eyeDY = 1
+    if fmod(t, 3.5) > 2.8 { p.eyes = .normal; p.eyeDY = -1; p.bodyDY = 2 * CGFloat(sin((fmod(t, 3.5) - 2.8) / 0.7 * .pi)); blink(&p, t) }
+    return p
+}
+
+/// Zone: in front of the armory: the eyes go from rifle to rifle, row by row; a wipe of the glass; a nod.
+private func armoryPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    if t < 4 {
+        let i = Int(t / 0.65) % 6
+        p.eyeDX = i % 2 == 0 ? 2 : 5; p.eyeDY = [-3, -3, 0, 0, 3, 3][i]
+        if i == 5 { p.eyes = .wide }
+        return p
+    }
+    if t < 5.4 { p.rArm.rot = -40 + 16 * CGFloat(sin(t * 10)); p.rArmReach = 4; p.eyeDX = 4; p.eyes = .focused; return p }
+    p.eyeDX = 3; blink(&p, t)
+    if t > 5.6 && t < 6.0 { p.bodyDY = 2 * CGFloat(sin((t - 5.6) / 0.4 * .pi)) }
     return p
 }
 
@@ -1780,6 +1807,20 @@ enum Renderer {
 
         case .tinkering:
             drawMascot(c, benchPose(t))
+
+        case .radio:                                        // headphones over the helmet
+            drawMascot(c, radioPose(t), bodyProp: { c in
+                c.setFillColor(rgb(0x2A2A2A)); c.fill(CGRect(x: 12, y: -17, width: 83, height: 3))
+                c.fill(CGRect(x: 3, y: 2, width: 11, height: 15)); c.fill(CGRect(x: 93, y: 2, width: 11, height: 15))
+                c.setFillColor(rgb(0x5A5E62)); c.fill(CGRect(x: 5, y: 4, width: 4, height: 11)); c.fill(CGRect(x: 98, y: 4, width: 4, height: 11))
+            })
+
+        case .armory:
+            drawMascot(c, armoryPose(t), prop: t > 4 && t < 5.4 ? { c in c.setFillColor(rgb(0xC8C0A8)); c.fill(CGRect(x: 102, y: 24, width: 12, height: 10)) } : nil)
+
+        case .airdrop:                                      // whatever was in the crate, held high
+            let loot = sc.world.dropLoot
+            drawMascot(c, lootPose(t, rare: true), prop: t > Zone.find + 0.1 ? { c in drawFind(c, loot + 5, t) } : nil)
 
         case .tankCheck:                                    // the clipboard for the notes
             let eye = sc.world.tankEye

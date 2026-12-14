@@ -813,8 +813,18 @@ func testWorldSpecials() {
     check(auroras < 40, "alpine: the aurora is rare (\(auroras) of 80 runs)")
     // The extraction zone: searching crates (now and then a rare find), the workbench, heading out through the gate.
     let (zm, _, _) = seen(.zone)
-    check(zm.contains(.looting) && zm.contains(.tinkering) && zm.contains(.extract) && zm.contains(.warming) && !zm.contains(.fishing) && !zm.contains(.eating),
-          "zone: searching, the workbench, extraction, the fire; no fishing, no fruit")
+    check(zm.contains(.looting) && zm.contains(.tinkering) && zm.contains(.extract) && zm.contains(.radio) && zm.contains(.armory) && zm.contains(.warming) && !zm.contains(.fishing) && !zm.contains(.eating),
+          "zone: searching, the workbench, the radio, the armory, extraction, the fire; no fishing, no fruit")
+    let ad2 = Director(seed: 6); ad2.theme = .zone
+    var at2 = 0.0, fell = false, opened = false
+    while at2 < 7200 && !opened {
+        at2 += 0.1
+        if Int(at2 * 10) % 3000 == 0 { ad2.longPress(x: 500, now: at2) }
+        let s = ad2.update(.idle, now: at2)
+        if let d = s.world.dropT, d < Zone.dropFall { fell = true }
+        if s.mood == .airdrop && s.world.dropOpenT != nil { opened = true }
+    }
+    check(fell && opened, "zone: an airdrop comes down, and Claude goes to open it")
     var rares = Set<Int>(), plain = 0
     for seed in UInt64(1)...80 {
         let zd = Director(seed: seed); zd.theme = .zone

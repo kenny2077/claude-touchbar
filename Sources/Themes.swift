@@ -105,7 +105,7 @@ extension Scenery {
         case .jungle: jungleFern(p, cx, w, t)
         case .cyber: crateStack(p, cx, w, t)
         case .alpine: iceCave(p, cx, w, t)
-        case .zone: sandbags(p, cx, w, t)
+        case .zone: loafVan(p, cx, w, t)
         case .biolab: lockers(p, cx, w, t)
         }
     }

@@ -210,6 +210,20 @@ special.append(th(.alpine, .gondola, 1, x: Alpine.station + 90) { $0.inside = .g
 special.append(th(.alpine, .hiding, 3.6, x: 40) { $0.inside = .hedge })
 special.append(th(.alpine, .idle, 1, x: 470) { $0.inside = .cottage; $0.lit = true; $0.doorOpen = true })
 special.append(th(.alpine, .sleeping, 1, x: World.fixedX[.tent]!) { $0.inside = .tent; $0.asleep = true })
+World.layout = .zone
+special.append(th(.zone, .roaming, 0.3, x: 360) { $0.cat = Cat(x: World.catX, phase: .sleep); $0.bird = Bird(phase: .perched, k: 2); $0.fireBright = true })
+special.append(th(.zone, .looting, 2.0, x: Zone.crateX - 22) { $0.lootT = 2.0 })
+special.append(th(.zone, .looting, 4.2, x: Zone.crateX - 22) { $0.lootT = 4.2 })
+special.append(th(.zone, .looting, 4.6, x: Zone.crateX - 22) { $0.lootT = 4.6; $0.lootRare = 1 })
+special.append(th(.zone, .looting, 4.6, x: Zone.crateX - 22) { $0.lootT = 4.6; $0.lootRare = 2 })
+special.append(th(.zone, .tinkering, 2.0, x: Zone.benchX - 12) { $0.benchOn = true })
+special.append(th(.zone, .roaming, 0.3, x: 880) { $0.extracting = true })
+special.append(th(.zone, .extract, 1, x: World.fixedX[.gate]!) { $0.hop = Hop(prop: .gate, k: 0.5, entering: true); $0.extracting = true })
+special.append(th(.zone, .extract, 1, x: World.fixedX[.gate]!) { $0.inside = .gate; $0.extracting = true })
+special.append(th(.zone, .hiding, 3.6, x: 40) { $0.inside = .hedge })
+special.append(th(.zone, .idle, 1, x: 470) { $0.inside = .cottage; $0.lit = true; $0.doorOpen = true })
+special.append(th(.zone, .idle, 1, x: 470) { $0.inside = .tree; $0.peek = true })
+special.append(th(.zone, .warming, 1, x: World.fixedX[.campfire]! - 30) { $0.fireBright = true })
 World.layout = .riverside
 rows.insert(contentsOf: special, at: 0)
 

@@ -811,6 +811,24 @@ func testWorldSpecials() {
         while ct2 < 600 { ct2 += 0.1; let s = cd2.update(.idle, now: ct2); if s.world.auroraT != nil { auroras += 1; break }; if Int(ct2 * 10) % 3000 == 0 { cd2.longPress(x: 500, now: ct2) } }
     }
     check(auroras < 40, "alpine: the aurora is rare (\(auroras) of 80 runs)")
+    // The extraction zone: searching crates (now and then a rare find), the workbench, heading out through the gate.
+    let (zm, _, _) = seen(.zone)
+    check(zm.contains(.looting) && zm.contains(.tinkering) && zm.contains(.extract) && zm.contains(.warming) && !zm.contains(.fishing) && !zm.contains(.eating),
+          "zone: searching, the workbench, extraction, the fire; no fishing, no fruit")
+    var rares = Set<Int>(), plain = 0
+    for seed in UInt64(1)...80 {
+        let zd = Director(seed: seed); zd.theme = .zone
+        var zt = 0.0
+        while zt < 900 {
+            zt += 0.1
+            if Int(zt * 10) % 3000 == 0 { zd.longPress(x: 500, now: zt) }
+            let s = zd.update(.idle, now: zt)
+            if s.mood == .looting, s.world.lootT != nil { if s.world.lootRare > 0 { rares.insert(s.world.lootRare) } else { plain += 1 }; break }
+        }
+    }
+    check(plain > 40 && rares.isSubset(of: [1, 2]), "zone: most searches turn up odds and ends, now and then a gold chain or a graphics card (\(plain) plain, \(rares))")
+    let xd = Director(seed: 3); xd.theme = .zone; xd.preview(.extract, now: 0)
+    check(xd.update(.idle, now: 0.1).world.extracting, "zone: the big pack goes on for the way out")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

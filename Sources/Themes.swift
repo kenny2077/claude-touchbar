@@ -106,17 +106,7 @@ extension Scenery {
             }
         case .pirate: pirateChest(p, cx, w, t)
         case .village: teaGrove(p, cx, w, t)
-        case .jungle:                                                  // a big fern with broad leaves around it
-            for (a, l) in [(-60.0, 16.0), (-30, 20), (0, 22), (30, 20), (60, 16)] as [(Double, Double)] {
-                for k in 0..<Int(l / 2) {
-                    let r = CGFloat(k * 2), ang = (a - 90) * .pi / 180
-                    p.px(cx + r * CGFloat(cos(ang)) * 0.8 + dx, r * CGFloat(-sin(ang)) * 0.9 - CGFloat(k * k) * 0.03, 3, 2, k % 2 == 0 ? 0x3F7A34 : 0x4E8E40)
-                }
-            }
-            for (bx, s2) in [(-14.0, 1.0), (13, -1)] as [(CGFloat, CGFloat)] {    // broad leaves
-                p.c.setFillColor(rgb(0x2F6A2E)); p.c.fillEllipse(in: CGRect(x: cx + bx - 5 + dx, y: p.groundY - 9, width: 10, height: 6))
-                p.px(cx + bx - 0.4 + dx, 0, 0.8, 4, 0x2A5A28); p.px(cx + bx - 3 * s2 + dx, 6, 4, 0.6, 0x4E8E40)
-            }
+        case .jungle: jungleFern(p, cx, w, t)
         case .cyber:                                                   // stacked crates with a hazard stripe
             p.px(cx - 15 + dx, 0, 16, 12, 0x3A3F4A); p.px(cx + 1 + dx, 0, 14, 16, 0x2E333D); p.px(cx - 10 + dx, 12, 12, 8, 0x444A56)
             p.px(cx + 1 + dx, 13, 14, 1, 0xE8C23D, 0.6); p.px(cx - 15 + dx, 6, 16, 0.8, 0x4FD8E8, 0.5)
@@ -418,95 +408,6 @@ extension Scenery {
         p.px(fx - 2, fy, 4, 2.2, 0xF27A2A); p.px(fx - 0.6, fy, 0.8, 2.2, 0xF4F1EA); p.px(fx + 1.2, fy, 0.5, 2.2, 0xF4F1EA); p.px(fx - 3.2, fy + 0.4, 1.4, 1.4, 0xF27A2A)
     }
 
-    // MARK: Dino jungle: rainforest plants on the left, a cycad, a hut on stilts, a swamp with a log bridge,
-    // an old temple with a glowing shrine on top, a campfire.
-
-    private static func jungle(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
-        let X = World.fixedX
-        p.px(x0, -1, 1004, 1, 0x5A7A3A, 0.4)
-        let vx = x0 + 480                                               // a far volcano with a slow puff
-        p.poly([(vx - 30, 0), (vx + 30, 0), (vx + 6, 16), (vx - 6, 16)], 0x4A3A30, 0.3)
-        let u = (t / 8).truncatingRemainder(dividingBy: 1)
-        p.px(vx - 4 + CGFloat(u * 8), 17 + CGFloat(u * 10), 6 + CGFloat(u * 6), 3, 0x8E8A86, 0.3 * (1 - CGFloat(u)))
-        // Rainforest floor on the left: grass tufts, broad-leaf plants, flowers.
-        for i in 0..<14 {
-            let gx = x0 + 6 + CGFloat(i) * 9, h = 2 + CGFloat((i * 5) % 4)
-            p.px(gx, 0, 0.8, h, 0x4E8E40); p.px(gx + 1.2, 0, 0.8, h + 1, 0x3F7A34); p.px(gx + 2.4, 0, 0.8, h - 0.5, 0x5E9A45)
-        }
-        for (bx, r) in [(78.0, 7.0), (112, 6), (138, 5)] as [(CGFloat, CGFloat)] {
-            let sw = CGFloat(sin(t * 0.7 + Double(bx))) * 0.4
-            p.c.setFillColor(rgb(0x2F6A2E)); p.c.fillEllipse(in: CGRect(x: x0 + bx - r + sw, y: p.groundY - r - 2, width: r * 2, height: r * 0.9))
-            p.c.setFillColor(rgb(0x3F7A34)); p.c.fillEllipse(in: CGRect(x: x0 + bx - r * 0.6 + sw, y: p.groundY - r * 1.5 - 2, width: r * 1.3, height: r * 0.7))
-            p.px(x0 + bx - 0.4, 0, 0.8, r * 0.5, 0x2A5A28)
-        }
-        for (fx, col) in [(70.0, 0xE8668C), (96, 0xF2C14E), (124, 0xE8663D), (150, 0xB28BE0)] as [(CGFloat, UInt32)] {
-            p.px(x0 + fx, 0, 0.6, 3, 0x3F7A34); p.px(x0 + fx - 0.8, 3, 2, 1.6, col)
-        }
-        if w.inside != .hedge { themedHide(p, x0 + X[.hedge]!, w, t) }
-        // Tall: a cycad with fruit.
-        let tx = x0 + X[.tree]! - 17, dx = shake(w, .tree, dur: 0.6)
-        for k in 0..<7 { p.px(tx + 14 + dx, CGFloat(k) * 2.6, 6, 2.6, k % 2 == 0 ? 0x6A5A3A : 0x5A4A30) }
-        for (a, l) in [(-170.0, 16.0), (-140, 14), (-110, 12), (-70, 12), (-40, 14), (-10, 16)] as [(Double, Double)] {
-            for k in 0..<Int(l / 2) {
-                let r = CGFloat(k * 2), ang = a * .pi / 180
-                p.px(tx + 17 + r * CGFloat(cos(ang)) + dx, 18 + r * CGFloat(-sin(ang)) * 0.7 - CGFloat(k * k) * 0.1, 2.5, 1.8, k % 2 == 0 ? 0x2F6A2E : 0x3F7A34)
-            }
-        }
-        p.px(tx + 15 + dx, 16, 3, 3, 0x8A6A3A); p.px(tx + 18 + dx, 15, 3, 3, 0x7A5A30)
-        if w.inside == .tree && w.peek { face(p, tx + 12 + dx, 16) }
-        // Home: a hut on stilts: bamboo walls, a big leaf roof, shuttered windows, flowers, a ladder.
-        let hx = x0 + X[.cottage]! - 32, hd = shake(w, .cottage)
-        for sx in [hx + 6, hx + 22, hx + 40, hx + 56] { p.px(sx, 0, 2.5, 4, 0x5A4228) }
-        p.px(hx + 2, 3.5, 60, 2, 0x7A5A3A)
-        p.px(hx + 4, 5.5, 56, 11, 0xC9A86A); for bx in stride(from: 6.0, to: 60.0, by: 4.0) { p.px(hx + CGFloat(bx), 5.5, 0.6, 11, 0xA8864A) }
-        p.poly([(hx - 4, 16), (hx + 68, 16), (hx + 50, 26), (hx + 14, 26)], 0x3F7A34)
-        for k in 0..<10 { p.px(hx - 3 + CGFloat(k) * 7.5, 14.5 - CGFloat(k % 2), 3, 2.5, k % 2 == 0 ? 0x4E8E40 : 0x2F6A2E) }
-        p.px(hx + 20, 22, 24, 2, 0x5E9A45)
-        p.px(hx + 12 + hd, 5.5, 10, 10, w.doorOpen ? 0x1A1210 : 0x6A4A2A)
-        for k in 0..<4 { p.px(hx + 14, 0.5 + CGFloat(k) * 1.4, 6, 0.6, 0x5A4228) }; p.px(hx + 13.5, 0, 0.8, 5.5, 0x5A4228); p.px(hx + 20, 0, 0.8, 5.5, 0x5A4228)
-        for wx in [hx + 30, hx + 44] {                                  // windows with bamboo blinds
-            p.px(wx, 8, 10, 7, 0x6A4A2A); p.px(wx + 1, 9, 8, 5, 0x2A2016)
-            for y in stride(from: 9.0, to: 14.0, by: 1.2) { p.px(wx + 1, CGFloat(y) + 2.5, 8, 0.5, 0xC9A86A, 0.8) }
-        }
-        homeState(p, hx, w, t, windows: [30, 44], wy: 8, chimney: (40, 27))
-        for (fx, col) in [(hx + 4.0, 0xE8668C), (hx + 60, 0xF2C14E), (hx + 26, 0xE8663D)] as [(CGFloat, UInt32)] { p.px(fx, 6, 2, 2, col) }
-        // A fossil lab in a clearing: a glass culture vat with a dinosaur egg floating in green fluid, and an analyzer.
-        let lx = x0 + 600
-        p.px(lx - 30, 0, 16, 2, 0x5E6670); p.px(lx - 29, 2, 14, 17, 0x8FE8A8, 0.3)                                  // the vat
-        p.px(lx - 30, 2, 0.8, 17, 0xC9CED6); p.px(lx - 14.8, 2, 0.8, 17, 0xC9CED6); p.px(lx - 30, 19, 16, 2, 0x5E6670)
-        p.px(lx - 23, 21, 2, 2, 0x6E747A); p.px(lx - 28, 3, 1, 15, 0xDFFAE8, 0.25)                                    // pipe, a shine on the glass
-        let fl = CGFloat(sin(t * 0.8)) * 0.8, wob = Int(t * 4) % 12 == 0 ? 0.6 : 0 as CGFloat
-        p.c.setFillColor(rgb(0xE8DCC0)); p.c.fillEllipse(in: CGRect(x: lx - 26 + wob, y: p.groundY - 15 - fl, width: 8, height: 10))
-        p.px(lx - 24.4 + wob, 9 + fl, 1.6, 1.2, 0x7A9A5A); p.px(lx - 21.4 + wob, 11.5 + fl, 1.4, 1.1, 0x7A9A5A); p.px(lx - 23 + wob, 13 + fl, 1.1, 0.9, 0x7A9A5A)
-        for j in 0..<3 { let u = (t * 0.5 + Double(j) / 3).truncatingRemainder(dividingBy: 1); p.px(lx - 27 + CGFloat(j) * 4, 2.5 + CGFloat(u) * 15, 0.9, 0.9, 0xDFFAE8, 0.7 * (1 - CGFloat(u))) }
-        p.px(lx - 10, 0, 13, 12, 0x6E747A); p.px(lx - 9, 4, 11, 6.5, 0x15181E)                                          // the analyzer
-        p.px(lx - 8, 5 + CGFloat(Int(t * 3) % 5), 9, 0.6, 0x8FE8A8, 0.8); p.px(lx - 8, 8.5, 3, 0.6, 0x8FE8A8, 0.5)
-        p.px(lx - 9, 1.5, 2, 1.2, Int(t * 2) % 2 == 0 ? 0xE8C23D : 0x5A4A2A); p.px(lx - 5, 1.5, 2, 1.2, 0x4FD8E8, 0.7); p.px(lx - 10, 12, 13, 1.2, 0x5E6670)
-        p.px(lx - 14, 3, 4, 0.8, 0x5E6670)                                                                              // a cable to the vat
-        // The temple: mossy stepped stone, a carved band on each tier, a small shrine on top with a slow golden
-        // glow (brighter while Claude meditates), torches on the second tier.
-        let tc = x0 + X[.temple]!, ts = shake(w, .temple)
-        for (i, (hw, y0, h)) in [(25.0, 0.0, 5.0), (20, 5, 5), (15, 10, 4.5), (10, 14.5, 4)].enumerated() {
-            p.px(tc - hw + ts, y0, hw * 2, h, i % 2 == 0 ? 0x6E7262 : 0x7A7E6A)
-            p.px(tc - hw + ts, y0 + h - 1, hw * 2, 0.7, 0x5A5E4E)
-            for bx in stride(from: -hw + 2, to: hw - 2, by: 4) { p.px(tc + bx + ts, y0 + 1.5, 2, 1.4, 0x4E5242) }   // carvings
-            p.px(tc - hw + 2 + CGFloat(i * 7 % 11) + ts, y0 + h - 1.4, 5, 1, 0x3F6A34, 0.8)                       // moss
-            p.px(tc + hw - 9 - CGFloat(i * 5 % 7) + ts, y0 + 0.3, 4, 0.9, 0x3F6A34, 0.7)
-        }
-        p.px(tc - 2 + ts, 0, 4, 18.5, 0x5A5E4E, 0.5)                    // the stair up the middle
-        for y in stride(from: 1.0, to: 18.0, by: 1.6) { p.px(tc - 2 + ts, CGFloat(y), 4, 0.4, 0x8A8E7A) }
-        p.px(tc - 5 + ts, 18.5, 10, 4, 0x6E7262); p.px(tc - 6 + ts, 22.5, 12, 1.4, 0x5A5E4E); p.px(tc - 3 + ts, 23.9, 6, 1, 0x5A5E4E)
-        let g = (w.templeGlow ? 0.55 : 0.28) + 0.15 * CGFloat(sin(t * 0.8))
-        p.px(tc - 2.5 + ts, 19, 5, 3, 0xF2D08A, g)
-        p.c.setFillColor(rgb(0xF2D08A).copy(alpha: g * 0.25)!); p.c.fillEllipse(in: CGRect(x: tc - 9 + ts, y: p.groundY - 27, width: 18, height: 12))
-        for side in [-1.0, 1.0] as [CGFloat] {
-            let fx = tc + side * 16 + ts, f = CGFloat(abs(sin(t * 7 + Double(side))))
-            p.px(fx - 0.5, 10, 1, 3, 0x4A3020); p.px(fx - 1, 13, 2, 1.5 + f, 0xF2A33C, 0.85); p.px(fx - 0.5, 13.5, 1, 1, 0xF7D06B)
-        }
-        // Warm spot: a campfire.
-        campfire(p, x0 + X[.campfire]!, w, t)
-    }
-
     // MARK: Neon city (a cold, rainy megacity): hazy brutalist towers and a giant ziggurat far off, colour-block
     // billboards, a slim neon tower, Claude's concrete apartment, a vending machine, an arcade, a capsule hotel.
 
@@ -640,13 +541,7 @@ extension Scenery {
             }
             p.px(x - 2, 5.5 + bob, 1.2, 1.2, 0x1A1410); p.px(x + 1, 5.5 + bob, 1.2, 1.2, 0x1A1410)
         case .pirate: crab(p, x, moving: moving, step: step, wag: wag)
-        case .jungle:                                                   // a baby dinosaur
-            let d: CGFloat = moving ? cat.dir : 1
-            p.px(x - 5, 2, 9, 4.5, 0x6AAA4A); p.px(x - 3, 6.5, 6, 1, 0x8FD18F)
-            for (i, lx) in [x - 3, x + 1.5].enumerated() { p.px(lx, moving && (i % 2 == 0) == step ? 0.6 : 0, 2, 2.5, 0x5A9A3A) }
-            let hx = d < 0 ? x - 9 : x + 4
-            p.px(hx, 5, 5, 4, 0x6AAA4A); p.px(hx + (d < 0 ? 1 : 3), 7, 1, 1, 0x1A1410)
-            p.px(d < 0 ? x + 4 : x - 9, 2.5 + wag, 5, 2, 0x5A9A3A)
+        case .jungle: babyDino(p, x, 0, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
         case .blocks, .dungeon, .desert, .factory: break                // no pet here
         case .cyber:                                                    // a robot cat
             let d: CGFloat = moving ? cat.dir : 1
@@ -695,9 +590,7 @@ extension Scenery {
             let wig = CGFloat(sin(t * 8)) * 0.5
             p.px(bx, by + 1, 4, 2, 0xF2C14E); p.px(bx - 1.5, by + 0.6 + wig, 1.5, 2.8, 0xE8A23D); p.px(bx + 3, by + 1.8, 0.7, 0.7, 0x1A1410)
         case .pirate: parrot(p, bx, by, flying: b.phase != .perched, up: up)
-        case .jungle:                                                   // a little pterosaur
-            p.px(bx, by + 1, 4, 2, 0x8A6A5A); p.px(bx + 4, by + 2, 2.5, 1, 0x8A6A5A); p.px(bx + 2, by + 3, 1, 1.5, 0x8A6A5A)
-            p.px(bx - 3, by + (up ? 3 : 1.5), 4, 0.8, 0x7A5A4A); p.px(bx + 3, by + (up ? 3 : 1.5), 4, 0.8, 0x7A5A4A)
+        case .jungle: pterosaur(p, bx, by, flying: b.phase != .perched, up: up)
         case .riverside, .village:                                      // a swallow
             p.px(bx, by, 4, 2.5, 0x2A3A5A); p.px(bx + 3, by + 1.5, 2, 2, 0x2A3A5A); p.px(bx + 3.2, by + 1, 1.5, 1, 0xE8DCC0)
             p.px(bx - 2, by + 0.5, 2.5, 0.8, 0x2A3A5A); p.px(bx + 0.5, by + (up ? 2.5 : 0.5), 2.5, up ? 2 : 1.2, 0x3A4A6A)

@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, noodles, vending, arcade
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, eggCheck, noodles, vending, arcade
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -81,6 +81,7 @@ enum Mood: String, CaseIterable {
         case .scanning: return "Scanning plants (sea)"
         case .captain: return "Spyglass on deck (pirate)"
         case .digging: return "Digging at the X (pirate)"
+        case .eggCheck: return "Checking the egg (jungle)"
         case .meditate: return "Meditating (jungle, desert)"
         case .mining: return "Mining a diamond (blocks)"
         case .sneaking: return "Sneaking up on the dragon (dungeon)"
@@ -127,7 +128,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .noodles, .vending, .arcade]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .eggCheck, .noodles, .vending, .arcade]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -839,6 +840,20 @@ private func teaPose(_ t: Double) -> Pose {
     return p
 }
 
+/// Jungle: a hand on the vat's glass, leaning in to watch the egg; when it hatches, wide eyes, then a happy hop.
+private func eggPose(_ t: Double, hatch: Bool) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let k = CGFloat(power2Out(seg(t, 0, 0.5))) * CGFloat(1 - seg(t, hatch ? 3.6 : 5.2, hatch ? 3.9 : 5.6))
+    p.rArmReach = 5 * k; p.rArm.rot = 6 * k; p.bodyRot = 3 * k; p.eyeDX = 4; p.eyeDY = 1
+    if hatch && t >= Jungle.crack {
+        if t < Jungle.babyOut { p.eyes = .wide; p.bodyDX = -2; return p }
+        var h = happyPose(t - Jungle.babyOut); h.eyeDX = -3; return h
+    }
+    if t > 1.5 && t < 4.5 { p.eyes = .focused }
+    blink(&p, t)
+    return p
+}
+
 /// Pirate: the spyglass up to the eye for a while, sweeping slowly; now and then lowered for a look with the
 /// naked eye.
 func spyglassUp(_ t: Double) -> Double { let u = t.truncatingRemainder(dividingBy: 7); return u < 0.4 ? u / 0.4 : u < 5.6 ? 1 : u < 6 ? (6 - u) / 0.4 : 0 }
@@ -1329,6 +1344,8 @@ enum Renderer {
         case .pithHelmet:                                   // an explorer's helmet
             c.setFillColor(rgb(0xC9B48A)); c.fill(CGRect(x: 0, y: -3, width: 107, height: 4)); c.fill(CGRect(x: 18, y: -18, width: 71, height: 16))
             c.fill(CGRect(x: 30, y: -21, width: 47, height: 4)); c.setFillColor(rgb(0x8A7A5A)); c.fill(CGRect(x: 18, y: -6, width: 71, height: 3))
+            c.setFillColor(rgb(0xE0CCA2)); c.fill(CGRect(x: 30, y: -21, width: 20, height: 2)); c.fill(CGRect(x: 18, y: -18, width: 10, height: 10))   // sunlit side
+            c.setFillColor(rgb(0xA8946A)); c.fill(CGRect(x: 76, y: -18, width: 13, height: 12)); c.fill(CGRect(x: 0, y: 0, width: 107, height: 1))     // shade
         case .visor:                                        // a cyan visor across the eyes
             c.setFillColor(rgb(0x15161E)); c.fill(CGRect(x: 8, y: 9, width: 91, height: 17))
             c.setFillColor(rgb(0x4FD8E8).copy(alpha: 0.85)!); c.fill(CGRect(x: 12, y: 13, width: 83, height: 5))
@@ -1507,6 +1524,9 @@ enum Renderer {
         case .captain:                                      // on deck, the spyglass to the eye, sweeping the horizon
             let up = spyglassUp(t)
             drawMascot(c, spyglassPose(t), bodyProp: up > 0.5 ? { c in drawSpyglass(c) } : nil)
+
+        case .eggCheck:
+            drawMascot(c, eggPose(t, hatch: sc.world.eggHatch))
 
         case .digging:                                      // the shovel, then what turned up
             let find = sc.world.digFind, fill = find == 2 ? digFillGold : digFill

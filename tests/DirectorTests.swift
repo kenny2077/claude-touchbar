@@ -706,7 +706,18 @@ func testWorldSpecials() {
     }
     check(finds.contains(0) || finds.contains(1), "pirate: most digs turn up a shell or a bottle (\(finds))")
     let (j, _, _) = seen(.jungle)
-    check(j.contains(.meditate) && !j.contains(.kicking), "jungle: meditating at the temple; no football")
+    check(j.contains(.meditate) && j.contains(.eggCheck) && !j.contains(.kicking), "jungle: meditating at the temple, checking the egg; no football")
+    var babies = false, followed = false, slept = false
+    for seed in UInt64(1)...12 where !slept {                                 // one check in twenty, the egg hatches
+        let jd = Director(seed: seed); jd.theme = .jungle
+        var jt = 0.0
+        while jt < 7200 && !slept {
+            jt += 0.1
+            let s = jd.update(.idle, now: jt)
+            if s.world.hatched, let c = s.world.cat { babies = true; if c.phase == .follow { followed = true }; if c.phase == .sleep { slept = true } }
+        }
+    }
+    check(babies && followed && slept, "jungle: now and then the egg hatches; the baby follows Claude, then naps by the fire")
     let (c, _, _) = seen(.cyber)
     check(c.contains(.noodles) && c.contains(.vending) && c.contains(.arcade) && c.contains(.visiting) && !c.contains(.fishing),
           "city: noodles, vending machine, arcade, a home to visit; no fishing")

@@ -8,7 +8,7 @@ enum Prop: Int, CaseIterable {
     case dish, garage, rocket            // the moon
     case scanner, reef                   // under the sea
     case ship                            // the pirate island
-    case temple                          // the dino jungle
+    case temple, lab                     // the dino jungle
     case mine                            // the block world
     case orb, sword, dragon              // the dungeon
     case dais, dune, steles              // the desert ruins
@@ -28,7 +28,7 @@ enum World {
         .riverside: [.hedge: 40, .tree: 270, .cottage: 345, .river: 650, .tent: 795, .campfire: 915],
         .pirate: [.hedge: 40, .tree: 165, .cottage: 300, .tent: 500, .campfire: 610, .ship: 722],
         .village: [.hedge: 40, .tree: 160, .cottage: 300, .river: 600, .tent: 790, .campfire: 915],
-        .jungle: [.hedge: 40, .tree: 170, .cottage: 320, .temple: 790, .campfire: 920],
+        .jungle: [.hedge: 40, .tree: 170, .cottage: 320, .lab: 590, .temple: 790, .campfire: 920],
         .moon: [.tree: 120, .cottage: 290, .dish: 610, .garage: 750, .rocket: 890],
         .ocean: [.hedge: 40, .tree: 150, .cottage: 300, .scanner: 640, .reef: 810],
         .dungeon: [.hedge: 40, .tree: 120, .cottage: 220, .orb: 480, .river: 610, .sword: 730, .dragon: 890],
@@ -51,7 +51,7 @@ enum World {
     static var width: [Prop: CGFloat] {
         var w: [Prop: CGFloat] = [.hedge: 32, .tree: 34, .cottage: 64, .river: 96, .tent: 50, .campfire: 48, .ball: 10,
                                   .dish: 44, .garage: 56, .rocket: 30, .scanner: 30, .reef: 60, .ship: 70, .temple: 50, .mine: 110, .orb: 18, .sword: 30, .dragon: 150, .dais: 40, .dune: 120, .steles: 80,
-                                  .cart: 30, .furnace: 36, .arm: 66, .assembler: 50, .dock: 90,
+                                  .lab: 40, .cart: 30, .furnace: 36, .arm: 66, .assembler: 50, .dock: 90,
                                   .vending: 18, .arcade: 24]
         switch layout {
         case .moon: w[.tree] = 140
@@ -327,6 +327,9 @@ struct WorldState: Equatable {
     var runeAwake = false          // desert: this time the steles wake, and every ruin's runes light in turn
     var teaT: Double?              // village: seconds into Claude's tea by the brazier
     var digT: Double?              // pirate: seconds into digging at the X
+    var eggT: Double?              // jungle: seconds into Claude checking the egg in the vat
+    var eggHatch = false           // jungle: this time the egg hatches
+    var hatched = false            // jungle: the baby dinosaur is about (the vat stands empty)
     var digFind = 0                // pirate: what the dig turns up (0 a shell, 1 a bottle, 2 a chest of gold)
     var lineT = 0.0                // factory: the production line's own clock (it stops while jammed or driven by hand)
     var jammed = false             // factory: the assembler is stuck; the line waits
@@ -380,7 +383,7 @@ enum Scenery {
             if let cat = w.cat { self.cat(p, x0 + cat.x, cat, t, tentX: x0 + World.fixedX[.tent]!) }
         } else {
             themedFlyer(p, x0 + World.fixedX[.tree]! - 17, w, t)
-            if let cat = w.cat, World.hasPet { themedCritter(p, x0 + cat.x, cat, w.theme, t, doorX: x0 + (World.fixedX[.tent] ?? World.doorX + 11) - 11) }
+            if let cat = w.cat, World.hasPet || w.hatched { themedCritter(p, x0 + cat.x, cat, w.theme, t, doorX: x0 + (World.fixedX[.tent] ?? World.doorX + 11) - 11) }
         }
         if !w.ballHeld && !w.ballTaken && World.hasBall {
             if w.theme == .riverside { ball(p, x0 + w.ballX - 3.5, w, lift: ufoLift(w)) } else { themedBall(p, x0 + w.ballX - 3.5, w, lift: ufoLift(w)) }

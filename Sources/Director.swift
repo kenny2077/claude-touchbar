@@ -65,6 +65,7 @@ final class Director {
         (.listening, 3), (.roverRide, 2), (.moonJump, 2),    // the moon
         (.scanning, 3),                                      // under the sea
         (.captain, 3), (.digging, 3),                        // the pirate island
+        (.eggCheck, 3),                                      // the dino jungle
         (.meditate, 3),                                      // the dino jungle, the desert
         (.sandSlide, 3), (.activating, 3),                   // the desert
         (.loadingOre, 3), (.repairing, 2), (.armControl, 2), // the factory floor
@@ -80,6 +81,7 @@ final class Director {
     static let roastFor = 8.5, juggleFor = 4.6, catchFor = 3.2, leafFor = 6.0, bootFor = 1.6, firecrackerFor = 5.0
     static let wishFor = 2.4, reachFor = 1.0, moonJumpFor = 3.2, vendFor = 5.5, mineFor = mineBreak + 1.8
     static let slideSpeed: CGFloat = 46, slideCrouch = 0.7, runeFor = 4.6, runeAwakeFor = 8.2
+    static let eggFor = 6.0, eggHatchFor = 7.4, hatchedFor = 3 * 3600.0
     static let teaFor = 9.2, digFor = digFill + 1.0, digGoldFor = digFillGold + 1.0
     static let loadFor = 3.0, oreDrop = 1.8, repairFor = 5.2, repairFixed = 3.6, armFor = 5.4, botFollowFor = 45.0
     static let thinkVariants: [Mood] = [.thinking, .pacing]
@@ -126,6 +128,7 @@ final class Director {
     private var birdNext: Double?
     private var catchAt: Double?, catchStart = 0.0
     private var helperLevel: CGFloat = 0, helpersLeaving: Double?
+    private var hatchedUntil = 0.0
     private var catFollowUntil = 0.0, catChaseUntil = 0.0, snackGiven = false, catWillFollow = false
     private var surpriseNext: [Surprise.Kind: Double] = [:], ufoReturnAt: Double?, surpriseSeen = false
     private var keepBoot = false
@@ -251,6 +254,7 @@ final class Director {
         case .sandSlide: return Plan(mood: m, prop: nil, stand: World.fixedX[.dune]! + World.duneCrest, facing: 1, duration: .infinity)
         case .activating: return Plan(mood: m, prop: nil, stand: World.fixedX[.steles]! - 50, facing: 1, duration: Self.runeFor)
         case .loadingOre: return Plan(mood: m, prop: nil, stand: Line.placeX - 16, facing: 1, duration: Self.loadFor)
+        case .eggCheck: return Plan(mood: m, prop: nil, stand: Jungle.vatX - 20, facing: 1, duration: Self.eggFor)
         case .digging: return Plan(mood: m, prop: nil, stand: Pirate.digX - 18, facing: 1, duration: Self.digFor)
         case .teaTime: return Plan(mood: m, prop: nil, stand: World.fixedX[.campfire]! - 30, facing: 1, duration: Self.teaFor)
         case .repairing: return Plan(mood: m, prop: nil, stand: World.fixedX[.assembler]! - 44, facing: 1, duration: Self.repairFor)
@@ -329,6 +333,7 @@ final class Director {
         case .loadingOre: return World.has(.cart)
         case .teaTime: return world.theme == .village
         case .digging: return world.theme == .pirate
+        case .eggCheck: return world.theme == .jungle && !world.hatched
         case .repairing: return World.has(.assembler)
         case .armControl: return World.has(.arm)
         case .mining: return World.has(.mine) && world.oreBack == nil
@@ -362,6 +367,9 @@ final class Director {
             if world.runeAwake { actEnd = now + Self.runeAwakeFor }
         case .loadingOre: world.loadT = 0
         case .teaTime: world.teaT = 0
+        case .eggCheck:                                     // one time in twenty, it hatches
+            world.eggT = 0; world.eggHatch = preview == nil && rng.next() % 20 == 0
+            if world.eggHatch { actEnd = now + Self.eggHatchFor }
         case .digging:                                      // one time in twenty, gold
             world.digT = 0; world.digFind = rng.next() % 20 == 0 ? 2 : Int(rng.next() % 2)
             if world.digFind == 2 { actEnd = now + Self.digGoldFor }
@@ -385,7 +393,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -427,6 +435,15 @@ final class Director {
         stepLine(dt)
         if let c = world.teaT { world.teaT = c + dt }
         if let c = world.digT { world.digT = c + dt }
+        if let e = world.eggT {                                  // the baby hops out of the vat and comes along
+            world.eggT = e + dt
+            if world.eggHatch && e < Jungle.babyOut && e + dt >= Jungle.babyOut && world.cat == nil {
+                world.hatched = true; hatchedUntil = now + Self.hatchedFor
+                world.cat = Cat(x: Jungle.vatX - 10, phase: .follow); catFollowUntil = now + 40
+            }
+        }
+        if world.hatched && world.cat == nil && now >= hatchedUntil { world.hatched = false }   // back to the jungle; a new egg
+        if world.theme != .jungle { world.hatched = false }
         if let m = world.mineT {                                 // the diamond breaks on the last swing
             if m < mineBreak && m + dt >= mineBreak { world.oreBack = 240 }
             world.mineT = shown == .mining ? m + dt : nil
@@ -555,7 +572,7 @@ final class Director {
     /// Claude reads in the tent it goes in too.
     private func stepCat(now: Double, dt: Double) {
         if catNext == nil { catNext = now + 300 + ambient.unit() * 600 }
-        guard World.hasPet else { world.cat = nil; return }
+        guard World.hasPet || world.hatched else { world.cat = nil; return }
         guard var cat = world.cat else {
             if now >= catNext! { world.cat = Cat(x: World.maxX + 30, phase: .walkIn); catWillFollow = ambient.next() % 3 == 0 }
             return

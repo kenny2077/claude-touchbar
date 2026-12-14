@@ -319,14 +319,14 @@ extension Scenery {
         sleepState(p, sc - 4, w, t, top: 12, faceY: 7)
     }
 
-    /// The warm spot: a ring of stones, bleached driftwood crossed, a fire of flickering columns, sparks.
-    private static func driftwoodFire(_ p: Pen, _ fc: CGFloat, _ w: WorldState, _ t: Double) {
+    /// The warm spot: a ring of stones, wood crossed (bleached driftwood on the beach), a fire of flickering columns, sparks.
+    static func driftwoodFire(_ p: Pen, _ fc: CGFloat, _ w: WorldState, _ t: Double, wood: (UInt32, UInt32) = (0xB8A890, 0x9A8A74)) {
         let bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1, a: CGFloat = bright ? 1 : dimFlameAlpha + 0.15
         p.px(fc - 16, -1, 32, 1.5, 0xE8663D, bright ? 0.35 : 0.2)
         for i in 0..<7 {                                                                                        // driftwood
             let k = CGFloat(i)
-            p.px(fc - 14 + k * 3, k * 0.8, 4, 2, i % 2 == 0 ? 0xB8A890 : 0x9A8A74)
-            p.px(fc + 10 - k * 3, k * 0.8, 4, 2, i % 2 == 0 ? 0x9A8A74 : 0xB8A890)
+            p.px(fc - 14 + k * 3, k * 0.8, 4, 2, i % 2 == 0 ? wood.0 : wood.1)
+            p.px(fc + 10 - k * 3, k * 0.8, 4, 2, i % 2 == 0 ? wood.1 : wood.0)
         }
         let fr = Int(t * 8)
         for k in -5...5 {                                                                                       // the flames

@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, incense, staffPractice, cloudRide, swordDrill, flaskFill, cellGather, cursedChest
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, incense, staffPractice, cloudRide, chuteDrop, cellDeposit, forging, flaskFill, doorKick, scrollRead, cursedChest, spooked
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -111,9 +111,13 @@ enum Mood: String, CaseIterable {
         case .incense: return "Offering incense (mythic)"
         case .staffPractice: return "Staff practice (mythic)"
         case .cloudRide: return "Riding a cloud (mythic)"
-        case .swordDrill: return "Sword drill (cursed island)"
+        case .chuteDrop: return "Down the chute (cursed island)"
+        case .cellDeposit: return "Cells into the tank (cursed island)"
+        case .forging: return "At the anvil (cursed island)"
+        case .doorKick: return "Kicking the door in (cursed island)"
+        case .scrollRead: return "A scroll of power (cursed island)"
+        case .spooked: return "The skull turns (cursed island)"
         case .flaskFill: return "Filling a flask (cursed island)"
-        case .cellGather: return "Gathering cells (cursed island)"
         case .cursedChest: return "The cursed chest (cursed island)"
         case .pacing: return "Pacing"
         case .giggle: return "Giggle"
@@ -147,7 +151,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .incense, .staffPractice, .cloudRide, .swordDrill, .flaskFill, .cellGather, .cursedChest]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .incense, .staffPractice, .cloudRide, .chuteDrop, .cellDeposit, .forging, .flaskFill, .doorKick, .scrollRead, .cursedChest, .spooked]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -827,46 +831,6 @@ private func slidePose(_ t: Double, _ w: WorldState) -> Pose {
     return happyPose(u - 0.35)
 }
 
-/// Cursed island: the sword drill at the dummy: a guard up, a slash, a slash, an uppercut; a roll back and a step in
-/// again; the shield up as the dummy swings back. With a perfect parry: a held moment, then the sword to the shoulder.
-private func drillPose(_ t: Double, perfect: Bool) -> Pose {
-    var p = Pose(); breathe(&p, t)
-    let C = Cursed.self, k0 = CGFloat(power2Out(seg(t, 0, 0.6)))
-    p.rArm.rot = 20 * k0; p.bodyDY = 2 * k0; p.eyes = .focused; p.eyeDX = 4
-    for (i, h) in C.hits.enumerated() {
-        let up = i == 2
-        if t > h - 0.3 && t < h { let k = CGFloat(seg(t, h - 0.3, h)); p.rArm.rot = 20 + (up ? 40 : -80) * k; p.bodyDX = -1 * k }
-        if t >= h && t < h + 0.25 { let k = CGFloat(power2Out(seg(t, h, h + 0.12))); p.rArm.rot = (up ? 60 : -60) + (up ? -130 : 110) * k; p.bodyDX = 3 * k; p.bodyRot = (up ? -4 : 5) * k }
-        if t >= h + 0.25 && t < h + 0.5 { let k = CGFloat(seg(t, h + 0.25, h + 0.5)); p.rArm.rot = (up ? -70 : 50) * (1 - k) + 20 * k; p.bodyDX = 3 * (1 - k) }
-    }
-    let back = C.rollBack(t) / Director.unitPt
-    if t > C.rollFrom && t < C.rollTo {                                                     // the roll: tucked, a full turn backwards
-        let u = CGFloat(seg(t, C.rollFrom, C.rollTo))
-        let th = -2 * Double.pi * Double(u), tuck = CGFloat(sin(Double(u) * .pi))
-        p.gx = back; p.bodyRot = -360 * u                                                     // turned round its middle, not its base
-        p.bodyDX = -30 * CGFloat(sin(th)); p.bodyDY = -30 + 30 * CGFloat(cos(th)) + 18 * tuck
-        p.legSY = Array(repeating: 1 - 0.6 * tuck, count: 4)
-        p.rArm.rot = 0; p.eyes = .focused
-        return p
-    }
-    if t >= C.rollTo && t < C.backTo { p.gx = back; if t > C.rollTo + 0.3 { p.legLift[Int(t * 6) % 2 == 0 ? 0 : 2] = 3 } }   // stepping back in
-    let swing = perfect ? C.block - 0.45 : C.block - 0.3
-    if t > C.block - 0.6 && (perfect ? t < C.block + C.parryFreeze : t < C.block + 0.9) {   // the shield up
-        p.lArm.rot = 50; p.bodyDY = 3; p.rArm.rot = 10
-        if t > swing && t < swing + 0.25 && !perfect { p.bodyDX = -2 * CGFloat(1 - seg(t, swing, swing + 0.25)) }
-        if perfect && t > C.block - 0.05 { p.eyes = .wide; p.bodyDX = 1 }
-        return p
-    }
-    if perfect && t >= C.block + C.parryFreeze {                                            // the sword to the shoulder, a nod
-        let k = CGFloat(power2Out(seg(t, C.block + C.parryFreeze, C.block + C.parryFreeze + 0.5)))
-        p.rArm.rot = -60 * k; p.eyes = .normal; p.eyeDX = 3; p.eyeDY = -1; blink(&p, t)
-        if t > C.block + C.parryFreeze + 0.8 && t < C.block + C.parryFreeze + 1.2 { p.bodyDY = 2 * CGFloat(sin((t - C.block - C.parryFreeze - 0.8) / 0.4 * .pi)) }
-        return p
-    }
-    if t > C.block + 0.9 { p.eyes = .normal; blink(&p, t); p.rArm.rot = 20 * (1 - CGFloat(seg(t, C.block + 0.9, C.block + 1.4))) }
-    return p
-}
-
 /// Cursed island: the flask held under the fountain's stream as it fills red; a drink, eyes closed; a little glow; the
 /// flask corked and hung back on the belt.
 private func flaskPose(_ t: Double) -> Pose {
@@ -888,19 +852,100 @@ private func flaskPose(_ t: Double) -> Pose {
     return p
 }
 
-/// Cursed island: cells rising round Claude: a look round, arms a little out as they drift in, a shiver as they sink in.
-private func cellPose(_ t: Double) -> Pose {
+/// Cursed island: down the chute: a jump up into its mouth, gone while sliding down inside, a drop out of the bottom,
+/// a squash and a roll on the floor, a dazed shake of the head.
+private func chutePose(_ t: Double) -> Pose {
     var p = Pose(); breathe(&p, t)
-    let C = Cursed.self
-    p.eyeDX = 4 * CGFloat(sin(t * 1.6)); p.eyeDY = -1
-    if t > 0.4 && t < C.driftTo {
-        let k = CGFloat(power2Out(seg(t, 0.4, 1.2)))
-        p.lArm.rot = 40 * k; p.rArm.rot = -40 * k; p.eyes = t > C.riseTo ? .wide : .normal
+    let C = Cursed.self, mouth = 8.6 / Director.unitPt
+    if t < C.jumpTo { let k = CGFloat(power3In(t / C.jumpTo)); p.gy = -150 * k; p.legSY = Array(repeating: 1 + 0.2 * k, count: 4); p.lArm.rot = 150 * k; p.rArm.rot = -150 * k; return p }
+    if t < C.slideTo { p.gy = -600; return p }
+    if t < C.fallTo { let u = CGFloat(power3In(seg(t, C.slideTo, C.fallTo))); p.gy = -mouth * (1 - u); p.eyes = .wide; p.lArm.rot = 60; p.rArm.rot = -60; return p }
+    if t < C.fallTo + 0.15 { p.bodyDY = 8 * CGFloat(sin((t - C.fallTo) / 0.15 * .pi)); p.legSY = Array(repeating: 0.8, count: 4); p.eyes = .focused; return p }
+    if t < C.rollTo {                                                                           // a roll on the spot, round its middle
+        let u = CGFloat(seg(t, C.fallTo + 0.15, C.rollTo)), th = -2 * Double.pi * Double(u), tuck = CGFloat(sin(Double(u) * .pi))
+        p.bodyRot = -360 * u; p.bodyDX = -30 * CGFloat(sin(th)); p.bodyDY = -30 + 30 * CGFloat(cos(th)) + 18 * tuck
+        p.legSY = Array(repeating: 1 - 0.6 * tuck, count: 4); p.eyes = .focused
         return p
     }
-    if t >= C.driftTo && t < C.driftTo + 0.7 { p.bodyDX = CGFloat(sin(t * 40)) * 0.8; p.blink = 0.15; return p }
-    if t >= C.driftTo + 0.7 && t < C.driftTo + 1.1 { p.bodyDY = -2 * CGFloat(sin((t - C.driftTo - 0.7) / 0.4 * .pi)) }
+    if t < C.shakeTo { let d = CGFloat(1 - seg(t, C.rollTo, C.shakeTo)); p.bodyRot = 6 * CGFloat(sin(t * 28)) * d; p.eyes = t < C.rollTo + 0.4 ? .cross : .normal; return p }
+    p.eyeDX = 3; blink(&p, t)
+    return p
+}
+
+/// Cursed island: cells into the tank: a hand held out to it as the cells stream across, eyes following; a little
+/// bounce when it is done.
+private func depositPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let C = Cursed.self
+    p.eyeDX = 5; p.eyeDY = -2
+    if t > C.streamFrom - 0.3 && t < C.streamTo + 0.3 {
+        let k = CGFloat(power2Out(seg(t, C.streamFrom - 0.3, C.streamFrom)))
+        p.rArm.rot = -20 * k; p.rArmReach = 5 * k; p.eyes = .focused; p.bodyDX = 1 * k
+        return p
+    }
+    if t > C.streamTo + 0.4 && t < C.streamTo + 0.8 { p.bodyDY = -2 * CGFloat(sin((t - C.streamTo - 0.4) / 0.4 * .pi)) }
     blink(&p, t)
+    return p
+}
+
+/// Cursed island: at the anvil: three blows of the hammer; the hot blade dipped into the trough; held up to the light.
+private func forgePose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let C = Cursed.self
+    p.eyes = .focused; p.eyeDX = 4; p.eyeDY = 2
+    if t < C.quenchFrom - 0.2 {
+        p.rArm.rot = 20 * CGFloat(power2Out(seg(t, 0, 0.5)))
+        for s in C.strikes {
+            if t > s - 0.35 && t < s { let k = CGFloat(power2Out(seg(t, s - 0.35, s - 0.05))); p.rArm.rot = 20 - 90 * k; p.bodyDX = -1 * k }
+            if t >= s && t < s + 0.25 { let k = CGFloat(power2Out(seg(t, s, s + 0.08))); p.rArm.rot = -70 + 110 * k; p.bodyDX = 2 * k; p.bodyDY = 1.5 * k }
+        }
+        return p
+    }
+    if t < C.quenchTo { let k = CGFloat(power2Out(seg(t, C.quenchFrom - 0.2, C.quenchFrom + 0.2))); p.rArm.rot = 55 * k; p.rArmReach = 3 * k; p.bodyDY = 2 * k; p.bodyRot = 4 * k; return p }
+    if t < C.raiseTo { let k = CGFloat(power2Out(seg(t, C.quenchTo, C.quenchTo + 0.5))); p.rArm.rot = -80 * k; p.eyes = .normal; p.eyeDY = -3; p.eyeDX = 5; blink(&p, t); return p }
+    p.eyes = .normal; blink(&p, t)
+    return p
+}
+
+/// Cursed island: the door: a lean back, a kick, a roll out through the doorway (the director carries Claude on).
+private func doorKickPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let C = Cursed.self
+    p.eyes = .focused; p.eyeDX = 4
+    if t < C.kickAt - 0.2 { p.bodyDX = -2 * CGFloat(power2Out(seg(t, 0, C.kickAt - 0.2))); p.lArm.rot = 30; return p }
+    if t < C.kickAt + 0.25 { let k = CGFloat(power2Out(seg(t, C.kickAt - 0.2, C.kickAt))); p.legLift[3] = 9 * k; p.legLift[2] = 4 * k; p.bodyDX = -2 + 5 * k; p.bodyRot = -4 * k; return p }
+    if t < C.rollFrom { p.legLift[3] = 9 * CGFloat(1 - seg(t, C.kickAt + 0.25, C.rollFrom)); return p }
+    let u = CGFloat(min(1, seg(t, C.rollFrom, C.rollFrom + C.rollFor)))
+    if u < 1 {
+        let th = -2 * Double.pi * Double(u), tuck = CGFloat(sin(Double(u) * .pi))
+        p.bodyRot = 360 * u; p.bodyDX = 30 * CGFloat(sin(-th)) * -1; p.bodyDY = -30 + 30 * CGFloat(cos(th)) + 18 * tuck
+        p.legSY = Array(repeating: 1 - 0.6 * tuck, count: 4)
+    }
+    return p
+}
+
+/// Cursed island: the scroll: reached for, held and read, then it melts into a ring of its colour; Claude stands a
+/// little taller.
+private func scrollPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let C = Cursed.self
+    p.eyeDX = 4
+    if t < C.take { let k = CGFloat(power2Out(seg(t, 0.3, C.take))); p.rArm.rot = 25 * k; p.rArmReach = 6 * k; p.eyeDY = -2; return p }
+    if t < C.ringFrom { p.rArm.rot = -25; p.eyeDY = 2; p.eyeDX = 5; p.eyes = .focused; return p }
+    if t < C.ringTo { let k = CGFloat(power2Out(seg(t, C.ringFrom, C.ringFrom + 0.3))); p.lArm.rot = 60 * k; p.rArm.rot = -60 * k; p.eyes = .wide; p.bodyDY = -2 * k; return p }
+    if t < C.ringTo + 0.8 { let k = CGFloat(sin(seg(t, C.ringTo, C.ringTo + 0.8) * .pi)); p.bodySY = 1 + 0.06 * k; p.bodyDY = -1 * k; p.lArm.rot = -20 * k; p.rArm.rot = 20 * k }
+    blink(&p, t)
+    return p
+}
+
+/// Cursed island: the skull turns: a look across at it, a jump back with wide eyes, a shiver, a relieved blink.
+private func spookPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    p.eyeDX = -4
+    if t < 1.1 { p.eyes = .focused; return p }
+    if t < 1.4 { let k = CGFloat(sin(seg(t, 1.1, 1.4) * .pi)); p.gy = -10 * k; p.bodyDX = 4 * CGFloat(seg(t, 1.1, 1.3)); p.eyes = .wide; p.lArm.rot = 70; p.rArm.rot = -70; return p }
+    if t < 2.3 { p.bodyDX = 4 + CGFloat(sin(t * 40)) * 0.8; p.eyes = .wide; p.lArm.rot = 40; p.rArm.rot = -40; return p }
+    p.bodyDX = 4 * CGFloat(1 - seg(t, 2.3, 3.0)); p.blink = t < 2.6 ? 0.15 : 1
     return p
 }
 
@@ -1776,6 +1821,9 @@ enum Renderer {
                 c.setFillColor(rgb(0xB8A070)); c.fill(CGRect(x: 50, y: 44.5, width: 6, height: 5))
                 c.setFillColor(rgb(0xB8C8D8)); c.fill(CGRect(x: 74, y: 46, width: 8, height: 9)); c.setFillColor(rgb(0xD8283A)); c.fill(CGRect(x: 75, y: 49, width: 6, height: 5))   // the flask
                 c.setFillColor(rgb(0x8A6A3A)); c.fill(CGRect(x: 76, y: 43, width: 4, height: 3))
+                c.setFillColor(rgb(0x5A5A6A)); c.fill(CGRect(x: 86, y: 44, width: 8, height: 6))            // a broken shackle and its chain
+                c.setFillColor(rgb(0x8A8A9A)); c.fill(CGRect(x: 86, y: 44, width: 8, height: 1.5))
+                c.setFillColor(rgb(0x6A6A7A)); for k in 0..<3 { c.fill(CGRect(x: 88 + CGFloat(k % 2) * 1.5, y: 51 + CGFloat(k) * 3.4, width: 3.5, height: 2.5)) }
             }
         case .monkeyKing:                                   // a gold circlet, a red scarf streaming behind, a tiger-skin skirt
             let u: CGFloat = 30 / 11
@@ -2083,20 +2131,43 @@ enum Renderer {
         case .cloudRide:                                    // on the ground (the flight itself is drawn above)
             drawMascot(c, standPose(t))
 
-        case .swordDrill:                                   // the sword in hand; the shield up to block
-            let perfect = sc.world.perfectParry, C = Cursed.self
-            let shield = t > C.block - 0.6 && (perfect ? t < C.block + C.parryFreeze : t < C.block + 0.9)
-            drawMascot(c, drillPose(t, perfect: perfect), prop: t > C.rollFrom && t < C.rollTo ? nil : { c in
-                c.setFillColor(rgb(0x5A3A22)); c.fill(CGRect(x: 96, y: 27.5, width: 8, height: 4))
-                c.setFillColor(rgb(0xB8A070)); c.fill(CGRect(x: 103, y: 23, width: 3, height: 13))
-                c.setFillColor(rgb(0xC8CCD8)); c.beginPath(); c.move(to: CGPoint(x: 106, y: 27.8)); c.addLine(to: CGPoint(x: 146, y: 27.8)); c.addLine(to: CGPoint(x: 152, y: 29.5)); c.addLine(to: CGPoint(x: 146, y: 31.2)); c.addLine(to: CGPoint(x: 106, y: 31.2)); c.closePath(); c.fillPath()
-                c.setFillColor(rgb(0xF0F2F8)); c.fill(CGRect(x: 108, y: 28.4, width: 36, height: 0.9))
-            }, bodyProp: shield ? { c in
-                c.setFillColor(rgb(0x5A3A22)); c.fillEllipse(in: CGRect(x: 58, y: 18, width: 42, height: 42))
-                c.setFillColor(rgb(0x7A4A2A)); c.fillEllipse(in: CGRect(x: 61, y: 21, width: 36, height: 36))
-                c.setFillColor(rgb(0x8A5A32)); for k in 0..<3 { c.fill(CGRect(x: 63, y: 30 + CGFloat(k) * 8, width: 32, height: 1.5)) }
-                c.setFillColor(rgb(0x9A9AAE)); c.fillEllipse(in: CGRect(x: 73, y: 33, width: 12, height: 12)); c.setFillColor(rgb(0xD8D8E8)); c.fillEllipse(in: CGRect(x: 75, y: 35, width: 4, height: 4))
+        case .chuteDrop:
+            drawMascot(c, chutePose(t))
+
+        case .cellDeposit:
+            drawMascot(c, depositPose(t))
+
+        case .forging:                                      // the hammer; then the blade, red-hot, quenched, held up
+            let C = Cursed.self
+            if t < C.quenchFrom - 0.2 {
+                drawMascot(c, forgePose(t), prop: { c in
+                    c.setFillColor(rgb(0x6A4A2A)); c.fill(CGRect(x: 96, y: 28, width: 24, height: 3.5))
+                    c.setFillColor(rgb(0x3A3A48)); c.fill(CGRect(x: 117, y: 21, width: 8, height: 17)); c.setFillColor(rgb(0x6A6A7A)); c.fill(CGRect(x: 117, y: 21, width: 8, height: 2))
+                })
+            } else {
+                let cool = CGFloat(seg(t, C.quenchFrom + 0.2, C.quenchTo))
+                drawMascot(c, forgePose(t), prop: { c in
+                    c.setFillColor(rgb(0x5A3A22)); c.fill(CGRect(x: 96, y: 27.5, width: 8, height: 4))
+                    c.setFillColor(rgb(0xB8A070)); c.fill(CGRect(x: 103, y: 23, width: 3, height: 13))
+                    c.setFillColor(rgb(cool < 0.5 ? 0xF0A03A : 0xC8CCD8)); c.beginPath(); c.move(to: CGPoint(x: 106, y: 27.8)); c.addLine(to: CGPoint(x: 140, y: 27.8)); c.addLine(to: CGPoint(x: 146, y: 29.5)); c.addLine(to: CGPoint(x: 140, y: 31.2)); c.addLine(to: CGPoint(x: 106, y: 31.2)); c.closePath(); c.fillPath()
+                    if cool >= 0.5 { c.setFillColor(rgb(0xF0F2F8)); c.fill(CGRect(x: 108, y: 28.4, width: 30, height: 0.9)) }
+                })
+            }
+
+        case .doorKick:
+            drawMascot(c, doorKickPose(t))
+
+        case .scrollRead:                                   // the scroll held open, glowing in its colour
+            let C = Cursed.self, col = C.scrollColours[sc.world.scrollKind % 3]
+            drawMascot(c, scrollPose(t), prop: t > C.take && t < C.ringFrom ? { c in
+                c.setFillColor(rgb(col).copy(alpha: 0.3)!); c.fillEllipse(in: CGRect(x: 92, y: 14, width: 26, height: 24))
+                c.setFillColor(rgb(0xF0E4C0)); c.fill(CGRect(x: 98, y: 20, width: 14, height: 12))
+                c.setFillColor(rgb(0xC8A86A)); c.fill(CGRect(x: 96, y: 18, width: 18, height: 3)); c.fill(CGRect(x: 96, y: 31, width: 18, height: 3))
+                c.setFillColor(rgb(col)); c.fill(CGRect(x: 102, y: 23, width: 6, height: 6))
             } : nil)
+
+        case .spooked:
+            drawMascot(c, spookPose(t))
 
         case .flaskFill:                                    // the flask in hand, filling red
             let C = Cursed.self, fill = CGFloat(seg(t, C.fillFrom, C.fillTo)) * (1 - CGFloat(seg(t, C.drinkFrom, C.drinkTo)) * 0.6)
@@ -2106,9 +2177,6 @@ enum Renderer {
                 c.setFillColor(rgb(0xFF8A8A).copy(alpha: 0.8)!); c.fill(CGRect(x: 101, y: 28, width: 2, height: 4))
                 if t > C.fillTo { c.setFillColor(rgb(0x8A6A3A)); c.fill(CGRect(x: 101.5, y: 19, width: 5, height: 3)) }
             } : nil)
-
-        case .cellGather:
-            drawMascot(c, cellPose(t))
 
         case .cursedChest:
             drawMascot(c, chestPose(sc.world.chestOpenT))

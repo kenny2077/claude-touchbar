@@ -109,7 +109,7 @@ extension Scenery {
         case .alpine: iceCave(p, cx, w, t)
         case .zone: loafVan(p, cx, w, t)
         case .mythic: stoneLion(p, cx, w, t)
-        case .cursed: ruinedArch(p, cx, w, t)
+        case .cursed: alchemyVat(p, cx, w, t)
         }
     }
 
@@ -194,7 +194,7 @@ extension Scenery {
         guard let b = w.bird else { return }
         let perch = w.theme == .moon ? (treeX + 104, CGFloat(14)) : w.theme == .dungeon ? (treeX + 77, CGFloat(26))
             : w.theme == .desert ? (treeX + 16, CGFloat(25)) : w.theme == .factory ? (treeX + 13, CGFloat(25))
-            : w.theme == .pirate ? (treeX + 27, CGFloat(21)) : w.theme == .alpine ? (treeX + 16, CGFloat(25)) : w.theme == .zone ? (treeX + 16, CGFloat(27.5)) : w.theme == .mythic ? (treeX - World.fixedX[.tree]! + Mythic.pineX - 5, CGFloat(25)) : w.theme == .cursed ? (treeX + 4, CGFloat(26))
+            : w.theme == .pirate ? (treeX + 27, CGFloat(21)) : w.theme == .alpine ? (treeX + 16, CGFloat(25)) : w.theme == .zone ? (treeX + 16, CGFloat(27.5)) : w.theme == .mythic ? (treeX - World.fixedX[.tree]! + Mythic.pineX - 5, CGFloat(25)) : w.theme == .cursed ? (treeX - World.fixedX[.tree]! + Cursed.gallowsX + 8.2, CGFloat(15))
             : (treeX + 31, CGFloat(19))   // desert: on the obelisk's tip; factory: on the boiler   // moon: beside the greenhouse; dungeon: hanging from the ceiling
         var bx = perch.0, by = perch.1
         switch b.phase {

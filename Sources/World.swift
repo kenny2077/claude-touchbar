@@ -39,7 +39,7 @@ enum World {
         .alpine: [.hedge: 40, .tree: 150, .cottage: 290, .dune: 455, .garage: 600, .tent: 840, .campfire: 945],
         .zone: [.hedge: 40, .tree: 150, .cottage: 270],
         .mythic: [.hedge: 40, .tree: 150, .cottage: 300],
-        .cursed: [.hedge: 40, .tree: 150, .cottage: 290],
+        .cursed: [.hedge: 40, .tree: 160, .cottage: 235],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
     static var fixedX: [Prop: CGFloat] { layouts[layout]! }
@@ -64,7 +64,7 @@ enum World {
         case .alpine: w[.tree] = 40; w[.hedge] = 40; w[.garage] = 30; w[.tent] = 44
         case .zone: w[.hedge] = 42; w[.tree] = 76
         case .mythic: w[.hedge] = 32; w[.tree] = 26
-        case .cursed: w[.hedge] = 38; w[.tree] = 28
+        case .cursed: w[.hedge] = 40; w[.tree] = 14
         default: break
         }
         return w
@@ -352,10 +352,16 @@ struct WorldState: Equatable {
     var staffT: Double?            // mythic: seconds into Claude's staff practice
     var clones = false             // mythic: this practice, the hair-clones join in
     var cloudAlt: Double?          // mythic: riding the cloud, 0 on the ground ... 1 up high
-    var drillT: Double?            // cursed island: seconds into Claude's sword drill at the dummy
-    var perfectParry = false       // cursed island: this drill ends in a perfect parry
+    var chuteT: Double?            // cursed island: seconds into Claude's ride down the glass chute
+    var depositT: Double?          // cursed island: seconds into Claude pouring cells into the tank
+    var tankFill = 0.5             // cursed island: how full the tank of cells is, 0 ... 1
+    var tankFrom = 0.5             // cursed island: how full it was before this deposit
+    var forgeT: Double?            // cursed island: seconds into Claude at the anvil
+    var doorBreakT: Double?        // cursed island: seconds since Claude kicked the door in
+    var scrollT: Double?           // cursed island: seconds into Claude taking the scroll
+    var scrollKind = 0             // cursed island: its colour (red, violet, green)
+    var skullT: Double?            // cursed island: seconds since the skeleton's skull began to turn
     var flaskT: Double?            // cursed island: seconds into Claude filling a flask at the fountain
-    var cellT: Double?             // cursed island: seconds into Claude gathering cells
     var chestT: Double?            // cursed island: seconds since the cursed chest turned up
     var chestOpenT: Double?        // cursed island: seconds since Claude began opening it
     var lootT: Double?             // zone: seconds into searching the supply crates

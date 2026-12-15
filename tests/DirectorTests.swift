@@ -866,21 +866,30 @@ func testWorldSpecials() {
         } else if cFlew { cLanded = true }
     }
     check(cFlew && cReached && cLanded && cJump < 8, "mythic: the cloud flies to the pagoda and back without a jump (worst step \(cJump))")
-    // Cursed island: the sword drill, the fountain, the cells; now and then a perfect parry and a cursed chest.
+    // Cursed island: down the chute, cells into the tank, the anvil, the fountain, the door, the scroll; now and then
+    // the skull turns and a cursed chest turns up.
     let (cim, _, _) = seen(.cursed)
-    check(cim.contains(.swordDrill) && cim.contains(.flaskFill) && cim.contains(.cellGather) && !cim.contains(.cursedChest) && !cim.contains(.fishing) && !cim.contains(.warming),
-          "cursed island: the drill, the flask, the cells; the chest only while it is there; no fishing, no fire")
-    var parries = 0, plainDrills = 0
-    for seed in UInt64(1)...80 {
-        let dd = Director(seed: seed); dd.theme = .cursed
-        var dt = 0.0
-        while dt < 1200 {
-            dt += 0.1
-            let s = dd.update(.idle, now: dt)
-            if s.mood == .swordDrill, s.world.drillT != nil { if s.world.perfectParry { parries += 1 } else { plainDrills += 1 }; break }
-        }
+    check([.chuteDrop, .cellDeposit, .forging, .flaskFill, .doorKick, .scrollRead].allSatisfy(cim.contains) && !cim.contains(.cursedChest) && !cim.contains(.spooked) && !cim.contains(.fishing) && !cim.contains(.warming),
+          "cursed island: the chute, the tank, the anvil, the fountain, the door, the scroll; the chest and the skull only when they come")
+    let kd = Director(seed: 3); kd.theme = .cursed
+    var kdT = 0.0, kicked = false, outside = false, doorWhole = false
+    while kdT < 7200 && !doorWhole {
+        kdT += 0.1
+        if Int(kdT * 10) % 600 == 0 { kd.longPress(x: 500, now: kdT) }
+        let s = kd.update(.idle, now: kdT)
+        if s.world.doorBreakT != nil { kicked = true; if s.x > Cursed.doorX + 20 { outside = true } }
+        else if kicked { doorWhole = true }
     }
-    check(plainDrills > 40 && parries < 15, "cursed island: a perfect parry only now and then (\(parries) of \(parries + plainDrills))")
+    check(kicked && outside && doorWhole, "cursed island: Claude kicks the door in and rolls out; the door is whole again later")
+    let sk = Director(seed: 4); sk.theme = .cursed
+    var skT = 0.0, skullTurned = false, skullBack = false
+    while skT < 7200 && !skullBack {
+        skT += 0.1
+        if Int(skT * 10) % 600 == 0 { sk.longPress(x: 500, now: skT) }
+        let s = sk.update(.idle, now: skT)
+        if s.world.skullT != nil { skullTurned = true } else if skullTurned { skullBack = true }
+    }
+    check(skullTurned && skullBack, "cursed island: now and then the skeleton's skull turns, then sags back")
     let chd = Director(seed: 13); chd.theme = .cursed
     var chT = 0.0, chestCame = false, chOpened = false, chestGone = false, chMaxX: CGFloat = 0
     while chT < 14400 && !chestGone {

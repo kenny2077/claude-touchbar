@@ -77,7 +77,7 @@ final class Director {
         (.skiing, 3), (.gondola, 2),                         // the alpine summit
         (.looting, 3), (.tinkering, 2), (.radio, 2), (.armory, 2), (.offering, 2),   // the extraction zone
         (.incense, 2), (.staffPractice, 3), (.cloudRide, 2),   // mythic mountain (and the meditation above)
-        (.swordDrill, 3), (.flaskFill, 2), (.cellGather, 2), (.cursedChest, 6)]   // cursed island (the chest only while it is there)
+        (.chuteDrop, 2), (.cellDeposit, 2), (.forging, 3), (.flaskFill, 2), (.doorKick, 2), (.scrollRead, 2), (.cursedChest, 6)]   // cursed island (the chest only while it is there)
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
     static var maxX: CGFloat { World.maxX }
@@ -143,7 +143,7 @@ final class Director {
     private var surpriseNext: [Surprise.Kind: Double] = [:], ufoReturnAt: Double?, surpriseSeen = false
     private var keepBoot = false
     private var rideTarget: CGFloat?, rideBack = false
-    private var rocketNext: Double?, dropNext: Double?, chestNext: Double?
+    private var rocketNext: Double?, dropNext: Double?, chestNext: Double?, skullNext: Double?
     private var cloudLeg = 0, cloudMark = 0.0
     /// Called when Claude lands a fish (not in menu previews): the app keeps the fish journal.
     var onCatch: ((Fish) -> Void)?
@@ -255,9 +255,13 @@ final class Director {
         case .incense: return Plan(mood: m, prop: nil, stand: Mythic.shrineX - 35, facing: 1, duration: Self.incenseFor)
         case .staffPractice: return Plan(mood: m, prop: nil, stand: Mythic.trainX, facing: 1, duration: Self.staffFor)
         case .cloudRide: return Plan(mood: m, prop: nil, stand: Mythic.bridgeX, facing: -1, duration: .infinity)
-        case .swordDrill: return Plan(mood: m, prop: nil, stand: Cursed.dummyX - 26, facing: 1, duration: Cursed.drillFor)
+        case .chuteDrop: return Plan(mood: m, prop: nil, stand: World.fixedX[.tree]!, facing: 1, duration: Cursed.chuteFor)
+        case .cellDeposit: return Plan(mood: m, prop: nil, stand: Cursed.tankX - 22, facing: 1, duration: Cursed.depositFor)
+        case .forging: return Plan(mood: m, prop: nil, stand: Cursed.anvilX - 24, facing: 1, duration: Cursed.forgeFor)
+        case .doorKick: return Plan(mood: m, prop: nil, stand: Cursed.doorX - 18, facing: 1, duration: .infinity)
+        case .scrollRead: return Plan(mood: m, prop: nil, stand: Cursed.pedestalX - 20, facing: 1, duration: Cursed.scrollFor)
+        case .spooked: return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: Cursed.spookFor)
         case .flaskFill: return Plan(mood: m, prop: nil, stand: Cursed.fountainX - 20, facing: 1, duration: Cursed.flaskFor)
-        case .cellGather: return Plan(mood: m, prop: nil, stand: Cursed.cellX, facing: 1, duration: Cursed.cellFor)
         case .cursedChest: return Plan(mood: m, prop: nil, stand: Cursed.chestX - 24, facing: 1, duration: Cursed.chestFor)
         case .radio: return Plan(mood: m, prop: nil, stand: Zone.radioX - 31, facing: 1, duration: Self.radioFor)
         case .armory: return Plan(mood: m, prop: nil, stand: Zone.armoryX - 44, facing: 1, duration: Self.armoryFor)
@@ -357,7 +361,9 @@ final class Director {
         case .gondola, .skiing: return world.theme == .alpine
         case .looting, .tinkering, .radio, .armory, .airdrop, .offering: return world.theme == .zone
         case .incense, .staffPractice, .cloudRide: return world.theme == .mythic
-        case .swordDrill, .flaskFill, .cellGather: return world.theme == .cursed
+        case .chuteDrop, .cellDeposit, .forging, .flaskFill, .scrollRead: return world.theme == .cursed
+        case .doorKick: return world.theme == .cursed && world.doorBreakT == nil
+        case .spooked: return false                                  // only when the skull turns
         case .cursedChest: return world.theme == .cursed && world.chestT != nil && world.chestOpenT == nil
         case .moonJump: return world.theme == .moon
         case .scanning: return World.has(.scanner)
@@ -401,11 +407,13 @@ final class Director {
             world.staffT = 0; world.clones = preview == nil && rng.next() % 20 == 0
             if world.clones { actEnd = now + Mythic.clonesGone + 0.3 }
         case .cloudRide: world.cloudAlt = 0; cloudLeg = 0
-        case .swordDrill:                                    // one time in twenty, a perfect parry at the end
-            world.drillT = 0; world.perfectParry = preview == nil && rng.next() % 20 == 0
-            if world.perfectParry { actEnd = now + Cursed.parryFor }
+        case .chuteDrop: world.chuteT = 0
+        case .cellDeposit:                                   // a quarter more in the tank (a full tank starts again)
+            world.depositT = 0; world.tankFrom = world.tankFill >= 1 ? 0 : world.tankFill; world.tankFill = min(1, world.tankFrom + 0.25)
+        case .forging: world.forgeT = 0
+        case .doorKick: cloudLeg = 0
+        case .scrollRead: world.scrollT = 0; world.scrollKind = Int(rng.next() % 3)
         case .flaskFill: world.flaskT = 0
-        case .cellGather: world.cellT = 0
         case .cursedChest: world.chestOpenT = 0
         case .mining: world.mineT = 0
         case .sneaking: world.dragonT = 0
@@ -460,7 +468,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.drillT = nil; world.perfectParry = false; world.flaskT = nil; world.cellT = nil; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.chuteT = nil; world.depositT = nil; world.forgeT = nil; world.scrollT = nil; world.flaskT = nil; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -514,9 +522,12 @@ final class Director {
         if let c = world.incenseT { world.incenseT = c + dt }
         if let c = world.zenT { world.zenT = c + dt }
         if let c = world.staffT { world.staffT = c + dt }
-        if let c = world.drillT { world.drillT = c + dt }
+        if let c = world.chuteT { world.chuteT = c + dt }
+        if let c = world.depositT { world.depositT = c + dt }
+        if let c = world.forgeT { world.forgeT = c + dt }
+        if let c = world.scrollT { world.scrollT = c + dt }
+        if let c = world.doorBreakT { world.doorBreakT = c + dt > Cursed.doorWhole ? nil : c + dt }
         if let c = world.flaskT { world.flaskT = c + dt }
-        if let c = world.cellT { world.cellT = c + dt }
         if let c = world.offerT { world.offerT = c + dt }
         if let a = world.auroraT { world.auroraT = a + dt >= Alpine.auroraFor || world.theme != .alpine ? nil : a + dt }
         if let e = world.eggT {                                  // the baby hops out of the vat and comes along
@@ -536,6 +547,7 @@ final class Director {
         stepRocket(now: now, dt: dt)
         stepAirdrop(now: now, dt: dt)
         stepChest(now: now, dt: dt)
+        stepSkull(now: now, dt: dt)
         if var sn = world.snack { sn.t += dt; world.snack = sn.t > 0.8 ? nil : sn }
         // Helpers: one small Claude per running subagent (at most two), only while there is work. Arriving ones
         // fade in; leaving ones first high-five and wave for 1.2 s, then fade out.
@@ -786,6 +798,20 @@ final class Director {
         }
     }
 
+    /// Cursed island: every 20-40 minutes the giant skeleton's skull slowly turns to look out, then sags back; Claude,
+    /// if idle in the quarters, jumps.
+    private func stepSkull(now: Double, dt: Double) {
+        guard world.theme == .cursed else { world.skullT = nil; return }
+        if skullNext == nil { skullNext = now + 1200 + ambient.unit() * 1200 }
+        if let s = world.skullT {
+            world.skullT = s + dt
+            if s + dt > Cursed.skullFor { world.skullT = nil; skullNext = now + 1200 + ambient.unit() * 1200 }
+        } else if now >= skullNext! {
+            world.skullT = 0
+            if preview == nil && activity == .idle && world.inside == nil && world.hop == nil && act != .sleeping && x < Cursed.wallEnd + 40 { start(makePlan(.spooked), now) }
+        }
+    }
+
     /// Long-press the river: Claude goes fishing at once (when idle).
     func longPress(x tx: CGFloat, now: Double) {
         World.layout = world.theme
@@ -865,6 +891,13 @@ final class Director {
                    walk(to: clamp(World.fixedX[.dune]! + World.duneFoot + out), speed: Self.slideSpeed, dt: dt) { world.slideLand = 0 }
                 if let l = world.slideLand, l >= (world.slideTumble ? 2.4 : 1.6) { plan = nil; pickIdleAct(now); return updateIdle(now: now, dt: 0) }
                 setMood(p.mood, now)
+                return
+            }
+            if p.mood == .doorKick {                                  // a kick, the door bursts, a roll out through it
+                let e = now - phaseStart
+                if e >= Cursed.kickAt && world.doorBreakT == nil { world.doorBreakT = 0 }
+                if e >= Cursed.rollFrom, walk(to: Cursed.doorX + 24, speed: 42 / CGFloat(Cursed.rollFor), dt: dt) { plan = nil; pickIdleAct(now); return }
+                setMood(.doorKick, now)
                 return
             }
             if p.mood == .cloudRide {                                 // up on a cloud, over to the pagoda's top, round it, back

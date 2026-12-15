@@ -915,6 +915,35 @@ func testWorldSpecials() {
         } else if srRode { srDone = true }
     }
     check(srRode && srFar && srDone && srJump < 6, "fallen: the steed gallops across the field and back without a jump (worst step \(srJump))")
+    // The samurai kingdom: the draw-cut, the log, the hot spring, meditation, the grappling rope over the rooftops.
+    let (sm, _, _) = seen(.samurai)
+    check(sm.contains(.iaido) && sm.contains(.parry) && sm.contains(.onsen) && sm.contains(.meditate) && sm.contains(.grapple) && !sm.contains(.fishing) && !sm.contains(.eating) && !sm.contains(.warming),
+          "samurai: the cut, the parry, the spring, meditation, the rope; no fishing, no fruit, no fire")
+    var perfects = 0, plainParries = 0
+    for seed in UInt64(1)...80 {
+        let pd = Director(seed: seed); pd.theme = .samurai
+        var pt = 0.0
+        while pt < 1200 {
+            pt += 0.1
+            if Int(pt * 10) % 3000 == 0 { pd.longPress(x: 500, now: pt) }
+            let s = pd.update(.idle, now: pt)
+            if s.mood == .parry, s.world.parryT != nil { if s.world.perfectParry { perfects += 1 } else { plainParries += 1 }; break }
+        }
+    }
+    check(plainParries > 40 && perfects < 15, "samurai: the perfect parry only now and then (\(perfects) of \(perfects + plainParries))")
+    let gr = Director(seed: 13); gr.theme = .samurai
+    var grT = 0.0, grLast: CGFloat? = nil, grJump: CGFloat = 0, grRoof = false, grDone = false, grHigh = 0.0
+    while grT < 7200 && !grDone {
+        grT += 0.05
+        if Int(grT * 20) % 6000 == 0 { gr.longPress(x: 500, now: grT) }
+        let s = gr.update(.idle, now: grT)
+        if s.mood == .grapple, let y = s.world.grappleY {
+            if let l = grLast { grJump = max(grJump, abs(s.x - l)) }
+            grLast = s.x; grHigh = max(grHigh, y)
+            if y >= 17 && s.x > World.fixedX[.cottage]! - 20 { grRoof = true }
+        } else if grRoof { grDone = true }
+    }
+    check(grRoof && grDone && grJump < 7 && grHigh < 20, "samurai: up the rope, along the hall's ridge and down, no jumps (worst step \(grJump), highest \(grHigh))")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

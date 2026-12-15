@@ -866,6 +866,32 @@ func testWorldSpecials() {
         } else if cFlew { cLanded = true }
     }
     check(cFlew && cReached && cLanded && cJump < 8, "mythic: the cloud flies to the pagoda and back without a jump (worst step \(cJump))")
+    // Cursed island: the sword drill, the fountain, the cells; now and then a perfect parry and a cursed chest.
+    let (cim, _, _) = seen(.cursed)
+    check(cim.contains(.swordDrill) && cim.contains(.flaskFill) && cim.contains(.cellGather) && !cim.contains(.cursedChest) && !cim.contains(.fishing) && !cim.contains(.warming),
+          "cursed island: the drill, the flask, the cells; the chest only while it is there; no fishing, no fire")
+    var parries = 0, plainDrills = 0
+    for seed in UInt64(1)...80 {
+        let dd = Director(seed: seed); dd.theme = .cursed
+        var dt = 0.0
+        while dt < 1200 {
+            dt += 0.1
+            let s = dd.update(.idle, now: dt)
+            if s.mood == .swordDrill, s.world.drillT != nil { if s.world.perfectParry { parries += 1 } else { plainDrills += 1 }; break }
+        }
+    }
+    check(plainDrills > 40 && parries < 15, "cursed island: a perfect parry only now and then (\(parries) of \(parries + plainDrills))")
+    let chd = Director(seed: 13); chd.theme = .cursed
+    var chT = 0.0, chestCame = false, chOpened = false, chestGone = false, chMaxX: CGFloat = 0
+    while chT < 14400 && !chestGone {
+        chT += 0.1
+        if Int(chT * 10) % 600 == 0 { chd.longPress(x: 500, now: chT) }   // keep Claude awake
+        let s = chd.update(.idle, now: chT)
+        chMaxX = max(chMaxX, s.x)
+        if s.world.chestT != nil { chestCame = true; if s.mood == .cursedChest && s.world.chestOpenT != nil { chOpened = true } }
+        else if chOpened { chestGone = true }
+    }
+    check(chestCame && chOpened && chestGone && chMaxX < Cursed.cliffX, "cursed island: the chest turns up, Claude opens it, it is gone; never over the cliff (\(chMaxX))")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

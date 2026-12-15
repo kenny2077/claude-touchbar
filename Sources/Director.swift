@@ -76,7 +76,8 @@ final class Director {
         (.noodles, 3), (.vending, 2), (.arcade, 2),          // the neon city
         (.skiing, 3), (.gondola, 2),                         // the alpine summit
         (.looting, 3), (.tinkering, 2), (.radio, 2), (.armory, 2), (.offering, 2),   // the extraction zone
-        (.incense, 2), (.staffPractice, 3), (.cloudRide, 2)]   // mythic mountain (and the meditation above)
+        (.incense, 2), (.staffPractice, 3), (.cloudRide, 2),   // mythic mountain (and the meditation above)
+        (.swordDrill, 3), (.flaskFill, 2), (.cellGather, 2), (.cursedChest, 6)]   // cursed island (the chest only while it is there)
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
     static var maxX: CGFloat { World.maxX }
@@ -142,7 +143,7 @@ final class Director {
     private var surpriseNext: [Surprise.Kind: Double] = [:], ufoReturnAt: Double?, surpriseSeen = false
     private var keepBoot = false
     private var rideTarget: CGFloat?, rideBack = false
-    private var rocketNext: Double?, dropNext: Double?
+    private var rocketNext: Double?, dropNext: Double?, chestNext: Double?
     private var cloudLeg = 0, cloudMark = 0.0
     /// Called when Claude lands a fish (not in menu previews): the app keeps the fish journal.
     var onCatch: ((Fish) -> Void)?
@@ -254,6 +255,10 @@ final class Director {
         case .incense: return Plan(mood: m, prop: nil, stand: Mythic.shrineX - 35, facing: 1, duration: Self.incenseFor)
         case .staffPractice: return Plan(mood: m, prop: nil, stand: Mythic.trainX, facing: 1, duration: Self.staffFor)
         case .cloudRide: return Plan(mood: m, prop: nil, stand: Mythic.bridgeX, facing: -1, duration: .infinity)
+        case .swordDrill: return Plan(mood: m, prop: nil, stand: Cursed.dummyX - 26, facing: 1, duration: Cursed.drillFor)
+        case .flaskFill: return Plan(mood: m, prop: nil, stand: Cursed.fountainX - 20, facing: 1, duration: Cursed.flaskFor)
+        case .cellGather: return Plan(mood: m, prop: nil, stand: Cursed.cellX, facing: 1, duration: Cursed.cellFor)
+        case .cursedChest: return Plan(mood: m, prop: nil, stand: Cursed.chestX - 24, facing: 1, duration: Cursed.chestFor)
         case .radio: return Plan(mood: m, prop: nil, stand: Zone.radioX - 31, facing: 1, duration: Self.radioFor)
         case .armory: return Plan(mood: m, prop: nil, stand: Zone.armoryX - 44, facing: 1, duration: Self.armoryFor)
         case .airdrop: return Plan(mood: m, prop: nil, stand: Zone.dropX - 18, facing: 1, duration: Self.lootRareFor)
@@ -352,6 +357,8 @@ final class Director {
         case .gondola, .skiing: return world.theme == .alpine
         case .looting, .tinkering, .radio, .armory, .airdrop, .offering: return world.theme == .zone
         case .incense, .staffPractice, .cloudRide: return world.theme == .mythic
+        case .swordDrill, .flaskFill, .cellGather: return world.theme == .cursed
+        case .cursedChest: return world.theme == .cursed && world.chestT != nil && world.chestOpenT == nil
         case .moonJump: return world.theme == .moon
         case .scanning: return World.has(.scanner)
         case .captain: return World.has(.ship)
@@ -394,6 +401,12 @@ final class Director {
             world.staffT = 0; world.clones = preview == nil && rng.next() % 20 == 0
             if world.clones { actEnd = now + Mythic.clonesGone + 0.3 }
         case .cloudRide: world.cloudAlt = 0; cloudLeg = 0
+        case .swordDrill:                                    // one time in twenty, a perfect parry at the end
+            world.drillT = 0; world.perfectParry = preview == nil && rng.next() % 20 == 0
+            if world.perfectParry { actEnd = now + Cursed.parryFor }
+        case .flaskFill: world.flaskT = 0
+        case .cellGather: world.cellT = 0
+        case .cursedChest: world.chestOpenT = 0
         case .mining: world.mineT = 0
         case .sneaking: world.dragonT = 0
         case .swordPull: world.swordT = 0; world.swordFree = rng.next() % 20 == 0
@@ -441,12 +454,13 @@ final class Director {
 
     /// Leaves whatever object Claude is in, right where it is, and clears the world flags.
     private func popOut() {
+        if world.chestOpenT != nil { world.chestT = nil; world.chestOpenT = nil; chestNext = nil }   // a chest, once opened, is gone
         world.inside = nil; world.hop = nil; world.peek = false; world.lit = false; world.asleep = false
         world.doorOpen = false; world.fireBright = false; world.reading = false
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.drillT = nil; world.perfectParry = false; world.flaskT = nil; world.cellT = nil; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -500,6 +514,9 @@ final class Director {
         if let c = world.incenseT { world.incenseT = c + dt }
         if let c = world.zenT { world.zenT = c + dt }
         if let c = world.staffT { world.staffT = c + dt }
+        if let c = world.drillT { world.drillT = c + dt }
+        if let c = world.flaskT { world.flaskT = c + dt }
+        if let c = world.cellT { world.cellT = c + dt }
         if let c = world.offerT { world.offerT = c + dt }
         if let a = world.auroraT { world.auroraT = a + dt >= Alpine.auroraFor || world.theme != .alpine ? nil : a + dt }
         if let e = world.eggT {                                  // the baby hops out of the vat and comes along
@@ -518,6 +535,7 @@ final class Director {
         if let v = world.vendT { world.vendT = v + dt }
         stepRocket(now: now, dt: dt)
         stepAirdrop(now: now, dt: dt)
+        stepChest(now: now, dt: dt)
         if var sn = world.snack { sn.t += dt; world.snack = sn.t > 0.8 ? nil : sn }
         // Helpers: one small Claude per running subagent (at most two), only while there is work. Arriving ones
         // fade in; leaving ones first high-five and wave for 1.2 s, then fade out.
@@ -749,6 +767,23 @@ final class Director {
             world.dropT = d + dt
             if d + dt > Zone.dropFall + 1200 && act != .airdrop { world.dropT = nil; world.dropLooted = false; dropNext = now + 1800 + ambient.unit() * 1800 }
         } else if now >= dropNext! { world.dropT = 0; world.dropLooted = false }
+    }
+
+    /// Cursed island: every 30-60 minutes a cursed chest turns up by the cliff; Claude, if idle and out, goes to open
+    /// it (or does later). Unopened, it fades away after a while.
+    private func stepChest(now: Double, dt: Double) {
+        guard world.theme == .cursed else { world.chestT = nil; world.chestOpenT = nil; return }
+        if chestNext == nil { chestNext = now + 1800 + ambient.unit() * 1800 }
+        if let c = world.chestT {
+            world.chestT = c + dt
+            if let o = world.chestOpenT {
+                world.chestOpenT = o + dt
+                if o + dt > Cursed.chestFor { world.chestT = nil; world.chestOpenT = nil; chestNext = now + 1800 + ambient.unit() * 1800 }
+            } else if c + dt > Cursed.chestWait { world.chestT = nil; chestNext = now + 1800 + ambient.unit() * 1800 }
+        } else if now >= chestNext! {
+            world.chestT = 0
+            if preview == nil && activity == .idle && world.inside == nil && world.hop == nil && act != .sleeping { popOut(); start(makePlan(.cursedChest), now) }
+        }
     }
 
     /// Long-press the river: Claude goes fishing at once (when idle).

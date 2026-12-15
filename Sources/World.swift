@@ -40,6 +40,7 @@ enum World {
         .zone: [.hedge: 40, .tree: 150, .cottage: 270],
         .biolab: [.hedge: 40, .tree: 135, .cottage: 265],
         .mythic: [.hedge: 40, .tree: 150, .cottage: 300],
+        .fallen: [.hedge: 40, .tree: 150, .cottage: 290],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
     static var fixedX: [Prop: CGFloat] { layouts[layout]! }
@@ -49,7 +50,7 @@ enum World {
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
     static var hasPet: Bool { [.riverside, .pirate, .alpine, .zone, .biolab, .mythic].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
-    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .biolab, .mythic].contains(layout) }
+    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .biolab, .mythic, .fallen].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
     static var hasFire: Bool { [.riverside, .pirate, .jungle, .alpine].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
@@ -65,6 +66,7 @@ enum World {
         case .zone: w[.hedge] = 42; w[.tree] = 76
         case .biolab: w[.hedge] = 40; w[.tree] = 26
         case .mythic: w[.hedge] = 32; w[.tree] = 26
+        case .fallen: w[.hedge] = 28; w[.tree] = 26
         default: break
         }
         return w
@@ -144,7 +146,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, biolab, mythic
+    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, biolab, mythic, fallen
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -162,6 +164,7 @@ enum WorldTheme: String, CaseIterable {
         case .zone: return "Extraction zone"
         case .biolab: return "Bio lab"
         case .mythic: return "Mythic mountain"
+        case .fallen: return "Fallen kingdom"
         }
     }
     /// Only these worlds turn through the four seasons; the others keep one look.
@@ -356,6 +359,11 @@ struct WorldState: Equatable {
     var staffT: Double?            // mythic: seconds into Claude's staff practice
     var clones = false             // mythic: this practice, the hair-clones join in
     var cloudAlt: Double?          // mythic: riding the cloud, 0 on the ground ... 1 up high
+    var restT: Double?             // fallen: seconds into Claude resting by the bonfire
+    var duelT: Double?             // fallen: seconds into the duel with the stone knight
+    var duelRare = false           // fallen: this time the knight leaves a legendary greatsword
+    var steedA: Double?            // fallen: the spirit steed, 0 mist ... 1 whole
+    var steedRide = 0.0            // fallen: Claude on its back, 0 on foot ... 1 mounted
     var lootT: Double?             // zone: seconds into searching the supply crates
     var lootRare = 0               // zone: this search turns up something rare (1 a gold chain, 2 a graphics card)
     var benchOn = false            // zone: Claude is at the workbench

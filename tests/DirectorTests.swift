@@ -886,6 +886,35 @@ func testWorldSpecials() {
         } else if cFlew { cLanded = true }
     }
     check(cFlew && cReached && cLanded && cJump < 8, "mythic: the cloud flies to the pagoda and back without a jump (worst step \(cJump))")
+    // The fallen kingdom: rest at the bonfire, duel the stone knight, ride the spirit steed; no fishing, no fruit.
+    let (fm, _, _) = seen(.fallen)
+    check(fm.contains(.bonfireRest) && fm.contains(.duel) && fm.contains(.steedRide) && !fm.contains(.fishing) && !fm.contains(.eating) && !fm.contains(.roasting),
+          "fallen: the bonfire, the duel, the steed; no fishing, no fruit, no marshmallows")
+    var swords = 0, plainDuels = 0
+    for seed in UInt64(1)...80 {
+        let fd = Director(seed: seed); fd.theme = .fallen
+        var ft = 0.0
+        while ft < 1200 {
+            ft += 0.1
+            if Int(ft * 10) % 3000 == 0 { fd.longPress(x: 500, now: ft) }
+            let s = fd.update(.idle, now: ft)
+            if s.mood == .duel, s.world.duelT != nil { if s.world.duelRare { swords += 1 } else { plainDuels += 1 }; break }
+        }
+    }
+    check(plainDuels > 40 && swords < 15, "fallen: the legendary greatsword only now and then (\(swords) of \(swords + plainDuels))")
+    let sr = Director(seed: 11); sr.theme = .fallen
+    var srT = 0.0, srLast: CGFloat? = nil, srJump: CGFloat = 0, srFar = false, srRode = false, srDone = false
+    while srT < 7200 && !srDone {
+        srT += 0.05
+        if Int(srT * 20) % 6000 == 0 { sr.longPress(x: 500, now: srT) }
+        let s = sr.update(.idle, now: srT)
+        if s.mood == .steedRide, s.world.steedA != nil {
+            if let l = srLast { srJump = max(srJump, abs(s.x - l)) }
+            srLast = s.x; if s.world.steedRide >= 1 { srRode = true }
+            if s.x > Fallen.fieldTo - 5 { srFar = true }
+        } else if srRode { srDone = true }
+    }
+    check(srRode && srFar && srDone && srJump < 6, "fallen: the steed gallops across the field and back without a jump (worst step \(srJump))")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

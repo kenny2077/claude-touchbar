@@ -77,7 +77,8 @@ final class Director {
         (.skiing, 3), (.gondola, 2),                         // the alpine summit
         (.looting, 3), (.tinkering, 2), (.radio, 2), (.armory, 2), (.offering, 2),   // the extraction zone
         (.tankCheck, 3), (.microscope, 2), (.terminal, 2),   // the bio lab
-        (.incense, 2), (.staffPractice, 3), (.cloudRide, 2)]   // mythic mountain (and the meditation above)
+        (.incense, 2), (.staffPractice, 3), (.cloudRide, 2),   // mythic mountain (and the meditation above)
+        (.bonfireRest, 3), (.duel, 3), (.steedRide, 2)]       // the fallen kingdom
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
     static var maxX: CGFloat { World.maxX }
@@ -257,6 +258,9 @@ final class Director {
         case .incense: return Plan(mood: m, prop: nil, stand: Mythic.shrineX - 35, facing: 1, duration: Self.incenseFor)
         case .staffPractice: return Plan(mood: m, prop: nil, stand: Mythic.trainX, facing: 1, duration: Self.staffFor)
         case .cloudRide: return Plan(mood: m, prop: nil, stand: Mythic.bridgeX, facing: -1, duration: .infinity)
+        case .bonfireRest: return Plan(mood: m, prop: nil, stand: Fallen.fireX - 26, facing: 1, duration: Fallen.restFor)
+        case .duel: return Plan(mood: m, prop: nil, stand: Fallen.duelStand, facing: 1, duration: Fallen.duelFor)
+        case .steedRide: return Plan(mood: m, prop: nil, stand: Fallen.fieldFrom, facing: 1, duration: .infinity)
         case .terminal: return Plan(mood: m, prop: nil, stand: Biolab.termX - 22, facing: 1, duration: Self.termFor)
         case .radio: return Plan(mood: m, prop: nil, stand: Zone.radioX - 31, facing: 1, duration: Self.radioFor)
         case .armory: return Plan(mood: m, prop: nil, stand: Zone.armoryX - 44, facing: 1, duration: Self.armoryFor)
@@ -357,6 +361,7 @@ final class Director {
         case .looting, .tinkering, .radio, .armory, .airdrop, .offering: return world.theme == .zone
         case .tankCheck, .microscope, .terminal: return world.theme == .biolab
         case .incense, .staffPractice, .cloudRide: return world.theme == .mythic
+        case .bonfireRest, .duel, .steedRide: return world.theme == .fallen
         case .hiding: return world.theme != .biolab                     // nothing to hide in at the lab
         case .moonJump: return world.theme == .moon
         case .scanning: return World.has(.scanner)
@@ -400,6 +405,11 @@ final class Director {
             world.staffT = 0; world.clones = preview == nil && rng.next() % 20 == 0
             if world.clones { actEnd = now + Mythic.clonesGone + 0.3 }
         case .cloudRide: world.cloudAlt = 0; cloudLeg = 0
+        case .bonfireRest: world.restT = 0
+        case .duel:                                          // one time in twenty, a legendary greatsword is left behind
+            world.duelT = 0; world.duelRare = preview == nil && rng.next() % 20 == 0
+            if world.duelRare { actEnd = now + Fallen.rareFor }
+        case .steedRide: world.steedA = 0; world.steedRide = 0; cloudLeg = 0
         case .mining: world.mineT = 0
         case .sneaking: world.dragonT = 0
         case .swordPull: world.swordT = 0; world.swordFree = rng.next() % 20 == 0
@@ -457,7 +467,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.tankT = nil; world.tankEye = false; world.termT = nil; world.microT = nil; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.tankT = nil; world.tankEye = false; world.termT = nil; world.microT = nil; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.restT = nil; world.duelT = nil; world.duelRare = false; world.steedA = nil; world.steedRide = 0; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -513,6 +523,8 @@ final class Director {
         if let c = world.incenseT { world.incenseT = c + dt }
         if let c = world.zenT { world.zenT = c + dt }
         if let c = world.staffT { world.staffT = c + dt }
+        if let c = world.restT { world.restT = c + dt }
+        if let c = world.duelT { world.duelT = c + dt }
         if let c = world.microT { world.microT = c + dt }
         if let c = world.offerT { world.offerT = c + dt }
         if let a = world.auroraT { world.auroraT = a + dt >= Alpine.auroraFor || world.theme != .alpine ? nil : a + dt }
@@ -844,6 +856,20 @@ final class Director {
                    walk(to: clamp(World.fixedX[.dune]! + World.duneFoot + out), speed: Self.slideSpeed, dt: dt) { world.slideLand = 0 }
                 if let l = world.slideLand, l >= (world.slideTumble ? 2.4 : 1.6) { plan = nil; pickIdleAct(now); return updateIdle(now: now, dt: 0) }
                 setMood(p.mood, now)
+                return
+            }
+            if p.mood == .steedRide {                                 // a whistle, the steed gathers out of mist; across the field and back
+                switch cloudLeg {
+                case 0: world.steedA = min(1, (now - phaseStart) / Fallen.rise); if now - phaseStart >= Fallen.rise { cloudLeg = 1; cloudMark = now }
+                case 1: world.steedRide = min(1, (now - cloudMark) / Fallen.mount); if now - cloudMark >= Fallen.mount { cloudLeg = 2 }
+                case 2: if walk(to: Fallen.fieldTo, speed: 75, dt: dt) { cloudLeg = 3 }
+                case 3: if walk(to: p.stand!, speed: 75, dt: dt) { cloudLeg = 4; cloudMark = now; facing = 1 }
+                case 4: world.steedRide = max(0, 1 - (now - cloudMark) / Fallen.mount); if now - cloudMark >= Fallen.mount { cloudLeg = 5; cloudMark = now }
+                default:
+                    world.steedA = max(0, 1 - (now - cloudMark) / Fallen.rise)
+                    if now - cloudMark >= Fallen.rise { world.steedA = nil; plan = nil; pickIdleAct(now); return }
+                }
+                setMood(.steedRide, now)
                 return
             }
             if p.mood == .cloudRide {                                 // up on a cloud, over to the pagoda's top, round it, back

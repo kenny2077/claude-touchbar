@@ -248,6 +248,18 @@ special.append(th(.mythic, .roaming, 0.5, x: Mythic.bridgeX - 12))
 special.append(th(.mythic, .hiding, 3.6, x: 40) { $0.inside = .hedge })
 special.append(th(.mythic, .idle, 1, x: 470) { $0.inside = .cottage; $0.lit = true; $0.doorOpen = true })
 special.append(th(.mythic, .idle, 1, x: 470) { $0.inside = .tree; $0.peek = true })
+World.layout = .reclaimed
+special.append(th(.reclaimed, .roaming, 0.3, x: 560) { $0.cat = Cat(x: World.catX, phase: .sleep); $0.bird = Bird(phase: .perched, k: 2) })
+special.append(th(.reclaimed, .guitar, 3.0, x: World.doorX) { $0.guitarT = 3.0 })
+special.append(th(.reclaimed, .scavenge, 1.3, x: Reclaimed.carX - 35) { $0.scavT = 1.3 })
+special.append(th(.reclaimed, .scavenge, 2.2, x: Reclaimed.carX - 35) { $0.scavT = 2.2 })
+special.append(th(.reclaimed, .scavenge, 6.0, x: Reclaimed.carX - 35) { $0.scavT = 6.0; $0.scavComic = true })
+special.append(th(.reclaimed, .palletCross, 4.0, x: 580) { $0.palletAt = 580; $0.palletRide = true })
+special.append(th(.reclaimed, .giraffePet, 1, x: Reclaimed.petX) { $0.giraffeT = 13 })
+special.append(th(.reclaimed, .giraffePet, 1, x: Reclaimed.petX) { $0.giraffeT = 24 })
+special.append(th(.reclaimed, .hiding, 3.6, x: 40) { $0.inside = .hedge })
+special.append(th(.reclaimed, .idle, 1, x: 470) { $0.inside = .cottage; $0.lit = true; $0.doorOpen = true })
+special.append(th(.reclaimed, .idle, 1, x: 470) { $0.inside = .tree; $0.peek = true })
 World.layout = .riverside
 rows.insert(contentsOf: special, at: 0)
 

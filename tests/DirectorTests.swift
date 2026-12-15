@@ -837,26 +837,6 @@ func testWorldSpecials() {
         }
     }
     check(plain > 40 && rares.isSubset(of: [1, 2]), "zone: most searches turn up odds and ends, now and then a gold chain or a graphics card (\(plain) plain, \(rares))")
-    // The bio lab: the tanks (now and then the thing inside opens its eye), the microscope, the terminal; no hiding.
-    let (lm, _, _) = seen(.biolab)
-    check(lm.contains(.tankCheck) && lm.contains(.microscope) && lm.contains(.terminal) && !lm.contains(.hiding) && !lm.contains(.fishing) && !lm.contains(.warming) && !lm.contains(.eating),
-          "lab: the tanks, the microscope, the terminal; no hiding, no fishing, no fire, no fruit")
-    var eyes = 0, calm = 0
-    for seed in UInt64(1)...80 {
-        let ld = Director(seed: seed); ld.theme = .biolab
-        var lt = 0.0
-        while lt < 900 {
-            lt += 0.1
-            if Int(lt * 10) % 3000 == 0 { ld.longPress(x: 500, now: lt) }
-            let s = ld.update(.idle, now: lt)
-            if s.mood == .tankCheck, s.world.tankT != nil { if s.world.tankEye { eyes += 1 } else { calm += 1 }; break }
-        }
-    }
-    check(calm > 40 && eyes < 15, "lab: the thing in the tank only now and then opens its eye (\(eyes) of \(eyes + calm))")
-    let termD = Director(seed: 4); termD.theme = .biolab; termD.preview(.terminal, now: 0)
-    var tt2 = 0.0, unlocked = false
-    while tt2 < 5 { tt2 += 0.1; if let e = termD.update(.idle, now: tt2).world.termT, e >= Biolab.unlock { unlocked = true } }
-    check(unlocked, "lab: the terminal unlocks the containment door")
     // Mythic mountain: incense at the shrine, meditation before the cliff Buddha, staff practice, a ride on a cloud.
     let (mm, _, _) = seen(.mythic)
     check(mm.contains(.incense) && mm.contains(.meditate) && mm.contains(.staffPractice) && mm.contains(.cloudRide) && !mm.contains(.fishing) && !mm.contains(.warming) && !mm.contains(.eating),
@@ -886,64 +866,6 @@ func testWorldSpecials() {
         } else if cFlew { cLanded = true }
     }
     check(cFlew && cReached && cLanded && cJump < 8, "mythic: the cloud flies to the pagoda and back without a jump (worst step \(cJump))")
-    // The fallen kingdom: rest at the bonfire, duel the stone knight, ride the spirit steed; no fishing, no fruit.
-    let (fm, _, _) = seen(.fallen)
-    check(fm.contains(.bonfireRest) && fm.contains(.duel) && fm.contains(.steedRide) && !fm.contains(.fishing) && !fm.contains(.eating) && !fm.contains(.roasting),
-          "fallen: the bonfire, the duel, the steed; no fishing, no fruit, no marshmallows")
-    var swords = 0, plainDuels = 0
-    for seed in UInt64(1)...80 {
-        let fd = Director(seed: seed); fd.theme = .fallen
-        var ft = 0.0
-        while ft < 1200 {
-            ft += 0.1
-            if Int(ft * 10) % 3000 == 0 { fd.longPress(x: 500, now: ft) }
-            let s = fd.update(.idle, now: ft)
-            if s.mood == .duel, s.world.duelT != nil { if s.world.duelRare { swords += 1 } else { plainDuels += 1 }; break }
-        }
-    }
-    check(plainDuels > 40 && swords < 15, "fallen: the legendary greatsword only now and then (\(swords) of \(swords + plainDuels))")
-    let sr = Director(seed: 11); sr.theme = .fallen
-    var srT = 0.0, srLast: CGFloat? = nil, srJump: CGFloat = 0, srFar = false, srRode = false, srDone = false
-    while srT < 7200 && !srDone {
-        srT += 0.05
-        if Int(srT * 20) % 6000 == 0 { sr.longPress(x: 500, now: srT) }
-        let s = sr.update(.idle, now: srT)
-        if s.mood == .steedRide, s.world.steedA != nil {
-            if let l = srLast { srJump = max(srJump, abs(s.x - l)) }
-            srLast = s.x; if s.world.steedRide >= 1 { srRode = true }
-            if s.x > Fallen.fieldTo - 5 { srFar = true }
-        } else if srRode { srDone = true }
-    }
-    check(srRode && srFar && srDone && srJump < 6, "fallen: the steed gallops across the field and back without a jump (worst step \(srJump))")
-    // The samurai kingdom: the draw-cut, the log, the hot spring, meditation, the grappling rope over the rooftops.
-    let (sm, _, _) = seen(.samurai)
-    check(sm.contains(.iaido) && sm.contains(.parry) && sm.contains(.onsen) && sm.contains(.meditate) && sm.contains(.grapple) && !sm.contains(.fishing) && !sm.contains(.eating) && !sm.contains(.warming),
-          "samurai: the cut, the parry, the spring, meditation, the rope; no fishing, no fruit, no fire")
-    var perfects = 0, plainParries = 0
-    for seed in UInt64(1)...80 {
-        let pd = Director(seed: seed); pd.theme = .samurai
-        var pt = 0.0
-        while pt < 1200 {
-            pt += 0.1
-            if Int(pt * 10) % 3000 == 0 { pd.longPress(x: 500, now: pt) }
-            let s = pd.update(.idle, now: pt)
-            if s.mood == .parry, s.world.parryT != nil { if s.world.perfectParry { perfects += 1 } else { plainParries += 1 }; break }
-        }
-    }
-    check(plainParries > 40 && perfects < 15, "samurai: the perfect parry only now and then (\(perfects) of \(perfects + plainParries))")
-    let gr = Director(seed: 13); gr.theme = .samurai
-    var grT = 0.0, grLast: CGFloat? = nil, grJump: CGFloat = 0, grRoof = false, grDone = false, grHigh = 0.0
-    while grT < 7200 && !grDone {
-        grT += 0.05
-        if Int(grT * 20) % 6000 == 0 { gr.longPress(x: 500, now: grT) }
-        let s = gr.update(.idle, now: grT)
-        if s.mood == .grapple, let y = s.world.grappleY {
-            if let l = grLast { grJump = max(grJump, abs(s.x - l)) }
-            grLast = s.x; grHigh = max(grHigh, y)
-            if y >= 17 && s.x > World.fixedX[.cottage]! - 20 { grRoof = true }
-        } else if grRoof { grDone = true }
-    }
-    check(grRoof && grDone && grJump < 7 && grHigh < 20, "samurai: up the rope, along the hall's ridge and down, no jumps (worst step \(grJump), highest \(grHigh))")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

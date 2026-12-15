@@ -866,33 +866,6 @@ func testWorldSpecials() {
         } else if cFlew { cLanded = true }
     }
     check(cFlew && cReached && cLanded && cJump < 8, "mythic: the cloud flies to the pagoda and back without a jump (worst step \(cJump))")
-    // Fog town: the map, the red square, the radio, the boardwalk; now and then the siren and the town's other side.
-    let (ftm, _, _) = seen(.fogtown)
-    check(ftm.contains(.mapMark) && ftm.contains(.saveSquare) && ftm.contains(.radioCheck) && ftm.contains(.pierSit) && !ftm.contains(.fishing) && !ftm.contains(.eating) && !ftm.contains(.warming),
-          "fog town: the map, the red square, the radio, the boardwalk; no fishing, no fruit, no fire")
-    var figures = 0, plainRadio = 0
-    for seed in UInt64(1)...80 {
-        let fd = Director(seed: seed); fd.theme = .fogtown
-        var ft = 0.0
-        while ft < 1200 {
-            ft += 0.1
-            if Int(ft * 10) % 3000 == 0 { fd.longPress(x: 500, now: ft) }
-            let s = fd.update(.idle, now: ft)
-            if s.mood == .radioCheck, s.world.staticT != nil { if s.world.fogFigure { figures += 1 } else { plainRadio += 1 }; break }
-        }
-    }
-    check(plainRadio > 40 && figures < 15, "fog town: the shape in the fog only now and then (\(figures) of \(figures + plainRadio))")
-    let sirenD = Director(seed: 21); sirenD.theme = .fogtown
-    var sirenT = 0.0, sirenHeard = false, coveredEars = false, cameBack = false, maxX: CGFloat = 0
-    while sirenT < 7200 && !cameBack {
-        sirenT += 0.1
-        if Int(sirenT * 10) % 3000 == 0 { sirenD.longPress(x: 500, now: sirenT) }
-        let s = sirenD.update(.idle, now: sirenT)
-        maxX = max(maxX, s.x)
-        if s.world.otherT != nil { sirenHeard = true; if s.mood == .siren { coveredEars = true } }
-        else if sirenHeard { cameBack = true }
-    }
-    check(sirenHeard && coveredEars && cameBack && maxX < FogTown.chasmX, "fog town: the siren sounds, Claude covers its ears, the town comes back; never into the chasm (\(maxX))")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

@@ -39,7 +39,6 @@ enum World {
         .alpine: [.hedge: 40, .tree: 150, .cottage: 290, .dune: 455, .garage: 600, .tent: 840, .campfire: 945],
         .zone: [.hedge: 40, .tree: 150, .cottage: 270],
         .mythic: [.hedge: 40, .tree: 150, .cottage: 300],
-        .fogtown: [.hedge: 40, .tree: 150, .cottage: 290],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
     static var fixedX: [Prop: CGFloat] { layouts[layout]! }
@@ -47,9 +46,9 @@ enum World {
     /// Worlds with a ball to play with.
     static var hasBall: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
-    static var hasPet: Bool { [.riverside, .pirate, .alpine, .zone, .mythic, .fogtown].contains(layout) }
+    static var hasPet: Bool { [.riverside, .pirate, .alpine, .zone, .mythic].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
-    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .mythic, .fogtown].contains(layout) }
+    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .mythic].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
     static var hasFire: Bool { [.riverside, .pirate, .jungle, .alpine].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
@@ -64,14 +63,13 @@ enum World {
         case .alpine: w[.tree] = 40; w[.hedge] = 40; w[.garage] = 30; w[.tent] = 44
         case .zone: w[.hedge] = 42; w[.tree] = 76
         case .mythic: w[.hedge] = 32; w[.tree] = 26
-        case .fogtown: w[.hedge] = 44; w[.tree] = 30
         default: break
         }
         return w
     }
     static var doorX: CGFloat { fixedX[.cottage]! - (layout == .ocean ? 0 : 15) }  // the home's door: on its left side; the sea station's hatch is in the middle
     static let snowmanX: CGFloat = 215                    // winter only, between the football field and the tree
-    static var catX: CGFloat { layout == .fogtown ? fixedX[.cottage]! - 50 : layout == .mythic ? fixedX[.cottage]! - 60 : layout == .zone ? 645 : fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps (the lab mouse: by the empty cage)
+    static var catX: CGFloat { layout == .mythic ? fixedX[.cottage]! - 60 : layout == .zone ? 645 : fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps (the lab mouse: by the empty cage)
     static var xmasX: CGFloat { fixedX[.cottage]! + 50 }  // Christmas tree, right of the home
     static var pumpkinX: CGFloat { fixedX[.cottage]! - 45 }   // Halloween, left of the home
     static var potX: CGFloat { fixedX[.cottage]! - 29 }   // the boot flower pot, left of the door
@@ -81,7 +79,7 @@ enum World {
     static var hidingPlaces: [Prop] { [.cottage, .tree, .hedge, .tent].filter { fixedX[$0] != nil } }
     static let minX: CGFloat = 20
     /// The right end Claude may walk to: on the island, the end of the ship's deck (the rest is open sea).
-    static var maxX: CGFloat { layout == .pirate ? fixedX[.ship]! + 22 : layout == .fogtown ? FogTown.barricadeX - 10 : 984 }
+    static var maxX: CGFloat { layout == .pirate ? fixedX[.ship]! + 22 : 984 }
     static let ballSlop: CGFloat = 10
 
     static func centre(_ p: Prop, _ w: WorldState) -> CGFloat {
@@ -114,8 +112,7 @@ enum World {
             let k = x - d - duneFoot - Alpine.kickerFrom, kw = Alpine.kickerTo - Alpine.kickerFrom
             if k >= 0 && k < kw { ground = max(ground, Alpine.kickerTop * k / kw) }
         }
-        if layout == .mythic { ground = max(ground, Mythic.deck(x)) }
-        if layout == .fogtown && x >= FogTown.pierFrom && x <= FogTown.pierTo { ground = max(ground, FogTown.pierTop) }   // along the boardwalk                // up and over the arch bridge
+        if layout == .mythic { ground = max(ground, Mythic.deck(x)) }                // up and over the arch bridge
         if let g = bridgeGap, abs(x - g) < 7 { return deck + 3 * sin(.pi * (x - g + 7) / 14) }   // a hop over the gap
         return max(ground, waterLift(x))
     }
@@ -145,7 +142,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, mythic, fogtown
+    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, mythic
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -162,7 +159,6 @@ enum WorldTheme: String, CaseIterable {
         case .alpine: return "Alpine summit"
         case .zone: return "Extraction zone"
         case .mythic: return "Mythic mountain"
-        case .fogtown: return "Fog town"
         }
     }
     /// Only these worlds turn through the four seasons; the others keep one look.
@@ -353,11 +349,6 @@ struct WorldState: Equatable {
     var staffT: Double?            // mythic: seconds into Claude's staff practice
     var clones = false             // mythic: this practice, the hair-clones join in
     var cloudAlt: Double?          // mythic: riding the cloud, 0 on the ground ... 1 up high
-    var mapT: Double?              // fog town: seconds into Claude marking the map
-    var saveT: Double?             // fog town: seconds into Claude at the red square
-    var staticT: Double?           // fog town: seconds into Claude listening to the radio's static
-    var fogFigure = false          // fog town: this time a tall shape shows far off in the fog
-    var otherT: Double?            // fog town: seconds since the siren (the town's other side)
     var lootT: Double?             // zone: seconds into searching the supply crates
     var lootRare = 0               // zone: this search turns up something rare (1 a gold chain, 2 a graphics card)
     var benchOn = false            // zone: Claude is at the workbench

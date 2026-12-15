@@ -111,7 +111,7 @@ extension Scenery {
     static func sprite(_ key: String, _ w: CGFloat, _ h: CGFloat, _ draw: (Pen) -> Void) -> CGImage? {
         if let s = sprites[key] { return s }
         guard let ctx = CGContext(data: nil, width: Int(w * 2), height: Int(h * 2), bitsPerComponent: 8, bytesPerRow: 0,
-                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                                  space: stageSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.setShouldAntialias(false)
         ctx.translateBy(x: 0, y: h * 2); ctx.scaleBy(x: 2, y: -2)       // y down, like the stage
         draw(Pen(c: ctx, groundY: h))

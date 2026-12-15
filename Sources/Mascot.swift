@@ -201,9 +201,18 @@ enum G {
     static let viewTop: CGFloat = -21, viewUnits: CGFloat = 110
 }
 
+/// The colour space everything is drawn in: the Touch Bar's own (Display P3), so no colour is converted per frame.
+let stageSpace = CGColorSpace(name: CGColorSpace.displayP3)!
+private var rgbCache: [UInt32: CGColor] = [:]
+
+/// An sRGB hex colour, converted once to the stage's colour space and kept.
 func rgb(_ v: UInt32) -> CGColor {
-    CGColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
-            blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    if let c = rgbCache[v] { return c }
+    let s = CGColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+                    blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    let c = s.converted(to: stageSpace, intent: .defaultIntent, options: nil) ?? s
+    rgbCache[v] = c
+    return c
 }
 
 enum C {

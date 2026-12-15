@@ -72,9 +72,27 @@ final class StageView: NSView {
     override var isFlipped: Bool { true }
     override var intrinsicContentSize: NSSize { Self.size }
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let c = NSGraphicsContext.current?.cgContext else { return }
-        Renderer.draw(c, bounds: bounds.offsetBy(dx: shift, dy: 0), snap: snap)
+    /// Each frame is drawn into our own bitmap, in the bar's colour space, and handed to the layer as one image. Drawing
+    /// straight into the view's layer instead made AppKit record every fill and replay it, and colour-matching sRGB
+    /// colours and sprites to the bar's Display P3 every frame cost several times the drawing itself.
+    private var canvas: CGContext?
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() {
+        guard let layer else { return }
+        let scale = window?.backingScaleFactor ?? 2
+        let w = Int(bounds.width * scale), h = Int(bounds.height * scale)
+        guard w > 0, h > 0 else { return }
+        let space = window?.colorSpace?.cgColorSpace ?? stageSpace   // the bar's own (Display P3), so nothing is converted
+        if canvas?.width != w || canvas?.height != h || canvas?.colorSpace != space {
+            canvas = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            canvas?.translateBy(x: 0, y: CGFloat(h)); canvas?.scaleBy(x: scale, y: -scale)   // flipped, like the view
+        }
+        guard let c = canvas else { return }
+        c.clear(bounds)
+        c.saveGState(); Renderer.draw(c, bounds: bounds.offsetBy(dx: shift, dy: 0), snap: snap); c.restoreGState()
+        layer.contentsScale = scale
+        layer.contents = c.makeImage()
     }
 
     /// Only the first finger counts; extra fingers neither restart nor end its tap / drag.

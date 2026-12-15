@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, incense, staffPractice, cloudRide
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, incense, staffPractice, cloudRide, mapMark, saveSquare, radioCheck, pierSit, siren
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -111,6 +111,11 @@ enum Mood: String, CaseIterable {
         case .incense: return "Offering incense (mythic)"
         case .staffPractice: return "Staff practice (mythic)"
         case .cloudRide: return "Riding a cloud (mythic)"
+        case .mapMark: return "Marking the map (fog town)"
+        case .saveSquare: return "The red square (fog town)"
+        case .radioCheck: return "Listening to the radio (fog town)"
+        case .pierSit: return "On the boardwalk (fog town)"
+        case .siren: return "The siren (fog town)"
         case .pacing: return "Pacing"
         case .giggle: return "Giggle"
         case .hopHop: return "Hop hop"
@@ -143,7 +148,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .incense, .staffPractice, .cloudRide]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .incense, .staffPractice, .cloudRide, .mapMark, .saveSquare, .radioCheck, .pierSit, .siren]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -812,6 +817,67 @@ private func slidePose(_ t: Double, _ w: WorldState) -> Pose {
     if u < 0.35 { sit(1 - CGFloat(seg(u, 0, 0.35))); if w.slideTumble { p.eyes = .cross }; return p }
     if w.slideTumble { p = Pose(); p.eyes = .cross; p.bodyRot = CGFloat(sin(u * 9)) * 4; p.bodyDX = CGFloat(sin(u * 9)) * 2; return p }
     return happyPose(u - 0.35)
+}
+
+/// Fog town: studying the map board; a red marker out, a circle drawn round, a cross in it; a step back, a nod.
+private func mapPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let F = FogTown.self
+    p.eyeDX = 4; p.eyeDY = -1
+    if t < F.circleFrom - 0.2 { p.eyes = .focused; return p }
+    if t < F.crossTo + 0.2 {
+        let k = CGFloat(power2Out(seg(t, F.circleFrom - 0.2, F.circleFrom)))
+        p.rArm.rot = 35 * k + (t > F.circleFrom && t < F.circleTo ? 6 * CGFloat(sin((t - F.circleFrom) * 10)) : 0); p.rArmReach = 7 * k
+        p.eyes = .focused; return p
+    }
+    p.bodyDX = -2; blink(&p, t)
+    if t > F.crossTo + 0.6 && t < F.crossTo + 1.0 { p.bodyDY = 2 * CGFloat(sin((t - F.crossTo - 0.6) / 0.4 * .pi)) }
+    return p
+}
+
+/// Fog town: a hand laid on the red square, eyes closing as it glows; then a nod.
+private func savePose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let F = FogTown.self
+    let k = CGFloat(power2Out(seg(t, 0.4, F.touch))) * (1 - CGFloat(power2InOut(seg(t, F.glowTo, F.glowTo + 0.4))))
+    p.rArm.rot = 30 * k; p.rArmReach = 8 * k; p.eyeDX = 4; p.eyeDY = -1
+    if t > F.touch + 0.3 && t < F.glowTo - 0.3 { p.blink = 0.15 }
+    if t > F.glowTo + 0.5 && t < F.glowTo + 0.9 { p.bodyDY = 2 * CGFloat(sin((t - F.glowTo - 0.5) / 0.4 * .pi)) }
+    return p
+}
+
+/// Fog town: the radio held up to the ear, a look one way and the other; if a shape shows in the fog, wide eyes,
+/// a shiver, the radio hugged close.
+private func radioCheckPose(_ t: Double, figure: Bool) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let F = FogTown.self, k = CGFloat(power2Out(seg(t, 0, 0.5)))
+    p.rArm.rot = -45 * k; p.rArmReach = 2 * k
+    if figure && t > F.figureFrom + 0.3 && t < F.figureTo {
+        p.eyes = .wide; p.eyeDX = 5; p.bodyDX = CGFloat(sin(t * 40)) * 0.6; p.lArm.rot = 40; p.rArm.rot = -20; p.bodyDY = 2
+        return p
+    }
+    p.eyeDX = 4 * CGFloat(sin(t * 1.3)); p.eyes = t > F.staticFrom && t < 4.5 ? .focused : .normal
+    if t > 4.6 { blink(&p, t); p.rArm.rot = -45 * (1 - CGFloat(seg(t, 4.6, 5.2))) }
+    return p
+}
+
+/// Fog town: sitting on the boardwalk's end, looking out over the lake, slow blinks, a little sway.
+private func pierPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let k = CGFloat(power2Out(seg(t, 0, 0.8)))
+    p.bodyDY = 18 * k + CGFloat(sin(t * 0.6)) * 0.6 * k; p.legSY = Array(repeating: 1 - 0.68 * k, count: 4)
+    p.lArm.rot = 20 * k; p.rArm.rot = -20 * k; p.eyeDX = 4; p.eyeDY = -1
+    if fmod(t, 4) > 3.5 { p.blink = 0.15 }
+    return p
+}
+
+/// Fog town: the siren: hands over the ears, eyes squeezed shut, a shiver.
+private func sirenPose(_ t: Double) -> Pose {
+    var p = Pose()
+    let k = CGFloat(power2Out(seg(t, 0, 0.3)))
+    p.lArm.rot = 150 * k; p.rArm.rot = -150 * k; p.lArm.dx = 8 * k; p.rArm.dx = -8 * k
+    p.blink = 0.15; p.bodyDX = CGFloat(sin(t * 35)) * 0.5; p.bodyDY = 3 * k
+    return p
 }
 
 /// Mythic: three bows to the shrine, palms together; three sticks of incense set in the burner; a step back, eyes
@@ -1491,7 +1557,7 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, tactical, monkeyKing, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
+enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, tactical, monkeyKing, fogJacket, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
@@ -1520,6 +1586,7 @@ enum Renderer {
         case .alpine: return .downJacket
         case .zone: return .tactical
         case .mythic: return .monkeyKing
+        case .fogtown: return .fogJacket
         }
     }
     private static let playMoods: Set<Mood> = Set(Mood.groups.filter { ["Idle", "World", "Seasons & surprises", "World specials", "Touch"].contains($0.0) }
@@ -1644,6 +1711,19 @@ enum Renderer {
             c.setFillColor(rgb(0x3A4CB8)); c.fill(CGRect(x: 30, y: -6, width: 14, height: 5))
             c.setFillColor(rgb(0xE8C25A)); c.fill(CGRect(x: 18, y: 1, width: 72, height: 4))
             c.fill(CGRect(x: 52, y: -9, width: 5, height: 5)); c.fill(CGRect(x: 70, y: -3, width: 4, height: 4)); c.fill(CGRect(x: 100, y: -10, width: 6, height: 6))
+        case .fogJacket:                                    // an old olive jacket, a flashlight clipped to the chest, a radio on the hip
+            c.setFillColor(rgb(0x5E6444)); c.fill(CGRect(x: 11, y: 26, width: 85, height: 31))
+            c.setFillColor(rgb(0x707656)); c.fill(CGRect(x: 11, y: 26, width: 85, height: 2.5)); c.fill(CGRect(x: 11, y: 26, width: 5, height: 31))
+            c.setFillColor(rgb(0x4A5036)); c.fill(CGRect(x: 11, y: 23, width: 85, height: 5))             // the collar
+            if !p.back {
+                c.setFillColor(rgb(0x3E4430)); c.fill(CGRect(x: 52, y: 28, width: 2.5, height: 29))      // the zip
+                c.fill(CGRect(x: 60, y: 44, width: 18, height: 2)); c.fill(CGRect(x: 26, y: 44, width: 18, height: 2))   // pocket flaps
+                c.setFillColor(rgb(0x2A2C2E)); c.fill(CGRect(x: 24, y: 30, width: 11, height: 7))        // the flashlight
+                c.setFillColor(rgb(0xF2E8B0)); c.fill(CGRect(x: 25.5, y: 31.5, width: 8, height: 4))
+                c.setFillColor(rgb(0x2A2C2E)); c.fill(CGRect(x: 78, y: 46, width: 12, height: 10))       // the radio
+                c.setFillColor(rgb(0x5A5E60)); for k in 0..<3 { c.fill(CGRect(x: 80, y: 48 + CGFloat(k) * 2.5, width: 8, height: 1)) }
+                c.setFillColor(rgb(0x2A2C2E)); c.fill(CGRect(x: 87, y: 40, width: 1.5, height: 6))
+            }
         case .monkeyKing:                                   // a gold circlet, a red scarf streaming behind, a tiger-skin skirt
             let u: CGFloat = 30 / 11
             func snap(_ v: CGFloat) -> CGFloat { (v / u).rounded() * u }
@@ -1749,7 +1829,7 @@ enum Renderer {
         costumeT = snap.t
         gogglesDown = snap.mood == .repairing && snap.t > 0.4 && snap.t < 4.0 || snap.mood == .skiing && snap.t > 0.35
         if snap.mood == .mining && costume != .santaHat { costume = .minerHat }
-        outfit = costume == .downJacket ? (0xD8342C, 0x2A3A5A, 0x3A2A2A) : costume == .tactical ? (0x5A6440, 0x4A4A3A, 0x2A2620) : nil
+        outfit = costume == .downJacket ? (0xD8342C, 0x2A3A5A, 0x3A2A2A) : costume == .tactical ? (0x5A6440, 0x4A4A3A, 0x2A2620) : costume == .fogJacket ? (0x5E6444, 0x3A3E4A, 0x3A2A1E) : nil
         defer { costume = nil; suit = false; outfit = nil }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
@@ -1761,7 +1841,7 @@ enum Renderer {
         if scenery { Scenery.drawBack(c, bounds: bounds, groundY: groundY, world: snap.world, t: snap.t) }
 
         // Inside an object Claude's body is not drawn (the object shows its face); behind the bush it is.
-        let visible = mascot && (snap.world.inside == nil || snap.world.inside == .hedge)
+        let visible = mascot && (snap.world.inside == nil || snap.world.inside == .hedge && snap.world.theme != .fogtown)   // in the sedan, only the eyes show
         c.saveGState()
         let cx = bounds.minX + snap.x
         c.translateBy(x: 0, y: -World.lift(snap.x))   // up onto a deck or a bridge when Claude stands on one
@@ -1793,6 +1873,10 @@ enum Renderer {
             c.setAlpha(CGFloat(k < 0.5 ? 1 : max(0, 1 - (k - 0.5) * 2)))
             drawMascot(c, hopPose(k))
             c.setAlpha(1)
+        } else if visible && snap.world.theme == .fogtown && Pirate.light == .night && snap.world.inside == nil && costume == .fogJacket {   // the flashlight's beam into the fog
+            c.setFillColor(rgb(0xF7F0C8).copy(alpha: 0.07)!)
+            c.beginPath(); c.move(to: CGPoint(x: 34, y: 31)); c.addLine(to: CGPoint(x: 420, y: -10)); c.addLine(to: CGPoint(x: 420, y: 86)); c.addLine(to: CGPoint(x: 34, y: 36)); c.closePath(); c.fillPath()
+            drawStage(c, sc)
         } else if visible {
             drawStage(c, sc)
         }
@@ -1949,6 +2033,27 @@ enum Renderer {
 
         case .cloudRide:                                    // on the ground (the flight itself is drawn above)
             drawMascot(c, standPose(t))
+
+        case .mapMark:                                      // a red marker while drawing
+            drawMascot(c, mapPose(t), prop: t > FogTown.circleFrom - 0.2 && t < FogTown.crossTo + 0.2 ? { c in
+                c.setFillColor(rgb(0xC8202A)); c.fill(CGRect(x: 102, y: 22, width: 4, height: 13)); c.setFillColor(rgb(0xF0F0EC)); c.fill(CGRect(x: 102, y: 31, width: 4, height: 4))
+            } : nil)
+
+        case .saveSquare:
+            drawMascot(c, savePose(t))
+
+        case .radioCheck:                                   // the little radio at the ear
+            drawMascot(c, radioCheckPose(t, figure: sc.world.fogFigure), prop: t < 5.2 ? { c in
+                c.setFillColor(rgb(0x2A2C2E)); c.fill(CGRect(x: 100, y: 22, width: 12, height: 15)); c.fill(CGRect(x: 109, y: 12, width: 1.5, height: 10))
+                c.setFillColor(rgb(0x5A5E60)); for k in 0..<3 { c.fill(CGRect(x: 102, y: 25 + CGFloat(k) * 3, width: 8, height: 1.2)) }
+                c.setFillColor(rgb(0xE84A3A)); c.fill(CGRect(x: 102, y: 34, width: 2, height: 1.5))
+            } : nil)
+
+        case .pierSit:
+            drawMascot(c, pierPose(t))
+
+        case .siren:
+            drawMascot(c, sirenPose(t))
 
         case .skiing:                                       // on the board the whole way
             let pose = skiPose(t, sc.world)

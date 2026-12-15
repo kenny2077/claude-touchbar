@@ -76,7 +76,8 @@ final class Director {
         (.noodles, 3), (.vending, 2), (.arcade, 2),          // the neon city
         (.skiing, 3), (.gondola, 2),                         // the alpine summit
         (.looting, 3), (.tinkering, 2), (.radio, 2), (.armory, 2), (.offering, 2),   // the extraction zone
-        (.incense, 2), (.staffPractice, 3), (.cloudRide, 2)]   // mythic mountain (and the meditation above)
+        (.incense, 2), (.staffPractice, 3), (.cloudRide, 2),   // mythic mountain (and the meditation above)
+        (.mapMark, 3), (.saveSquare, 2), (.radioCheck, 2), (.pierSit, 2)]   // fog town
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
     static var maxX: CGFloat { World.maxX }
@@ -142,7 +143,7 @@ final class Director {
     private var surpriseNext: [Surprise.Kind: Double] = [:], ufoReturnAt: Double?, surpriseSeen = false
     private var keepBoot = false
     private var rideTarget: CGFloat?, rideBack = false
-    private var rocketNext: Double?, dropNext: Double?
+    private var rocketNext: Double?, dropNext: Double?, sirenNext: Double?
     private var cloudLeg = 0, cloudMark = 0.0
     /// Called when Claude lands a fish (not in menu previews): the app keeps the fish journal.
     var onCatch: ((Fish) -> Void)?
@@ -254,6 +255,11 @@ final class Director {
         case .incense: return Plan(mood: m, prop: nil, stand: Mythic.shrineX - 35, facing: 1, duration: Self.incenseFor)
         case .staffPractice: return Plan(mood: m, prop: nil, stand: Mythic.trainX, facing: 1, duration: Self.staffFor)
         case .cloudRide: return Plan(mood: m, prop: nil, stand: Mythic.bridgeX, facing: -1, duration: .infinity)
+        case .mapMark: return Plan(mood: m, prop: nil, stand: FogTown.mapX - 24, facing: 1, duration: FogTown.mapFor)
+        case .saveSquare: return Plan(mood: m, prop: nil, stand: FogTown.saveX - 34, facing: 1, duration: FogTown.saveFor)
+        case .radioCheck: return Plan(mood: m, prop: nil, stand: FogTown.fenceX + 44, facing: 1, duration: FogTown.radioFor)
+        case .pierSit: return Plan(mood: m, prop: nil, stand: FogTown.pierTo - 10, facing: 1, duration: randomDuration(12, 20))
+        case .siren: return Plan(mood: m, prop: nil, stand: nil, facing: nil, duration: 4)
         case .radio: return Plan(mood: m, prop: nil, stand: Zone.radioX - 31, facing: 1, duration: Self.radioFor)
         case .armory: return Plan(mood: m, prop: nil, stand: Zone.armoryX - 44, facing: 1, duration: Self.armoryFor)
         case .airdrop: return Plan(mood: m, prop: nil, stand: Zone.dropX - 18, facing: 1, duration: Self.lootRareFor)
@@ -352,6 +358,8 @@ final class Director {
         case .gondola, .skiing: return world.theme == .alpine
         case .looting, .tinkering, .radio, .armory, .airdrop, .offering: return world.theme == .zone
         case .incense, .staffPractice, .cloudRide: return world.theme == .mythic
+        case .mapMark, .saveSquare, .radioCheck, .pierSit: return world.theme == .fogtown
+        case .siren: return false                                    // only when the siren sounds
         case .moonJump: return world.theme == .moon
         case .scanning: return World.has(.scanner)
         case .captain: return World.has(.ship)
@@ -394,6 +402,11 @@ final class Director {
             world.staffT = 0; world.clones = preview == nil && rng.next() % 20 == 0
             if world.clones { actEnd = now + Mythic.clonesGone + 0.3 }
         case .cloudRide: world.cloudAlt = 0; cloudLeg = 0
+        case .mapMark: world.mapT = 0
+        case .saveSquare: world.saveT = 0
+        case .radioCheck:                                    // one time in twenty, a tall shape far off in the fog
+            world.staticT = 0; world.fogFigure = preview == nil && rng.next() % 20 == 0
+            if world.fogFigure { actEnd = now + FogTown.figureFor }
         case .mining: world.mineT = 0
         case .sneaking: world.dragonT = 0
         case .swordPull: world.swordT = 0; world.swordFree = rng.next() % 20 == 0
@@ -446,7 +459,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.mapT = nil; world.saveT = nil; world.staticT = nil; world.fogFigure = false; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -500,6 +513,9 @@ final class Director {
         if let c = world.incenseT { world.incenseT = c + dt }
         if let c = world.zenT { world.zenT = c + dt }
         if let c = world.staffT { world.staffT = c + dt }
+        if let c = world.mapT { world.mapT = c + dt }
+        if let c = world.saveT { world.saveT = c + dt }
+        if let c = world.staticT { world.staticT = c + dt }
         if let c = world.offerT { world.offerT = c + dt }
         if let a = world.auroraT { world.auroraT = a + dt >= Alpine.auroraFor || world.theme != .alpine ? nil : a + dt }
         if let e = world.eggT {                                  // the baby hops out of the vat and comes along
@@ -518,6 +534,7 @@ final class Director {
         if let v = world.vendT { world.vendT = v + dt }
         stepRocket(now: now, dt: dt)
         stepAirdrop(now: now, dt: dt)
+        stepOtherSide(now: now, dt: dt)
         if var sn = world.snack { sn.t += dt; world.snack = sn.t > 0.8 ? nil : sn }
         // Helpers: one small Claude per running subagent (at most two), only while there is work. Arriving ones
         // fade in; leaving ones first high-five and wave for 1.2 s, then fade out.
@@ -749,6 +766,20 @@ final class Director {
             world.dropT = d + dt
             if d + dt > Zone.dropFall + 1200 && act != .airdrop { world.dropT = nil; world.dropLooted = false; dropNext = now + 1800 + ambient.unit() * 1800 }
         } else if now >= dropNext! { world.dropT = 0; world.dropLooted = false }
+    }
+
+    /// Fog town: every 30-60 minutes the siren sounds and the town turns to its other side for a while; Claude, if
+    /// out and about, stops and covers its ears.
+    private func stepOtherSide(now: Double, dt: Double) {
+        guard world.theme == .fogtown else { world.otherT = nil; return }
+        if sirenNext == nil { sirenNext = now + 1800 + ambient.unit() * 1800 }
+        if let o = world.otherT {
+            world.otherT = o + dt
+            if o + dt > FogTown.otherFor { world.otherT = nil; sirenNext = now + 1800 + ambient.unit() * 1800 }
+        } else if now >= sirenNext! {
+            world.otherT = 0
+            if preview == nil && world.inside == nil && world.hop == nil && act != .sleeping { start(makePlan(.siren), now) }
+        }
     }
 
     /// Long-press the river: Claude goes fishing at once (when idle).

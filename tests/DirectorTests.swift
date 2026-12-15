@@ -866,40 +866,6 @@ func testWorldSpecials() {
         } else if cFlew { cLanded = true }
     }
     check(cFlew && cReached && cLanded && cJump < 8, "mythic: the cloud flies to the pagoda and back without a jump (worst step \(cJump))")
-    // Reclaimed city: the guitar, the car's trunk, the pallet across the water; now and then a comic and the giraffe.
-    let (rcm, _, _) = seen(.reclaimed)
-    check(rcm.contains(.guitar) && rcm.contains(.scavenge) && rcm.contains(.palletCross) && !rcm.contains(.giraffePet) && !rcm.contains(.fishing) && !rcm.contains(.warming),
-          "reclaimed city: the guitar, the trunk, the pallet; the giraffe only when it comes; no fishing, no fire")
-    var comics = 0, plainTrunks = 0
-    for seed in UInt64(1)...80 {
-        let rd = Director(seed: seed); rd.theme = .reclaimed
-        var rt = 0.0
-        while rt < 1200 {
-            rt += 0.1
-            let s = rd.update(.idle, now: rt)
-            if s.mood == .scavenge, s.world.scavT != nil { if s.world.scavComic { comics += 1 } else { plainTrunks += 1 }; break }
-        }
-    }
-    check(plainTrunks > 40 && comics < 15, "reclaimed city: a comic book only now and then (\(comics) of \(comics + plainTrunks))")
-    let pd = Director(seed: 5); pd.theme = .reclaimed
-    var pdT = 0.0, crossings = 0, wasRight = false, rodeOver = false
-    while pdT < 7200 && crossings < 2 {
-        pdT += 0.1
-        let s = pd.update(.idle, now: pdT)
-        if s.world.palletRide, let at = s.world.palletAt, abs(at - s.x) < 0.6 { rodeOver = true }
-        if s.world.palletRight != wasRight { crossings += 1; wasRight = s.world.palletRight }
-    }
-    check(crossings == 2 && rodeOver, "reclaimed city: the pallet carries Claude over and stays on the far side, then back (\(crossings))")
-    let grfD = Director(seed: 9); grfD.theme = .reclaimed
-    var grfT = 0.0, giraffeCame = false, petted = false, grfGone = false
-    while grfT < 14400 && !grfGone {
-        grfT += 0.1
-        if Int(grfT * 10) % 600 == 0 { grfD.longPress(x: 500, now: grfT) }   // keep Claude awake
-        let s = grfD.update(.idle, now: grfT)
-        if let g = s.world.giraffeT { giraffeCame = true; if s.mood == .giraffePet && g > Reclaimed.lowered && abs(s.x - Reclaimed.petX) < 1 { petted = true } }
-        else if petted { grfGone = true }
-    }
-    check(giraffeCame && petted && grfGone, "reclaimed city: the giraffe comes, Claude strokes its nose, it goes")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

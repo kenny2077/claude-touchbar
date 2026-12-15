@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, incense, staffPractice, cloudRide, guitar, scavenge, palletCross, giraffePet
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, incense, staffPractice, cloudRide
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -111,10 +111,6 @@ enum Mood: String, CaseIterable {
         case .incense: return "Offering incense (mythic)"
         case .staffPractice: return "Staff practice (mythic)"
         case .cloudRide: return "Riding a cloud (mythic)"
-        case .guitar: return "Guitar on the porch (reclaimed)"
-        case .scavenge: return "Scavenging a car (reclaimed)"
-        case .palletCross: return "Crossing on a pallet (reclaimed)"
-        case .giraffePet: return "The giraffe (reclaimed)"
         case .pacing: return "Pacing"
         case .giggle: return "Giggle"
         case .hopHop: return "Hop hop"
@@ -147,7 +143,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .incense, .staffPractice, .cloudRide, .guitar, .scavenge, .palletCross, .giraffePet]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .incense, .staffPractice, .cloudRide]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -816,75 +812,6 @@ private func slidePose(_ t: Double, _ w: WorldState) -> Pose {
     if u < 0.35 { sit(1 - CGFloat(seg(u, 0, 0.35))); if w.slideTumble { p.eyes = .cross }; return p }
     if w.slideTumble { p = Pose(); p.eyes = .cross; p.bodyRot = CGFloat(sin(u * 9)) * 4; p.bodyDX = CGFloat(sin(u * 9)) * 2; return p }
     return happyPose(u - 0.35)
-}
-
-/// Reclaimed city: sitting on the porch steps with the guitar across the knees, strumming, a foot tapping, eyes
-/// shut now and then, swaying with the tune.
-private func guitarPose(_ t: Double) -> Pose {
-    var p = Pose(); breathe(&p, t)
-    let k = CGFloat(power2Out(seg(t, 0, 0.8)))
-    p.bodyDY = 18 * k; p.legSY = Array(repeating: 1 - 0.68 * k, count: 4)
-    p.bodyRot = 2 * CGFloat(sin(t * 2.2)) * k; p.eyeDX = 2; p.eyeDY = 1
-    p.lArm.rot = 25 * k                                                     // the hand on the neck
-    p.rArm.rot = (-10 + 14 * CGFloat(abs(sin(t * 4.4)))) * k                // strumming
-    p.legLift[3] = k * 2 * CGFloat(max(0, sin(t * 4.4)))                    // a tapping foot
-    if fmod(t, 6) < 3.5 { p.blink = 0.2 } else { blink(&p, t) }            // eyes shut, lost in the tune
-    return p
-}
-
-/// Reclaimed city: leaning into the car's trunk, rummaging, holding each find up to look at, stowing it; zipping
-/// the pack. With a comic book: sitting down to read it, eyes shining.
-private func scavengePose(_ t: Double, comic: Bool) -> Pose {
-    var p = Pose(); breathe(&p, t)
-    let R = Reclaimed.self
-    if comic && t > R.tape {
-        let k = CGFloat(power2Out(seg(t, R.tape, R.tape + 0.6)))
-        p.bodyDY = 18 * k; p.legSY = Array(repeating: 1 - 0.68 * k, count: 4)
-        p.lArm.rot = 30 * k; p.rArm.rot = -30 * k; p.eyeDY = 3; p.eyeDX = 1
-        if t > R.tape + 0.8 && t < R.tape + 1.6 { p.eyes = .wide } else { blink(&p, t) }   // eyes shining at the find
-        if t > R.tape + 1.8 && fmod(t, 2.2) < 0.25 { p.lArm.rot = 50 }          // a page turns
-        return p
-    }
-    p.eyeDX = 4; p.eyeDY = 2
-    for at in [R.can, R.bandage, R.tape] {
-        if t > at - 0.9 && t < at - 0.3 { p.bodyRot = 10; p.bodyDX = 3; p.rArm.rot = 40 + 10 * CGFloat(sin(t * 18)); p.rArmReach = 5; p.eyes = .focused; return p }   // rummaging
-        if t >= at - 0.3 && t < at + 0.4 { p.rArm.rot = -30; p.eyeDY = -2; p.eyes = .wide; return p }    // holding it up
-    }
-    if t > R.zip - 0.2 && t < R.zip + 0.5 { p.lArm.rot = 60; p.rArm.rot = -20; p.bodyDY = 1; return p }   // stowing, zipping
-    if t > R.zip + 0.5 && t < R.zip + 0.9 { p.bodyDY = 2 * CGFloat(sin((t - R.zip - 0.5) / 0.4 * .pi)) }
-    blink(&p, t)
-    return p
-}
-
-/// Reclaimed city: standing on the pallet, arms out for balance, a little sway as it drifts.
-private func palletPose(_ t: Double, riding: Bool) -> Pose {
-    var p = Pose(); breathe(&p, t)
-    guard riding else { blink(&p, t); return p }
-    p.gy = -7.5 + CGFloat(sin(t * 1.1)) * 0.7
-    p.lArm.rot = 70 + 8 * CGFloat(sin(t * 1.6)); p.rArm.rot = -70 + 8 * CGFloat(sin(t * 1.6))
-    p.bodyRot = 3 * CGFloat(sin(t * 1.6)); p.eyes = .focused; p.eyeDY = 3; p.eyeDX = 2
-    return p
-}
-
-/// Reclaimed city: the giraffe: watching it come with wide eyes, then reaching up to stroke its nose, eyes closed;
-/// then waving it goodbye.
-private func giraffePetPose(_ t: Double, giraffe g: Double?) -> Pose {
-    var p = Pose(); breathe(&p, t)
-    let R = Reclaimed.self
-    guard let g else { blink(&p, t); return p }
-    let s = R.giraffe(g)
-    let look = (s.x - R.petX) * 0.12
-    p.eyeDX = max(-5, min(5, look)); p.eyeDY = -3
-    if g < R.stroll { p.eyes = .wide; return p }
-    if g > R.stroll + 1 && g < R.raiseFrom + 0.5 {
-        let k = CGFloat(power2Out(seg(g, R.stroll + 1, R.lowered)))
-        p.rArm.rot = -70 * k + 6 * CGFloat(sin(g * 5)) * k; p.rArmReach = 5 * k; p.bodyDY = -1 * k
-        if g > R.lowered { p.blink = 0.15 }                                     // eyes closed, content
-        return p
-    }
-    if g > R.leave { p.lArm.rot = 120 + 25 * CGFloat(sin(g * 6)) }        // a wave goodbye
-    blink(&p, t)
-    return p
 }
 
 /// Mythic: three bows to the shrine, palms together; three sticks of incense set in the burner; a step back, eyes
@@ -1564,7 +1491,7 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, tactical, monkeyKing, flannel, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
+enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, tactical, monkeyKing, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
@@ -1593,7 +1520,6 @@ enum Renderer {
         case .alpine: return .downJacket
         case .zone: return .tactical
         case .mythic: return .monkeyKing
-        case .reclaimed: return .flannel
         }
     }
     private static let playMoods: Set<Mood> = Set(Mood.groups.filter { ["Idle", "World", "Seasons & surprises", "World specials", "Touch"].contains($0.0) }
@@ -1718,26 +1644,6 @@ enum Renderer {
             c.setFillColor(rgb(0x3A4CB8)); c.fill(CGRect(x: 30, y: -6, width: 14, height: 5))
             c.setFillColor(rgb(0xE8C25A)); c.fill(CGRect(x: 18, y: 1, width: 72, height: 4))
             c.fill(CGRect(x: 52, y: -9, width: 5, height: 5)); c.fill(CGRect(x: 70, y: -3, width: 4, height: 4)); c.fill(CGRect(x: 100, y: -10, width: 6, height: 6))
-        case .flannel:                                      // a red-brown plaid flannel shirt, sleeves rolled; a worn pack, a canteen
-            if p.back {
-                c.setFillColor(rgb(0x6A6A4A)); c.fill(CGRect(x: 28, y: 12, width: 52, height: 42))
-                c.setFillColor(rgb(0x7E7E5A)); c.fill(CGRect(x: 28, y: 12, width: 52, height: 4)); c.setFillColor(rgb(0x52523A)); c.fill(CGRect(x: 34, y: 30, width: 40, height: 12))
-            } else {
-                c.setFillColor(rgb(0x6A6A4A)); c.fill(CGRect(x: -6, y: 14, width: 18, height: 40))
-                c.setFillColor(rgb(0x7E7E5A)); c.fill(CGRect(x: -6, y: 14, width: 4, height: 40)); c.setFillColor(rgb(0x52523A)); c.fill(CGRect(x: -6, y: 34, width: 18, height: 3))
-            }
-            c.setFillColor(rgb(0x8A3A2A)); c.fill(CGRect(x: 11, y: 26, width: 85, height: 31))
-            c.setFillColor(rgb(0x5E2620))
-            for k in 0..<5 { c.fill(CGRect(x: 15 + CGFloat(k) * 17, y: 26, width: 5, height: 31)) }        // the plaid
-            for k in 0..<3 { c.fill(CGRect(x: 11, y: 30 + CGFloat(k) * 10, width: 85, height: 4)) }
-            c.setFillColor(rgb(0xB86A4A)); for k in 0..<5 { c.fill(CGRect(x: 22 + CGFloat(k) * 17, y: 26, width: 1.2, height: 31)) }
-            c.setFillColor(rgb(0x6A2A20)); c.fill(CGRect(x: 11, y: 23, width: 85, height: 5))                // the collar
-            if !p.back {
-                c.setFillColor(rgb(0xD8C8A8)); for k in 0..<3 { c.fill(CGRect(x: 52, y: 32 + CGFloat(k) * 8, width: 2.5, height: 2.5)) }   // buttons
-                c.setFillColor(rgb(0x52523A)); c.fill(CGRect(x: 14, y: 26, width: 6, height: 31))            // the pack's strap
-                c.setFillColor(rgb(0x5A6A5A)); c.fill(CGRect(x: 80, y: 44, width: 11, height: 13)); c.setFillColor(rgb(0x7A8A7A)); c.fill(CGRect(x: 80, y: 44, width: 11, height: 2.5))   // the canteen
-                c.setFillColor(rgb(0x3A3A2A)); c.fill(CGRect(x: 83, y: 41, width: 5, height: 3))
-            }
         case .monkeyKing:                                   // a gold circlet, a red scarf streaming behind, a tiger-skin skirt
             let u: CGFloat = 30 / 11
             func snap(_ v: CGFloat) -> CGFloat { (v / u).rounded() * u }
@@ -1843,7 +1749,7 @@ enum Renderer {
         costumeT = snap.t
         gogglesDown = snap.mood == .repairing && snap.t > 0.4 && snap.t < 4.0 || snap.mood == .skiing && snap.t > 0.35
         if snap.mood == .mining && costume != .santaHat { costume = .minerHat }
-        outfit = costume == .downJacket ? (0xD8342C, 0x2A3A5A, 0x3A2A2A) : costume == .tactical ? (0x5A6440, 0x4A4A3A, 0x2A2620) : costume == .flannel ? (0x8A3A2A, 0x3A4A6A, 0x5A3A24) : nil
+        outfit = costume == .downJacket ? (0xD8342C, 0x2A3A5A, 0x3A2A2A) : costume == .tactical ? (0x5A6440, 0x4A4A3A, 0x2A2620) : nil
         defer { costume = nil; suit = false; outfit = nil }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
@@ -2043,30 +1949,6 @@ enum Renderer {
 
         case .cloudRide:                                    // on the ground (the flight itself is drawn above)
             drawMascot(c, standPose(t))
-
-        case .guitar:                                       // the guitar across the knees
-            drawMascot(c, guitarPose(t), bodyProp: { c in
-                c.setFillColor(rgb(0x4A2E1A)); c.fill(CGRect(x: 6, y: 41, width: 56, height: 4)); c.fill(CGRect(x: 0, y: 38.5, width: 9, height: 9))
-                c.setFillColor(rgb(0xD8C8A8)); for k in 0..<3 { c.fill(CGRect(x: 1, y: 39.5 + CGFloat(k) * 3, width: 2, height: 1.5)) }
-                c.setFillColor(rgb(0xB8783A)); c.fillEllipse(in: CGRect(x: 56, y: 32, width: 34, height: 24)); c.fillEllipse(in: CGRect(x: 48, y: 35, width: 20, height: 18))
-                c.setFillColor(rgb(0xD8985A)); c.fillEllipse(in: CGRect(x: 60, y: 34, width: 24, height: 6))
-                c.setFillColor(rgb(0x2A1A10)); c.fillEllipse(in: CGRect(x: 62, y: 39, width: 10, height: 10)); c.fill(CGRect(x: 80, y: 41, width: 3, height: 6))
-                c.setFillColor(rgb(0xE8E0D0).copy(alpha: 0.7)!); c.fill(CGRect(x: 6, y: 42.2, width: 76, height: 0.6)); c.fill(CGRect(x: 6, y: 43.6, width: 76, height: 0.6))
-            })
-
-        case .scavenge:                                     // a comic book, open in both hands
-            drawMascot(c, scavengePose(t, comic: sc.world.scavComic), bodyProp: sc.world.scavComic && t > Reclaimed.tape + 0.4 ? { c in
-                c.setFillColor(rgb(0xF0ECE0)); c.fill(CGRect(x: 30, y: 30, width: 23, height: 26)); c.fill(CGRect(x: 55, y: 30, width: 23, height: 26))
-                c.setFillColor(rgb(0xE8C23D)); c.fill(CGRect(x: 52, y: 29, width: 4, height: 28))
-                c.setFillColor(rgb(0x4A7AC8)); c.fill(CGRect(x: 33, y: 33, width: 17, height: 9)); c.setFillColor(rgb(0xD84A3A)); c.fill(CGRect(x: 58, y: 33, width: 8, height: 9)); c.setFillColor(rgb(0x6AA84A)); c.fill(CGRect(x: 67, y: 33, width: 8, height: 9))
-                c.setFillColor(rgb(0xE8A84A)); c.fill(CGRect(x: 33, y: 44, width: 8, height: 9)); c.fill(CGRect(x: 58, y: 44, width: 17, height: 9)); c.setFillColor(rgb(0x8A5AC8)); c.fill(CGRect(x: 42, y: 44, width: 8, height: 9))
-            } : nil)
-
-        case .palletCross:
-            drawMascot(c, palletPose(t, riding: sc.world.palletRide))
-
-        case .giraffePet:
-            drawMascot(c, giraffePetPose(t, giraffe: sc.world.giraffeT))
 
         case .skiing:                                       // on the board the whole way
             let pose = skiPose(t, sc.world)

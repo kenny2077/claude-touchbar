@@ -857,6 +857,35 @@ func testWorldSpecials() {
     var tt2 = 0.0, unlocked = false
     while tt2 < 5 { tt2 += 0.1; if let e = termD.update(.idle, now: tt2).world.termT, e >= Biolab.unlock { unlocked = true } }
     check(unlocked, "lab: the terminal unlocks the containment door")
+    // Mythic mountain: incense at the shrine, meditation before the cliff Buddha, staff practice, a ride on a cloud.
+    let (mm, _, _) = seen(.mythic)
+    check(mm.contains(.incense) && mm.contains(.meditate) && mm.contains(.staffPractice) && mm.contains(.cloudRide) && !mm.contains(.fishing) && !mm.contains(.warming) && !mm.contains(.eating),
+          "mythic: incense, meditation, the staff, the cloud; no fishing, no fire, no fruit")
+    var clones = 0, plainStaff = 0
+    for seed in UInt64(1)...80 {
+        let sd = Director(seed: seed); sd.theme = .mythic
+        var st = 0.0
+        while st < 1200 {
+            st += 0.1
+            if Int(st * 10) % 3000 == 0 { sd.longPress(x: 500, now: st) }
+            let s = sd.update(.idle, now: st)
+            if s.mood == .staffPractice, s.world.staffT != nil { if s.world.clones { clones += 1 } else { plainStaff += 1 }; break }
+        }
+    }
+    check(plainStaff > 40 && clones < 15, "mythic: the hair-clones only now and then join the practice (\(clones) of \(clones + plainStaff))")
+    let cr = Director(seed: 9); cr.theme = .mythic
+    var ct2 = 0.0, cLastX: CGFloat? = nil, cJump: CGFloat = 0, cReached = false, cFlew = false, cLanded = false
+    while ct2 < 7200 && !cLanded {
+        ct2 += 0.05
+        if Int(ct2 * 20) % 6000 == 0 { cr.longPress(x: 500, now: ct2) }
+        let s = cr.update(.idle, now: ct2)
+        if s.mood == .cloudRide, let a = s.world.cloudAlt {
+            if let l = cLastX { cJump = max(cJump, abs(s.x - l)) }
+            cLastX = s.x; if a >= 1 { cFlew = true }
+            if s.x < World.fixedX[.tree]! + 40 { cReached = true }
+        } else if cFlew { cLanded = true }
+    }
+    check(cFlew && cReached && cLanded && cJump < 8, "mythic: the cloud flies to the pagoda and back without a jump (worst step \(cJump))")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

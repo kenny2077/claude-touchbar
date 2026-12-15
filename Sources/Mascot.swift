@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, tankCheck, microscope, terminal
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, tankCheck, microscope, terminal, incense, staffPractice, cloudRide
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -86,7 +86,7 @@ enum Mood: String, CaseIterable {
         case .eggCheck: return "Checking the egg (jungle)"
         case .building: return "Building a little tower (blocks)"
         case .smelting: return "Smelting at the furnace (blocks)"
-        case .meditate: return "Meditating (jungle, desert)"
+        case .meditate: return "Meditating (jungle, desert, mythic)"
         case .mining: return "Mining a diamond (blocks)"
         case .sneaking: return "Sneaking up on the dragon (dungeon)"
         case .swordPull: return "The sword in the stone (dungeon)"
@@ -111,6 +111,9 @@ enum Mood: String, CaseIterable {
         case .tankCheck: return "Checking the tanks (lab)"
         case .microscope: return "At the microscope (lab)"
         case .terminal: return "At the terminal (lab)"
+        case .incense: return "Offering incense (mythic)"
+        case .staffPractice: return "Staff practice (mythic)"
+        case .cloudRide: return "Riding a cloud (mythic)"
         case .pacing: return "Pacing"
         case .giggle: return "Giggle"
         case .hopHop: return "Hop hop"
@@ -143,7 +146,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .tankCheck, .microscope, .terminal]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .tankCheck, .microscope, .terminal, .incense, .staffPractice, .cloudRide]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -833,6 +836,121 @@ private func tankPose(_ t: Double, eye: Bool) -> Pose {
     return p
 }
 
+/// Mythic: three bows to the shrine, palms together; three sticks of incense set in the burner; a step back, eyes
+/// closed, as the smoke curls round; a nod.
+private func incensePose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let k = CGFloat(power2Out(seg(t, 0, 0.5)))
+    if t < 2.4 {
+        let u = CGFloat(sin(min(1, t.truncatingRemainder(dividingBy: 0.8) / 0.8) * .pi))
+        p.lArm.rot = 60 * k; p.rArm.rot = -60 * k; p.lArm.dx = 12 * k; p.rArm.dx = -12 * k
+        p.bodyRot = 14 * u; p.bodyDY = 3 * u; p.blink = 0.12; p.eyeDY = 2
+        return p
+    }
+    if t < Mythic.light { let kk = CGFloat(power2Out(seg(t, 2.4, 2.9))); p.rArm.rot = 45 * kk; p.rArmReach = 6 * kk; p.bodyRot = 6 * kk; p.eyes = .focused; p.eyeDX = 4; p.eyeDY = 3; return p }
+    p.lArm.rot = 60; p.rArm.rot = -60; p.lArm.dx = 12; p.rArm.dx = -12
+    if t < 5.5 { p.bodyDX = -2; p.blink = 0.12; return p }
+    blink(&p, t); p.eyeDX = 3
+    if t > 5.7 && t < 6.1 { p.bodyDY = 2 * CGFloat(sin((t - 5.7) / 0.4 * .pi)) }
+    return p
+}
+
+/// Mythic: the staff practice, one beat at a time: what the body does, and where the staff is (its angle, its
+/// length, how far along it the hand grips), or the gourd raised for a drink.
+private struct StaffBeat { var pose = Pose(); var angle: CGFloat = 0; var len: CGFloat = 64; var grip: CGFloat = 0.5; var staff = true; var gourd = false; var hair: CGFloat = -1 }
+
+private func staffBeat(_ t: Double) -> StaffBeat {
+    var b = StaffBeat(); breathe(&b.pose, t)
+    b.pose.eyes = .focused; b.pose.eyeDX = 4
+    if t < 0.4 { b.pose.rArm.rot = 30 * CGFloat(t / 0.4); b.angle = 0; return b }
+    if t < Mythic.spinTo {                                                                      // spinning it
+        b.pose.rArm.rot = 25 + 8 * CGFloat(sin(t * 6)); b.angle = CGFloat((t - 0.4) * 14); b.pose.bodyDY = CGFloat(abs(sin(t * 7))) * 1.5
+        return b
+    }
+    if t < Mythic.sweepTo {                                                                     // a low sweep
+        let k = CGFloat(power2InOut(seg(t, Mythic.spinTo, Mythic.sweepTo)))
+        b.pose.rArm.rot = -50 + 110 * k; b.pose.bodyRot = 8 * k; b.pose.bodyDY = 4; b.angle = 0.3; b.grip = 0.2
+        return b
+    }
+    if t < Mythic.thrustTo {                                                                    // a thrust
+        let k = CGFloat(sin(seg(t, Mythic.sweepTo, Mythic.thrustTo) * .pi))
+        b.pose.rArm.rot = 70; b.pose.rArmReach = 10 * k; b.pose.bodyDX = 4 * k; b.angle = -.pi / 2 + 0.1; b.grip = 0.15
+        return b
+    }
+    if t < Mythic.growTo {                                                                      // it grows, and shrinks back
+        let k = CGFloat(sin(seg(t, Mythic.thrustTo, Mythic.growTo) * .pi))
+        b.pose.rArm.rot = 70; b.pose.rArmReach = 6; b.angle = -.pi / 2 + 0.1; b.grip = 0.08; b.len = 64 + 150 * k
+        b.pose.eyes = k > 0.5 ? .wide : .focused
+        return b
+    }
+    if t < Mythic.plantTo {                                                                     // planted upright, a nod
+        b.pose.rArm.rot = 10; b.angle = .pi / 2 * 0.98; b.grip = 0.45; b.pose.eyes = .normal; b.pose.eyeDX = 2
+        let u = t - Mythic.growTo
+        if u > 0.2 && u < 0.6 { b.pose.bodyDY = 2 * CGFloat(sin((u - 0.2) / 0.4 * .pi)) }
+        return b
+    }
+    if t < Mythic.drinkTo {                                                                     // a drink from the gourd
+        b.staff = false; b.gourd = true
+        let k = CGFloat(power2Out(seg(t, Mythic.plantTo, Mythic.plantTo + 0.4)))
+        b.pose.rArm.rot = -80 * k; b.pose.eyes = .normal; b.pose.blink = t > Mythic.plantTo + 0.5 && t < Mythic.drinkTo - 0.3 ? 0.12 : 1
+        b.pose.bodyRot = -6 * k; b.pose.eyeDY = -2
+        return b
+    }
+    if t < Mythic.blow {                                                                        // a hair plucked from the head
+        b.staff = false; let k = CGFloat(power2Out(seg(t, Mythic.pluck, Mythic.pluck + 0.3)))
+        b.pose.rArm.rot = -150 * k; b.pose.eyes = .normal; b.pose.eyeDY = -3; b.hair = 0
+        return b
+    }
+    if t < Mythic.clonesIn {                                                                    // blown away
+        b.staff = false; b.pose.rArm.rot = -60; b.pose.eyes = .normal; b.pose.eyeDX = 5; b.hair = CGFloat((t - Mythic.blow) / (Mythic.clonesIn - Mythic.blow))
+        return b
+    }
+    let loop = 0.4 + (t - Mythic.clonesIn).truncatingRemainder(dividingBy: Mythic.growTo - 0.4)  // practising together
+    return staffBeat(min(loop, Mythic.thrustTo - 0.01))
+}
+
+private func drawStaff(_ c: CGContext, _ b: StaffBeat, _ t: Double) {
+    if b.staff {
+        c.saveGState(); c.translateBy(x: 106, y: 30); c.rotate(by: b.angle)
+        let x0 = -b.len * b.grip
+        c.setFillColor(rgb(0xB8302A)); c.fill(CGRect(x: x0, y: -2.5, width: b.len, height: 5))
+        c.setFillColor(rgb(0xE8584A)); c.fill(CGRect(x: x0, y: -2.5, width: b.len, height: 1.5))
+        c.setFillColor(rgb(0xE8C23D)); c.fill(CGRect(x: x0, y: -3, width: 8, height: 6)); c.fill(CGRect(x: x0 + b.len - 8, y: -3, width: 8, height: 6))
+        c.setFillColor(rgb(0xB8902A)); c.fill(CGRect(x: x0 + 8, y: -3, width: 1.5, height: 6)); c.fill(CGRect(x: x0 + b.len - 9.5, y: -3, width: 1.5, height: 6))
+        c.restoreGState()
+    }
+    if b.gourd {
+        c.setFillColor(rgb(0xC89A4A)); c.fillEllipse(in: CGRect(x: 99, y: 22, width: 14, height: 14)); c.fillEllipse(in: CGRect(x: 101.5, y: 13, width: 9, height: 10))
+        c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 101, y: 21, width: 10, height: 2.5))
+        c.setFillColor(rgb(0xE8C27A)); c.fill(CGRect(x: 102, y: 25, width: 3, height: 4))
+    }
+    if b.hair >= 0 {                                                                            // a single hair, then blown off
+        let u = b.hair
+        c.setFillColor(rgb(0xE8C23D)); c.fill(CGRect(x: 104 + u * 40, y: 20 - u * 16, width: 7, height: 1.5))
+    }
+}
+
+/// Mythic: standing on the cloud, leaning into the flight, the scarf streaming.
+private func cloudPose(_ t: Double, _ k: CGFloat) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    p.lArm.rot = 40 * k; p.rArm.rot = -20 * k; p.bodyRot = 6 * k; p.eyeDX = 4; p.eyes = k > 0.5 ? .wide : .normal
+    p.legSY = Array(repeating: 0.85, count: 4)
+    return p
+}
+
+/// The cloud Claude rides: soft round puffs, a trail of wisps behind.
+private func drawCloud(_ c: CGContext, _ t: Double, _ a: CGFloat) {
+    let mid = G.body.midX, g = G.ground
+    for k in 0..<4 {                                                                              // wisps behind
+        let u = CGFloat(k), wob = CGFloat(sin(t * 4 + Double(k))) * 2
+        c.setFillColor(rgb(0xF4F4F0).copy(alpha: a * (0.5 - u * 0.1))!); c.fillEllipse(in: CGRect(x: mid - 70 - u * 26, y: g - 6 + wob, width: 30 - u * 4, height: 12 - u * 2))
+    }
+    c.setFillColor(rgb(0xF4F4F0).copy(alpha: a)!)
+    c.fillEllipse(in: CGRect(x: mid - 56, y: g - 10, width: 112, height: 22)); c.fillEllipse(in: CGRect(x: mid - 34, y: g - 20, width: 40, height: 26))
+    c.fillEllipse(in: CGRect(x: mid + 2, y: g - 16, width: 36, height: 22))
+    c.setFillColor(rgb(0xC8D4E0).copy(alpha: a)!); c.fill(CGRect(x: mid - 46, y: g + 7, width: 92, height: 4))
+}
+
 /// Lab: a lean in to the eyepiece, a hand on the focus knob; a look across at the monitor (the thing on the slide
 /// wriggles), wide eyes, back to the eyepiece; then a step back and a nod.
 private func microPose(_ t: Double) -> Pose {
@@ -1425,7 +1543,7 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, tactical, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
+enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, tactical, monkeyKing, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
@@ -1454,6 +1572,7 @@ enum Renderer {
         case .alpine: return .downJacket
         case .zone: return .tactical
         case .biolab: return nil
+        case .mythic: return .monkeyKing
         }
     }
     private static let playMoods: Set<Mood> = Set(Mood.groups.filter { ["Idle", "World", "Seasons & surprises", "World specials", "Touch"].contains($0.0) }
@@ -1578,6 +1697,31 @@ enum Renderer {
             c.setFillColor(rgb(0x3A4CB8)); c.fill(CGRect(x: 30, y: -6, width: 14, height: 5))
             c.setFillColor(rgb(0xE8C25A)); c.fill(CGRect(x: 18, y: 1, width: 72, height: 4))
             c.fill(CGRect(x: 52, y: -9, width: 5, height: 5)); c.fill(CGRect(x: 70, y: -3, width: 4, height: 4)); c.fill(CGRect(x: 100, y: -10, width: 6, height: 6))
+        case .monkeyKing:                                   // a gold circlet, a red scarf streaming behind, a tiger-skin skirt
+            let u: CGFloat = 30 / 11
+            func snap(_ v: CGFloat) -> CGFloat { (v / u).rounded() * u }
+            for k in 0..<6 {                                                                              // the scarf's tail
+                let kk = CGFloat(k), wave = CGFloat(sin(costumeT * 6 - Double(k) * 0.9)) * (1 + kk * 0.7)
+                let h = max(u * 1.5, 7 - kk * 0.6)
+                c.setFillColor(rgb(k % 2 == 0 ? 0xC8302A : 0xB0281F)); c.fill(CGRect(x: 6 - 7 * (kk + 1), y: 27 + snap(wave + kk * 0.8), width: 7.5, height: h))
+            }
+            c.setFillColor(rgb(0xC8302A)); c.fill(CGRect(x: 9, y: 25, width: 89, height: 7))                // round the neck
+            c.setFillColor(rgb(0xE8463D)); c.fill(CGRect(x: 9, y: 25, width: 89, height: 2))
+            c.setFillColor(rgb(0x8A1E18)); c.fill(CGRect(x: 9, y: 30, width: 89, height: 2))
+            if !p.back { c.setFillColor(rgb(0xB0281F)); c.fill(CGRect(x: 14, y: 30, width: 8, height: 9)) }  // the knot's end
+            c.setFillColor(rgb(0xE8962A)); c.fill(CGRect(x: 8, y: 46, width: 91, height: 12))               // the tiger skin
+            c.setFillColor(rgb(0xF2B04A)); c.fill(CGRect(x: 8, y: 46, width: 91, height: 2))
+            c.setFillColor(rgb(0x2A1A12))
+            for sx in stride(from: 14.0, to: 96, by: 13) as StrideTo<CGFloat> { c.fill(CGRect(x: sx, y: 48, width: 3, height: 5)); c.fill(CGRect(x: sx + 4, y: 51, width: 3, height: 5)) }
+            for sx in stride(from: 8.0, to: 99, by: 7) as StrideTo<CGFloat> { c.setFillColor(rgb(0xE8962A)); c.fill(CGRect(x: sx, y: 58, width: 4, height: 3)) }   // a ragged hem
+            c.setFillColor(rgb(0x5A3220)); c.fill(CGRect(x: 8, y: 44, width: 91, height: 3))               // the belt
+            c.setFillColor(rgb(0xE8C23D)); c.fill(CGRect(x: 9, y: 2, width: 89, height: 4))                // the circlet
+            c.setFillColor(rgb(0xB8902A)); c.fill(CGRect(x: 9, y: 5, width: 89, height: 1.5))
+            if !p.back {
+                c.setFillColor(rgb(0xE8C23D))                                                              // its two curls at the front
+                c.fillEllipse(in: CGRect(x: 44, y: -4, width: 8, height: 8)); c.fillEllipse(in: CGRect(x: 55, y: -4, width: 8, height: 8))
+                c.setFillColor(rgb(0xB8902A)); c.fill(CGRect(x: 47, y: -1, width: 2.5, height: 2.5)); c.fill(CGRect(x: 58, y: -1, width: 2.5, height: 2.5))
+            }
         case .desertHood:                                   // a linen hood, an indigo scarf over the mouth, its tail streaming behind
             let u: CGFloat = 30 / 11                        // about one stage point, so the cloth moves in whole pixels
             func snap(_ v: CGFloat) -> CGFloat { (v / u).rounded() * u }
@@ -1683,6 +1827,11 @@ enum Renderer {
         c.translateBy(x: cx - G.body.midX * s, y: bounds.minY - top * s)
         c.scaleBy(x: s, y: s)
         if !mascot {
+        } else if let a = snap.world.cloudAlt, snap.mood == .cloudRide, visible {   // up on the cloud, smaller as it climbs
+            let k = CGFloat(a), rise = 15 * k * G.viewUnits / 30, sc = 1 - 0.5 * k
+            c.translateBy(x: G.body.midX, y: G.ground - rise); c.scaleBy(x: sc, y: sc); c.translateBy(x: -G.body.midX, y: -G.ground)
+            drawCloud(c, snap.t, min(1, k * 3 + 0.2))
+            drawMascot(c, cloudPose(snap.t, k))
         } else if let h = snap.world.hop, h.prop == .tree, snap.world.theme == .alpine {   // up the ice cliff with two axes, away to the top
             let k = CGFloat(h.entering ? h.k : 1 - h.k), rise = Alpine.climbRise * k * G.viewUnits / 30, sc = 1 - 0.55 * k
             c.translateBy(x: G.body.midX, y: G.ground - rise); c.scaleBy(x: sc, y: sc); c.translateBy(x: -G.body.midX, y: -G.ground)
@@ -1790,7 +1939,7 @@ enum Renderer {
             drawMascot(c, scanPose(t), prop: { c in drawScanner(c, t) })
 
         case .meditate:
-            drawMascot(c, meditatePose(t, seated: sc.world.theme == .desert))
+            drawMascot(c, meditatePose(t, seated: sc.world.theme == .desert || sc.world.theme == .mythic))
 
         case .sandSlide:
             drawMascot(c, slidePose(t, sc.world))
@@ -1836,6 +1985,34 @@ enum Renderer {
 
         case .microscope:
             drawMascot(c, microPose(t))
+
+        case .incense:                                      // three sticks of incense until they are set in the burner
+            drawMascot(c, incensePose(t), prop: t > 2.4 && t < Mythic.light ? { c in
+                c.setFillColor(rgb(0xA8302A)); for k in 0..<3 { c.fill(CGRect(x: 103 + CGFloat(k) * 3, y: 8, width: 1.5, height: 24)) }
+                c.setFillColor(rgb(0xFF8A3A)); for k in 0..<3 { c.fill(CGRect(x: 102.5 + CGFloat(k) * 3, y: 6, width: 2.5, height: 2.5)) }
+            } : nil)
+
+        case .staffPractice:                                // the staff; one time in twenty, three little clones join in
+            let b = staffBeat(t)
+            drawMascot(c, b.pose, prop: { c in drawStaff(c, b, t) })
+            if sc.world.clones && t >= Mythic.clonesIn - 0.1 && t < Mythic.clonesGone {
+                let fadeIn = CGFloat(min(1, (t - Mythic.clonesIn + 0.1) / 0.3)), fadeOut = CGFloat(min(1, max(0, (Mythic.clonesGone - t) / 0.5)))
+                for (k, off) in Mythic.cloneOffsets.enumerated() {
+                    let ox = off * G.viewUnits / 30, cb = staffBeat(t + Double(k) * 0.05)
+                    c.saveGState(); c.translateBy(x: ox, y: G.ground); c.scaleBy(x: 0.5, y: 0.5); c.translateBy(x: 0, y: -G.ground)
+                    c.setAlpha(fadeIn * fadeOut)
+                    drawMascot(c, cb.pose, prop: { c in drawStaff(c, cb, t) })
+                    c.restoreGState()
+                    for (edge, at) in [(Mythic.clonesIn, true), (Mythic.clonesOut, false)] where t > edge - 0.1 && t < edge + 0.6 {   // puffs of smoke
+                        let u = CGFloat((t - edge + 0.1) / 0.7), cx = ox + G.body.midX * 0.5
+                        c.setFillColor(rgb(0xF4F4F0).copy(alpha: (at ? 0.9 : 0.8) * (1 - u))!)
+                        c.fillEllipse(in: CGRect(x: cx - 26 - u * 14, y: G.ground - 40 - u * 14, width: 52 + u * 28, height: 40 + u * 20))
+                    }
+                }
+            }
+
+        case .cloudRide:                                    // on the ground (the flight itself is drawn above)
+            drawMascot(c, standPose(t))
 
         case .terminal:
             drawMascot(c, termPose(t))

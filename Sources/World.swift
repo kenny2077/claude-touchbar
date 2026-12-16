@@ -39,6 +39,7 @@ enum World {
         .alpine: [.hedge: 40, .tree: 150, .cottage: 290, .dune: 455, .garage: 600, .tent: 840, .campfire: 945],
         .zone: [.hedge: 40, .tree: 150, .cottage: 270],
         .mythic: [.hedge: 40, .tree: 150, .cottage: 300],
+        .reclaimed: [.hedge: 40, .tree: 150, .cottage: 290],
         .cursed: [.hedge: 40, .tree: 160, .cottage: 235],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -47,9 +48,9 @@ enum World {
     /// Worlds with a ball to play with.
     static var hasBall: Bool { [.riverside, .pirate].contains(layout) }
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
-    static var hasPet: Bool { [.riverside, .pirate, .alpine, .zone, .mythic].contains(layout) }
+    static var hasPet: Bool { [.riverside, .pirate, .alpine, .zone, .mythic, .reclaimed].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
-    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .mythic, .cursed].contains(layout) }
+    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .mythic, .cursed, .reclaimed].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
     static var hasFire: Bool { [.riverside, .pirate, .jungle, .alpine].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
@@ -64,6 +65,7 @@ enum World {
         case .alpine: w[.tree] = 40; w[.hedge] = 40; w[.garage] = 30; w[.tent] = 44
         case .zone: w[.hedge] = 42; w[.tree] = 76
         case .mythic: w[.hedge] = 32; w[.tree] = 26
+        case .reclaimed: w[.hedge] = 50; w[.tree] = 34
         case .cursed: w[.hedge] = 40; w[.tree] = 14
         default: break
         }
@@ -71,7 +73,7 @@ enum World {
     }
     static var doorX: CGFloat { fixedX[.cottage]! - (layout == .ocean ? 0 : 15) }  // the home's door: on its left side; the sea station's hatch is in the middle
     static let snowmanX: CGFloat = 215                    // winter only, between the football field and the tree
-    static var catX: CGFloat { layout == .mythic ? fixedX[.cottage]! - 60 : layout == .zone ? 645 : fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps (the lab mouse: by the empty cage)
+    static var catX: CGFloat { layout == .reclaimed ? 862 : layout == .mythic ? fixedX[.cottage]! - 60 : layout == .zone ? 645 : fixedX[.campfire].map { min(975, $0 + 45) } ?? 965 }   // where the cat sleeps (the lab mouse: by the empty cage)
     static var xmasX: CGFloat { fixedX[.cottage]! + 50 }  // Christmas tree, right of the home
     static var pumpkinX: CGFloat { fixedX[.cottage]! - 45 }   // Halloween, left of the home
     static var potX: CGFloat { fixedX[.cottage]! - 29 }   // the boot flower pot, left of the door
@@ -144,7 +146,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, mythic, cursed
+    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, mythic, cursed, reclaimed
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -161,6 +163,7 @@ enum WorldTheme: String, CaseIterable {
         case .alpine: return "Alpine summit"
         case .zone: return "Extraction zone"
         case .mythic: return "Mythic mountain"
+        case .reclaimed: return "Reclaimed city"
         case .cursed: return "Cursed island"
         }
     }
@@ -352,6 +355,16 @@ struct WorldState: Equatable {
     var staffT: Double?            // mythic: seconds into Claude's staff practice
     var clones = false             // mythic: this practice, the hair-clones join in
     var cloudAlt: Double?          // mythic: riding the cloud, 0 on the ground ... 1 up high
+    var guitarT: Double?           // reclaimed city: seconds into Claude playing the guitar on the porch
+    var workT: Double?             // reclaimed city: seconds into Claude at the workbench
+    var medT: Double?              // reclaimed city: seconds into Claude making a med kit
+    var throwT: Double?            // reclaimed city: seconds into Claude sneaking and throwing a bottle
+    var bookT: Double?             // reclaimed city: seconds into Claude reading the joke book
+    var palletAt: CGFloat?         // reclaimed city: where the pallet is while Claude rides it across the water
+    var palletRide = false         // reclaimed city: Claude is standing on the pallet
+    var palletRight = false        // reclaimed city: the pallet was left on the right-hand side of the water
+    var giraffeT: Double?          // reclaimed city: seconds since a giraffe came into the park
+    var carouselT: Double?         // reclaimed city: seconds since the carousel's lights came on
     var chuteT: Double?            // cursed island: seconds into Claude's ride down the glass chute
     var depositT: Double?          // cursed island: seconds into Claude pouring cells into the tank
     var tankFill = 0.5             // cursed island: how full the tank of cells is, 0 ... 1

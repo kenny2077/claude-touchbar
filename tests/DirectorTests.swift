@@ -901,6 +901,33 @@ func testWorldSpecials() {
         else if chOpened { chestGone = true }
     }
     check(chestCame && chOpened && chestGone && chMaxX < Cursed.cliffX, "cursed island: the chest turns up, Claude opens it, it is gone; never over the cliff (\(chMaxX))")
+    // Reclaimed city: the guitar, the workbench, the med kit, the pallet, the bottle, the joke book; now and then a
+    // giraffe comes close and the carousel lights up.
+    let (rcm, _, _) = seen(.reclaimed)
+    check([.guitar, .workbench, .medkit, .palletCross, .bottleThrow, .jokeBook].allSatisfy(rcm.contains) && !rcm.contains(.giraffePet) && !rcm.contains(.fishing) && !rcm.contains(.warming),
+          "reclaimed city: the guitar, the bench, the med kit, the pallet, the bottle, the book; the giraffe only when it comes")
+    let pd = Director(seed: 5); pd.theme = .reclaimed
+    var pdT = 0.0, crossings = 0, wasRight = false, rodeOver = false
+    while pdT < 14400 && crossings < 2 {
+        pdT += 0.1
+        if Int(pdT * 10) % 600 == 0 { pd.longPress(x: 500, now: pdT) }
+        let s = pd.update(.idle, now: pdT)
+        if s.world.palletRide, let at = s.world.palletAt, abs(at - s.x) < 0.6 { rodeOver = true }
+        if s.world.palletRight != wasRight { crossings += 1; wasRight = s.world.palletRight }
+    }
+    check(crossings == 2 && rodeOver, "reclaimed city: the pallet carries Claude over and stays on the far side, then back (\(crossings))")
+    let grfD = Director(seed: 9); grfD.theme = .reclaimed
+    var grfT = 0.0, giraffeCame = false, petted = false, grfGone = false, carouselLit = false
+    while grfT < 14400 && !grfGone {
+        grfT += 0.1
+        if Int(grfT * 10) % 600 == 0 { grfD.longPress(x: 500, now: grfT) }   // keep Claude awake
+        let s = grfD.update(.idle, now: grfT)
+        if s.world.carouselT != nil { carouselLit = true }
+        if let g = s.world.giraffeT { giraffeCame = true; if s.mood == .giraffePet && g > Reclaimed.lowered && abs(s.x - Reclaimed.petX) < 1 { petted = true } }
+        else if petted { grfGone = true }
+    }
+    check(giraffeCame && petted && grfGone, "reclaimed city: a giraffe comes, Claude strokes its nose, it goes")
+    check(carouselLit, "reclaimed city: now and then the carousel lights up")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

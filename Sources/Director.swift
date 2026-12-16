@@ -77,7 +77,8 @@ final class Director {
         (.skiing, 3), (.gondola, 2),                         // the alpine summit
         (.looting, 3), (.tinkering, 2), (.radio, 2), (.armory, 2), (.offering, 2),   // the extraction zone
         (.incense, 2), (.staffPractice, 3), (.cloudRide, 2),   // mythic mountain (and the meditation above)
-        (.chuteDrop, 2), (.cellDeposit, 2), (.forging, 3), (.flaskFill, 2), (.doorKick, 2), (.scrollRead, 2), (.cursedChest, 6)]   // cursed island (the chest only while it is there)
+        (.chuteDrop, 2), (.cellDeposit, 2), (.forging, 3), (.flaskFill, 2), (.doorKick, 2), (.scrollRead, 2), (.cursedChest, 6),
+        (.guitar, 3), (.workbench, 3), (.medkit, 2), (.palletCross, 2), (.bottleThrow, 2), (.jokeBook, 2)]   // reclaimed city   // cursed island (the chest only while it is there)
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
     static var maxX: CGFloat { World.maxX }
@@ -143,7 +144,7 @@ final class Director {
     private var surpriseNext: [Surprise.Kind: Double] = [:], ufoReturnAt: Double?, surpriseSeen = false
     private var keepBoot = false
     private var rideTarget: CGFloat?, rideBack = false
-    private var rocketNext: Double?, dropNext: Double?, chestNext: Double?, skullNext: Double?
+    private var rocketNext: Double?, dropNext: Double?, chestNext: Double?, skullNext: Double?, giraffeNext: Double?, carouselNext: Double?
     private var cloudLeg = 0, cloudMark = 0.0
     /// Called when Claude lands a fish (not in menu previews): the app keeps the fish journal.
     var onCatch: ((Fish) -> Void)?
@@ -255,6 +256,13 @@ final class Director {
         case .incense: return Plan(mood: m, prop: nil, stand: Mythic.shrineX - 35, facing: 1, duration: Self.incenseFor)
         case .staffPractice: return Plan(mood: m, prop: nil, stand: Mythic.trainX, facing: 1, duration: Self.staffFor)
         case .cloudRide: return Plan(mood: m, prop: nil, stand: Mythic.bridgeX, facing: -1, duration: .infinity)
+        case .guitar: return Plan(mood: m, prop: nil, stand: World.doorX, facing: 1, duration: randomDuration(10, 18))
+        case .workbench: return Plan(mood: m, prop: nil, stand: Reclaimed.workX - 26, facing: 1, duration: Reclaimed.workFor)
+        case .medkit: return Plan(mood: m, prop: nil, stand: Reclaimed.logX - 6, facing: 1, duration: Reclaimed.medFor)
+        case .palletCross: return Plan(mood: m, prop: nil, stand: world.palletRight ? Reclaimed.restR + 14 : Reclaimed.restL - 14, facing: world.palletRight ? -1 : 1, duration: .infinity)
+        case .bottleThrow: return Plan(mood: m, prop: nil, stand: Reclaimed.fireX + 26, facing: 1, duration: Reclaimed.throwFor)
+        case .jokeBook: return Plan(mood: m, prop: nil, stand: Reclaimed.logX + 4, facing: 1, duration: randomDuration(9, 14))
+        case .giraffePet: return Plan(mood: m, prop: nil, stand: Reclaimed.petX, facing: 1, duration: .infinity)
         case .chuteDrop: return Plan(mood: m, prop: nil, stand: World.fixedX[.tree]!, facing: 1, duration: Cursed.chuteFor)
         case .cellDeposit: return Plan(mood: m, prop: nil, stand: Cursed.tankX - 22, facing: 1, duration: Cursed.depositFor)
         case .forging: return Plan(mood: m, prop: nil, stand: Cursed.anvilX - 24, facing: 1, duration: Cursed.forgeFor)
@@ -361,6 +369,8 @@ final class Director {
         case .gondola, .skiing: return world.theme == .alpine
         case .looting, .tinkering, .radio, .armory, .airdrop, .offering: return world.theme == .zone
         case .incense, .staffPractice, .cloudRide: return world.theme == .mythic
+        case .guitar, .workbench, .medkit, .palletCross, .bottleThrow, .jokeBook: return world.theme == .reclaimed
+        case .giraffePet: return false                               // only when a giraffe comes
         case .chuteDrop, .cellDeposit, .forging, .flaskFill, .scrollRead: return world.theme == .cursed
         case .doorKick: return world.theme == .cursed && world.doorBreakT == nil
         case .spooked: return false                                  // only when the skull turns
@@ -407,6 +417,12 @@ final class Director {
             world.staffT = 0; world.clones = preview == nil && rng.next() % 20 == 0
             if world.clones { actEnd = now + Mythic.clonesGone + 0.3 }
         case .cloudRide: world.cloudAlt = 0; cloudLeg = 0
+        case .guitar: world.guitarT = 0
+        case .workbench: world.workT = 0
+        case .medkit: world.medT = 0
+        case .bottleThrow: world.throwT = 0
+        case .jokeBook: world.bookT = 0
+        case .palletCross: cloudLeg = 0
         case .chuteDrop: world.chuteT = 0
         case .cellDeposit:                                   // a quarter more in the tank (a full tank starts again)
             world.depositT = 0; world.tankFrom = world.tankFill >= 1 ? 0 : world.tankFill; world.tankFill = min(1, world.tankFrom + 0.25)
@@ -468,7 +484,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.chuteT = nil; world.depositT = nil; world.forgeT = nil; world.scrollT = nil; world.flaskT = nil; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.guitarT = nil; world.workT = nil; world.medT = nil; world.throwT = nil; world.bookT = nil; world.palletAt = nil; world.palletRide = false; world.chuteT = nil; world.depositT = nil; world.forgeT = nil; world.scrollT = nil; world.flaskT = nil; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -522,6 +538,7 @@ final class Director {
         if let c = world.incenseT { world.incenseT = c + dt }
         if let c = world.zenT { world.zenT = c + dt }
         if let c = world.staffT { world.staffT = c + dt }
+        for k in [\WorldState.guitarT, \.workT, \.medT, \.throwT, \.bookT] { if let c = world[keyPath: k] { world[keyPath: k] = c + dt } }
         if let c = world.chuteT { world.chuteT = c + dt }
         if let c = world.depositT { world.depositT = c + dt }
         if let c = world.forgeT { world.forgeT = c + dt }
@@ -546,6 +563,8 @@ final class Director {
         if let v = world.vendT { world.vendT = v + dt }
         stepRocket(now: now, dt: dt)
         stepAirdrop(now: now, dt: dt)
+        stepGiraffe(now: now, dt: dt)
+        stepCarousel(now: now, dt: dt)
         stepChest(now: now, dt: dt)
         stepSkull(now: now, dt: dt)
         if var sn = world.snack { sn.t += dt; world.snack = sn.t > 0.8 ? nil : sn }
@@ -812,6 +831,29 @@ final class Director {
         }
     }
 
+    /// Reclaimed city: every 30-60 minutes a giraffe wanders into the park; Claude, if idle and out, goes over to meet it.
+    private func stepGiraffe(now: Double, dt: Double) {
+        guard world.theme == .reclaimed else { world.giraffeT = nil; return }
+        if giraffeNext == nil { giraffeNext = now + 1800 + ambient.unit() * 1800 }
+        if let g = world.giraffeT {
+            world.giraffeT = g + dt
+            if g + dt > Reclaimed.giraffeFor { world.giraffeT = nil; giraffeNext = now + 1800 + ambient.unit() * 1800 }
+        } else if now >= giraffeNext! {
+            world.giraffeT = 0
+            if preview == nil && activity == .idle && world.inside == nil && world.hop == nil && act != .sleeping { popOut(); start(makePlan(.giraffePet), now) }
+        }
+    }
+
+    /// Reclaimed city: every 20-40 minutes the old carousel in the mall lights up softly and turns for half a minute.
+    private func stepCarousel(now: Double, dt: Double) {
+        guard world.theme == .reclaimed else { world.carouselT = nil; return }
+        if carouselNext == nil { carouselNext = now + 1200 + ambient.unit() * 1200 }
+        if let c = world.carouselT {
+            world.carouselT = c + dt
+            if c + dt > Reclaimed.carouselFor { world.carouselT = nil; carouselNext = now + 1200 + ambient.unit() * 1200 }
+        } else if now >= carouselNext! { world.carouselT = 0 }
+    }
+
     /// Long-press the river: Claude goes fishing at once (when idle).
     func longPress(x tx: CGFloat, now: Double) {
         World.layout = world.theme
@@ -898,6 +940,23 @@ final class Director {
                 if e >= Cursed.kickAt && world.doorBreakT == nil { world.doorBreakT = 0 }
                 if e >= Cursed.rollFrom, walk(to: Cursed.doorX + 24, speed: 42 / CGFloat(Cursed.rollFor), dt: dt) { plan = nil; pickIdleAct(now); return }
                 setMood(.doorKick, now)
+                return
+            }
+            if p.mood == .palletCross {                               // onto the pallet, slowly across the water, off the far side
+                let right = world.palletRight, from = right ? Reclaimed.restR : Reclaimed.restL, to = right ? Reclaimed.restL : Reclaimed.restR
+                switch cloudLeg {
+                case 0: world.palletAt = from; world.palletRide = true; if walk(to: from, speed: 30, dt: dt) { cloudLeg = 1 }
+                case 1: if walk(to: to, speed: 8, dt: dt) { cloudLeg = 2 }; world.palletAt = x
+                default:
+                    world.palletRide = false
+                    if walk(to: to + (right ? -14 : 14), speed: 30, dt: dt) { world.palletRight = !right; world.palletAt = nil; plan = nil; pickIdleAct(now); return }
+                }
+                setMood(.palletCross, now)
+                return
+            }
+            if p.mood == .giraffePet {                                // wait for the giraffe, stroke its nose, watch it go
+                if world.giraffeT.map({ $0 > Reclaimed.giraffeFor - 4 }) ?? true { plan = nil; pickIdleAct(now); return }
+                setMood(.giraffePet, now)
                 return
             }
             if p.mood == .cloudRide {                                 // up on a cloud, over to the pagoda's top, round it, back

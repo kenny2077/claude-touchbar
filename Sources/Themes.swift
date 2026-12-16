@@ -22,7 +22,6 @@ extension Scenery {
         case .alpine: return 0xC83A3A      // a lingonberry
         case .zone: return 0x9AA0A6        // a tin
         case .mythic: return 0xF2A86A      // a peach
-        case .reclaimed: return 0xC83A2A   // an apple
         case .cursed: return 0xC83A2A      // an apple
         }
     }
@@ -90,7 +89,6 @@ extension Scenery {
         case .alpine: alpine(p, x0, w, t)
         case .zone: zone(p, x0, w, t)
         case .mythic: mythic(p, x0, w, t)
-        case .reclaimed: reclaimed(p, x0, w, t)
         case .cursed: cursed(p, x0, w, t)
         }
     }
@@ -111,7 +109,6 @@ extension Scenery {
         case .alpine: iceCave(p, cx, w, t)
         case .zone: loafVan(p, cx, w, t)
         case .mythic: stoneLion(p, cx, w, t)
-        case .reclaimed: overgrownBus(p, cx, w, t)
         case .cursed: alchemyVat(p, cx, w, t)
         }
     }
@@ -145,7 +142,6 @@ extension Scenery {
         case .alpine: alpineSnow(p, b, t)
         case .zone: zoneDrizzle(p, b, t)
         case .mythic: mythLeaves(p, b, t)
-        case .reclaimed: reclaimedFluff(p, b, t)
         case .cursed: cursedMotes(p, b, t)
         case .factory: factoryDust(p, b, t)
         default: break
@@ -169,7 +165,6 @@ extension Scenery {
         case .jungle: babyDino(p, x, 0, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
         case .blocks, .dungeon, .desert, .factory, .cursed: break       // no pet here
         case .mythic: fox(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
-        case .reclaimed: wildRabbit(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
         case .zone: strayDog(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
         case .alpine: snowHare(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving, t)
         case .cyber:                                                    // a robot cat
@@ -199,7 +194,7 @@ extension Scenery {
         guard let b = w.bird else { return }
         let perch = w.theme == .moon ? (treeX + 104, CGFloat(14)) : w.theme == .dungeon ? (treeX + 77, CGFloat(26))
             : w.theme == .desert ? (treeX + 16, CGFloat(25)) : w.theme == .factory ? (treeX + 13, CGFloat(25))
-            : w.theme == .pirate ? (treeX + 27, CGFloat(21)) : w.theme == .alpine ? (treeX + 16, CGFloat(25)) : w.theme == .zone ? (treeX + 16, CGFloat(27.5)) : w.theme == .mythic ? (treeX - World.fixedX[.tree]! + Mythic.pineX - 5, CGFloat(25)) : w.theme == .reclaimed ? (treeX - World.fixedX[.tree]! + 486, CGFloat(22)) : w.theme == .cursed ? (treeX - World.fixedX[.tree]! + Cursed.gallowsX + 8.2, CGFloat(15))
+            : w.theme == .pirate ? (treeX + 27, CGFloat(21)) : w.theme == .alpine ? (treeX + 16, CGFloat(25)) : w.theme == .zone ? (treeX + 16, CGFloat(27.5)) : w.theme == .mythic ? (treeX - World.fixedX[.tree]! + Mythic.pineX - 5, CGFloat(25)) : w.theme == .cursed ? (treeX - World.fixedX[.tree]! + Cursed.gallowsX + 8.2, CGFloat(15))
             : (treeX + 31, CGFloat(19))   // desert: on the obelisk's tip; factory: on the boiler   // moon: beside the greenhouse; dungeon: hanging from the ceiling
         var bx = perch.0, by = perch.1
         switch b.phase {
@@ -214,7 +209,6 @@ extension Scenery {
         case .alpine: chough(p, bx, by, flying: b.phase != .perched, up: up)
         case .zone: crow(p, bx, by, flying: b.phase != .perched, up: up)
         case .mythic: crane(p, bx, by, flying: b.phase != .perched, up: up)
-        case .reclaimed: pigeon(p, bx, by, flying: b.phase != .perched, up: up)
         case .cursed: raven(p, bx, by, flying: b.phase != .perched, up: up)
         case .moon, .cyber, .blocks, .factory:                          // a drone with a blinking light
             p.px(bx - 1, by + 1, 5, 2, 0x8A929C); p.px(bx - 3, by + 3, 9, 0.6, 0x5E6670)
@@ -243,7 +237,7 @@ extension Scenery {
         case .pirate, .jungle: round(theme: w.theme)
         case .village: round(0xF4F1EA); p.px(x + 1, b + 2.5, 5, 1, 0xC8302A); p.px(x + 3 - CGFloat(spin) * 0.5, b + 0.5, 1, 5, 0x3A7AD8)
         case .cyber: round(0x15161E); p.px(x + 1, b + 2.5, 5, 1, 0xE84FA8, 0.9); p.px(x + 3, b + 0.5, 1, 5, 0x4FD8E8, 0.6)
-        case .riverside, .blocks, .dungeon, .desert, .factory, .alpine, .zone, .mythic, .cursed, .reclaimed: break
+        case .riverside, .blocks, .dungeon, .desert, .factory, .alpine, .zone, .mythic, .cursed: break
         }
         func round(theme: WorldTheme) {
             round(theme == .pirate ? 0x6A4A2A : 0xC9B84A)

@@ -140,7 +140,7 @@ enum World {
     }
 }
 
-/// The worlds Claude lives in, one a week in a random order (or picked in the menu). Every world has the same
+/// The worlds Claude lives in, one a day in a random order (or picked in the menu). Every world has the same
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
@@ -168,9 +168,9 @@ enum WorldTheme: String, CaseIterable {
     var hasSeasons: Bool { self == .riverside || self == .village }
 }
 
-/// The world for a week: each block of weeks (one per world) is a fresh shuffle of all worlds, and a new block never starts
+/// The world for a day: each block of days (one per world) is a fresh shuffle of all worlds, and a new block never starts
 /// with the world the last one ended on.
-func weeklyTheme(week: Int) -> WorldTheme {
+func dailyTheme(day: Int) -> WorldTheme {
     func order(_ cycle: Int) -> [WorldTheme] {
         var all = WorldTheme.allCases, state = UInt64(bitPattern: Int64(cycle)) &* 0x9E37_79B9_7F4A_7C15 &+ 0x2545_F491
         for i in stride(from: all.count - 1, to: 0, by: -1) {
@@ -179,7 +179,7 @@ func weeklyTheme(week: Int) -> WorldTheme {
         }
         return all
     }
-    let n = WorldTheme.allCases.count, cycle = Int((Double(week) / Double(n)).rounded(.down)), i = ((week % n) + n) % n
+    let n = WorldTheme.allCases.count, cycle = Int((Double(day) / Double(n)).rounded(.down)), i = ((day % n) + n) % n
     var o = order(cycle)
     if o.first == order(cycle - 1).last { o.swapAt(0, 1) }
     return o[i]

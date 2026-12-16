@@ -338,12 +338,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
                                                to: Calendar.current.startOfDay(for: date)).day ?? 0
     }
 
-    /// The world: picked in the menu, or "auto" = a new one every week in a random order.
+    /// The world: picked in the menu, or "auto" = a new one every day (local midnight) in a random order.
     private func currentTheme(_ date: Date) -> WorldTheme {
         let choice = UserDefaults.standard.string(forKey: Self.worldKey) ?? "auto"
         if let t = WorldTheme(rawValue: choice) { return t }
-        let c = Calendar(identifier: .iso8601).dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
-        return weeklyTheme(week: (c.yearForWeekOfYear ?? 2026) * 53 + (c.weekOfYear ?? 1))
+        return dailyTheme(day: Calendar.current.ordinality(of: .day, in: .era, for: date) ?? 0)
     }
     private func refreshWorldMenu() {
         let choice = UserDefaults.standard.string(forKey: Self.worldKey) ?? "auto"
@@ -354,7 +353,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
             let it = worldMenu.addItem(withTitle: title, action: action, keyEquivalent: "")
             it.representedObject = raw; it.target = self; it.state = on ? .on : .off
         }
-        item("A new world every week", "auto", choice == "auto", #selector(pickWorld(_:)))
+        item("A new world every day", "auto", choice == "auto", #selector(pickWorld(_:)))
         for (group, worlds) in [("Home and nearby", [WorldTheme.riverside, .village]),
                                 ("Adventures", [WorldTheme.pirate, .jungle, .blocks, .dungeon, .desert, .factory, .alpine, .zone, .mythic, .cursed]),
                                 ("Far away", [WorldTheme.moon, .ocean, .cyber])] {

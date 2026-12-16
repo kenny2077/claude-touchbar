@@ -96,15 +96,15 @@ func testHolidays() {
           && nestStage(daysSinceStart: 7) == 0, "the nest's 7-day cycle")
 }
 
-func testWeeklyWorlds() {
+func testDailyWorlds() {
     var repeats = 0
     for block in 0..<30 {
-        let n = WorldTheme.allCases.count, ws = (0..<n).map { weeklyTheme(week: block * n + $0) }
-        check(Set(ws).count == n, "every block of weeks shows every world once (block \(block))")
+        let n = WorldTheme.allCases.count, ws = (0..<n).map { dailyTheme(day: block * n + $0) }
+        check(Set(ws).count == n, "every block of days shows every world once (block \(block))")
     }
-    for w in 0..<400 where weeklyTheme(week: w) == weeklyTheme(week: w + 1) { repeats += 1 }
-    check(repeats == 0, "never the same world two weeks in a row")
-    check((0..<16).map { weeklyTheme(week: $0) } != (0..<16).map { weeklyTheme(week: $0 + 8) }, "the order changes from block to block")
+    for d in 0..<400 where dailyTheme(day: d) == dailyTheme(day: d + 1) { repeats += 1 }
+    check(repeats == 0, "never the same world two days in a row")
+    check((0..<16).map { dailyTheme(day: $0) } != (0..<16).map { dailyTheme(day: $0 + 8) }, "the order changes from block to block")
 }
 
 func testOwnPlacesPerWorld() {
@@ -136,5 +136,5 @@ func testOwnPlacesPerWorld() {
     World.layout = .riverside
 }
 
-func runWorldTests() { World.layout = .riverside; testOwnPlacesPerWorld(); testWeeklyWorlds(); testHolidays(); testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testDesertGround(); testVillageArch(); testCampfireHitWidth()
+func runWorldTests() { World.layout = .riverside; testOwnPlacesPerWorld(); testDailyWorlds(); testHolidays(); testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testDesertGround(); testVillageArch(); testCampfireHitWidth()
     testPropAtFixed(); testPropAtMovable(); testDoneHoldEight() }

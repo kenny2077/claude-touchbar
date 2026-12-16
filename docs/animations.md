@@ -76,7 +76,7 @@ the planks.
 
 ## Worlds
 
-Fifteen worlds take turns, one a week in a random order (each block of fifteen weeks shows all of them, never the
+Fifteen worlds take turns, one a day in a random order (each block of fifteen days shows all of them, never the
 same one twice in a row), or pick one in the menu bar under **World**. Each world has its own places, and Claude
 only does what makes sense there (no football on the moon, no fishing in the city). Only the riverside and the tea
 village turn through the seasons: winter 0-6 h, spring 6-12 h, summer 12-18 h, autumn 18-24 h, or one season picked in

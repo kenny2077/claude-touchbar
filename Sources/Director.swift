@@ -77,7 +77,8 @@ final class Director {
         (.skiing, 3), (.gondola, 2),                         // the alpine summit
         (.looting, 3), (.tinkering, 2), (.radio, 2), (.armory, 2), (.offering, 2),   // the extraction zone
         (.incense, 2), (.staffPractice, 3), (.cloudRide, 2),   // mythic mountain (and the meditation above)
-        (.chuteDrop, 2), (.cellDeposit, 2), (.forging, 3), (.flaskFill, 2), (.doorKick, 2), (.scrollRead, 2), (.cursedChest, 6)]   // cursed island (the chest only while it is there)
+        (.chuteDrop, 2), (.cellDeposit, 2), (.forging, 3), (.flaskFill, 2), (.doorKick, 2), (.scrollRead, 2), (.cursedChest, 6),
+        (.typeSave, 3), (.caseSort, 2), (.herbMix, 2), (.crateBreak, 2), (.takeNote, 2), (.trade, 2)]   // safe room   // cursed island (the chest only while it is there)
     static let walkSpeed: CGFloat = 60, dragSpeed: CGFloat = 120
     static let minX = World.minX
     static var maxX: CGFloat { World.maxX }
@@ -143,7 +144,7 @@ final class Director {
     private var surpriseNext: [Surprise.Kind: Double] = [:], ufoReturnAt: Double?, surpriseSeen = false
     private var keepBoot = false
     private var rideTarget: CGFloat?, rideBack = false
-    private var rocketNext: Double?, dropNext: Double?, chestNext: Double?, skullNext: Double?
+    private var rocketNext: Double?, dropNext: Double?, chestNext: Double?, skullNext: Double?, clearNext: Double?, henNext: Double?
     private var cloudLeg = 0, cloudMark = 0.0
     /// Called when Claude lands a fish (not in menu previews): the app keeps the fish journal.
     var onCatch: ((Fish) -> Void)?
@@ -255,6 +256,13 @@ final class Director {
         case .incense: return Plan(mood: m, prop: nil, stand: Mythic.shrineX - 35, facing: 1, duration: Self.incenseFor)
         case .staffPractice: return Plan(mood: m, prop: nil, stand: Mythic.trainX, facing: 1, duration: Self.staffFor)
         case .cloudRide: return Plan(mood: m, prop: nil, stand: Mythic.bridgeX, facing: -1, duration: .infinity)
+        case .typeSave: return Plan(mood: m, prop: nil, stand: SafeRoom.tableX - 26, facing: 1, duration: SafeRoom.saveFor)
+        case .caseSort: return Plan(mood: m, prop: nil, stand: SafeRoom.caseX - 21, facing: 1, duration: SafeRoom.caseFor)
+        case .herbMix: return Plan(mood: m, prop: nil, stand: SafeRoom.herbX - 20, facing: 1, duration: SafeRoom.herbFor)
+        case .crateBreak: return Plan(mood: m, prop: nil, stand: SafeRoom.crateX - 20, facing: 1, duration: SafeRoom.crateFor)
+        case .takeNote: return Plan(mood: m, prop: nil, stand: SafeRoom.boardX - 20, facing: 1, duration: SafeRoom.noteFor)
+        case .trade: return Plan(mood: m, prop: nil, stand: SafeRoom.stallX - 22, facing: 1, duration: SafeRoom.shopFor)
+        case .eggPick: return Plan(mood: m, prop: nil, stand: SafeRoom.eggX - 14, facing: 1, duration: .infinity)
         case .chuteDrop: return Plan(mood: m, prop: nil, stand: World.fixedX[.tree]!, facing: 1, duration: Cursed.chuteFor)
         case .cellDeposit: return Plan(mood: m, prop: nil, stand: Cursed.tankX - 22, facing: 1, duration: Cursed.depositFor)
         case .forging: return Plan(mood: m, prop: nil, stand: Cursed.anvilX - 24, facing: 1, duration: Cursed.forgeFor)
@@ -361,6 +369,9 @@ final class Director {
         case .gondola, .skiing: return world.theme == .alpine
         case .looting, .tinkering, .radio, .armory, .airdrop, .offering: return world.theme == .zone
         case .incense, .staffPractice, .cloudRide: return world.theme == .mythic
+        case .typeSave, .caseSort, .herbMix, .takeNote, .trade: return world.theme == .saferoom
+        case .crateBreak: return world.theme == .saferoom && world.crateBrokeT == nil
+        case .eggPick: return false                                  // only when a hen comes
         case .chuteDrop, .cellDeposit, .forging, .flaskFill, .scrollRead: return world.theme == .cursed
         case .doorKick: return world.theme == .cursed && world.doorBreakT == nil
         case .spooked: return false                                  // only when the skull turns
@@ -407,6 +418,12 @@ final class Director {
             world.staffT = 0; world.clones = preview == nil && rng.next() % 20 == 0
             if world.clones { actEnd = now + Mythic.clonesGone + 0.3 }
         case .cloudRide: world.cloudAlt = 0; cloudLeg = 0
+        case .typeSave: world.typeT = 0
+        case .caseSort: world.caseT = 0
+        case .herbMix: world.herbT = 0
+        case .crateBreak: world.crateT = 0
+        case .takeNote: world.noteT = 0
+        case .trade: world.shopT = 0
         case .chuteDrop: world.chuteT = 0
         case .cellDeposit:                                   // a quarter more in the tank (a full tank starts again)
             world.depositT = 0; world.tankFrom = world.tankFill >= 1 ? 0 : world.tankFill; world.tankFill = min(1, world.tankFrom + 0.25)
@@ -468,7 +485,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.chuteT = nil; world.depositT = nil; world.forgeT = nil; world.scrollT = nil; world.flaskT = nil; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.typeT = nil; world.caseT = nil; world.herbT = nil; world.crateT = nil; world.noteT = nil; world.shopT = nil; world.chuteT = nil; world.depositT = nil; world.forgeT = nil; world.scrollT = nil; world.flaskT = nil; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -522,6 +539,9 @@ final class Director {
         if let c = world.incenseT { world.incenseT = c + dt }
         if let c = world.zenT { world.zenT = c + dt }
         if let c = world.staffT { world.staffT = c + dt }
+        for k in [\WorldState.typeT, \.caseT, \.herbT, \.crateT, \.noteT, \.shopT] { if let c = world[keyPath: k] { world[keyPath: k] = c + dt } }
+        if let c = world.crateT, c >= SafeRoom.slash, world.crateBrokeT == nil { world.crateBrokeT = 0 }   // the knife strikes: the crate bursts
+        else if let b = world.crateBrokeT { world.crateBrokeT = b + dt > SafeRoom.crateBack ? nil : b + dt }
         if let c = world.chuteT { world.chuteT = c + dt }
         if let c = world.depositT { world.depositT = c + dt }
         if let c = world.forgeT { world.forgeT = c + dt }
@@ -546,6 +566,7 @@ final class Director {
         if let v = world.vendT { world.vendT = v + dt }
         stepRocket(now: now, dt: dt)
         stepAirdrop(now: now, dt: dt)
+        stepSafeRoom(now: now, dt: dt)
         stepChest(now: now, dt: dt)
         stepSkull(now: now, dt: dt)
         if var sn = world.snack { sn.t += dt; world.snack = sn.t > 0.8 ? nil : sn }
@@ -812,6 +833,25 @@ final class Director {
         }
     }
 
+    /// Safe room: every 30-60 minutes the rain stops for a while (the moon out at night); every 30-60 minutes a hen
+    /// wanders up and lays an egg, and Claude, if idle and out, goes to pick it up.
+    private func stepSafeRoom(now: Double, dt: Double) {
+        guard world.theme == .saferoom else { world.clearT = nil; world.chickenT = nil; return }
+        if clearNext == nil { clearNext = now + 1800 + ambient.unit() * 1800 }
+        if henNext == nil { henNext = now + 1800 + ambient.unit() * 1800 }
+        if let c = world.clearT {
+            world.clearT = c + dt
+            if c + dt > SafeRoom.clearFor { world.clearT = nil; clearNext = now + 1800 + ambient.unit() * 1800 }
+        } else if now >= clearNext! { world.clearT = 0 }
+        if let c = world.chickenT {
+            world.chickenT = c + dt
+            if c + dt > SafeRoom.chickenFor + (world.eggTaken ? 0 : 60) { world.chickenT = nil; henNext = now + 1800 + ambient.unit() * 1800 }
+        } else if now >= henNext! {
+            world.chickenT = 0; world.eggTaken = false; world.goldEgg = preview == nil && ambient.unit() < 0.05
+            if preview == nil && activity == .idle && world.inside == nil && world.hop == nil && act != .sleeping { popOut(); start(makePlan(.eggPick), now) }
+        }
+    }
+
     /// Long-press the river: Claude goes fishing at once (when idle).
     func longPress(x tx: CGFloat, now: Double) {
         World.layout = world.theme
@@ -898,6 +938,13 @@ final class Director {
                 if e >= Cursed.kickAt && world.doorBreakT == nil { world.doorBreakT = 0 }
                 if e >= Cursed.rollFrom, walk(to: Cursed.doorX + 24, speed: 42 / CGFloat(Cursed.rollFor), dt: dt) { plan = nil; pickIdleAct(now); return }
                 setMood(.doorKick, now)
+                return
+            }
+            if p.mood == .eggPick {                                   // wait for the hen to lay, pick the egg up, stow it
+                guard let c = world.chickenT else { plan = nil; pickIdleAct(now); return }
+                if c >= SafeRoom.pickAt && !world.eggTaken { world.eggTaken = true }
+                if c > SafeRoom.pickAt + 2.4 { plan = nil; pickIdleAct(now); return }
+                setMood(.eggPick, now)
                 return
             }
             if p.mood == .cloudRide {                                 // up on a cloud, over to the pagoda's top, round it, back

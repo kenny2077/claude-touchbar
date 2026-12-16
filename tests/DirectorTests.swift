@@ -901,6 +901,25 @@ func testWorldSpecials() {
         else if chOpened { chestGone = true }
     }
     check(chestCame && chOpened && chestGone && chMaxX < Cursed.cliffX, "cursed island: the chest turns up, Claude opens it, it is gone; never over the cliff (\(chMaxX))")
+    // Safe room: the typewriter, the case, the herbs, the crate, a request note, the stall; now and then the rain stops
+    // and a hen comes to lay an egg.
+    let (srm, _, _) = seen(.saferoom)
+    check([.typeSave, .caseSort, .herbMix, .crateBreak, .takeNote, .trade].allSatisfy(srm.contains) && !srm.contains(.eggPick) && !srm.contains(.fishing) && !srm.contains(.warming),
+          "safe room: the typewriter, the case, the herbs, the crate, a note, the stall; the egg only when the hen comes")
+    let hd = Director(seed: 11); hd.theme = .saferoom
+    var hdT = 0.0, henCame = false, eggPicked = false, henGone = false, rainStopped = false, crateBroke = false, crateBack = false
+    while hdT < 14400 && !(henGone && crateBack && rainStopped) {
+        hdT += 0.1
+        if Int(hdT * 10) % 600 == 0 { hd.longPress(x: 500, now: hdT) }   // keep Claude awake
+        let s = hd.update(.idle, now: hdT)
+        if s.world.clearT != nil { rainStopped = true }
+        if s.world.crateBrokeT != nil { crateBroke = true } else if crateBroke { crateBack = true }
+        if s.world.chickenT != nil { henCame = true; if s.mood == .eggPick && s.world.eggTaken { eggPicked = true } }
+        else if eggPicked { henGone = true }
+    }
+    check(henCame && eggPicked && henGone, "safe room: a hen comes, Claude picks up her egg, she goes")
+    check(rainStopped, "safe room: now and then the rain stops")
+    check(crateBroke && crateBack, "safe room: Claude breaks the crate open, and later another stands there")
     // The factory floor: its acts, an indoor sky, a line that waits while jammed, and the rare little robot.
     let (fs2, _, _) = seen(.factory)
     check(fs2.contains(.loadingOre) && fs2.contains(.repairing) && fs2.contains(.armControl) && !fs2.contains(.fishing) && !fs2.contains(.eating),

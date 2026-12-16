@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable {
     // Seasons, holidays and surprises
     case leafPile, snowball, placeBoot, bootDown, wishing, reaching, watching, firecracker
     // World specials
-    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, incense, staffPractice, cloudRide, chuteDrop, cellDeposit, forging, flaskFill, doorKick, scrollRead, cursedChest, spooked
+    case listening, roverRide, moonJump, scanning, captain, meditate, mining, sneaking, swordPull, gazing, sandSlide, activating, loadingOre, repairing, armControl, teaTime, digging, sampling, feeding, eggCheck, building, smelting, noodles, vending, arcade, skiing, gondola, looting, tinkering, radio, offering, armory, airdrop, incense, staffPractice, cloudRide, chuteDrop, cellDeposit, forging, flaskFill, doorKick, scrollRead, cursedChest, spooked, typeSave, caseSort, herbMix, crateBreak, takeNote, trade, eggPick
     // Thinking variants
     case pacing
     // Tap reactions (read off the CLI welcome-screen Clawd)
@@ -111,6 +111,13 @@ enum Mood: String, CaseIterable {
         case .incense: return "Offering incense (mythic)"
         case .staffPractice: return "Staff practice (mythic)"
         case .cloudRide: return "Riding a cloud (mythic)"
+        case .typeSave: return "Saving at the typewriter (safe room)"
+        case .caseSort: return "Sorting the case (safe room)"
+        case .herbMix: return "Mixing herbs (safe room)"
+        case .crateBreak: return "Breaking a crate (safe room)"
+        case .takeNote: return "A request note (safe room)"
+        case .trade: return "At the stall (safe room)"
+        case .eggPick: return "The hen's egg (safe room)"
         case .chuteDrop: return "Down the chute (cursed island)"
         case .cellDeposit: return "Cells into the tank (cursed island)"
         case .forging: return "At the anvil (cursed island)"
@@ -151,7 +158,7 @@ enum Mood: String, CaseIterable {
         ("Idle", [.idle, .roaming, .stretching, .yawning, .dancing, .sleeping, .petted]),
         ("World", [.visiting, .climbing, .fishing, .warming, .roasting, .kicking, .juggling, .hiding, .eating, .reading]),
         ("Seasons & surprises", [.leafPile, .snowball, .placeBoot, .wishing, .reaching, .watching, .firecracker]),
-        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .incense, .staffPractice, .cloudRide, .chuteDrop, .cellDeposit, .forging, .flaskFill, .doorKick, .scrollRead, .cursedChest, .spooked]),
+        ("World specials", [.listening, .roverRide, .moonJump, .scanning, .captain, .meditate, .mining, .sneaking, .swordPull, .gazing, .sandSlide, .activating, .loadingOre, .repairing, .armControl, .teaTime, .digging, .sampling, .feeding, .eggCheck, .building, .smelting, .noodles, .vending, .arcade, .skiing, .gondola, .looting, .tinkering, .radio, .offering, .armory, .airdrop, .incense, .staffPractice, .cloudRide, .chuteDrop, .cellDeposit, .forging, .flaskFill, .doorKick, .scrollRead, .cursedChest, .spooked, .typeSave, .caseSort, .herbMix, .crateBreak, .takeNote, .trade, .eggPick]),
         ("Touch", tapReactions.map(\.mood)),
     ]
 }
@@ -965,6 +972,101 @@ private func chestPose(_ o: Double?) -> Pose {
     return p
 }
 
+/// Safe room: at the typewriter: sat on the chair, typing, a carriage return at each line's end, the page pulled out
+/// and looked over, a long breath out.
+private func typePose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let S = SafeRoom.self, k = CGFloat(power2Out(seg(t, 0, 0.5)))
+    p.bodyDY = 12 * k; p.legSY = Array(repeating: 1 - 0.45 * k, count: 4); p.eyes = .focused; p.eyeDX = 5; p.eyeDY = 2
+    if t > S.typeFrom && t < S.typeTo {
+        p.rArm.rot = 30 + 8 * CGFloat(abs(sin(t * 15))); p.rArmReach = 5; p.lArm.rot = -10
+        for d in S.dings where t > d - 0.25 && t < d + 0.1 { p.rArm.rot = -20; p.rArmReach = 7 }   // the return lever
+        return p
+    }
+    if t >= S.typeTo && t < S.pullTo { let u = CGFloat(seg(t, S.typeTo, S.pullTo)); p.rArm.rot = 20 - 50 * u; p.rArmReach = 6 * (1 - u); return p }
+    if t >= S.pullTo { p.rArm.rot = -35; p.eyes = .normal; p.eyeDY = -1; p.eyeDX = 4
+        if t > S.pullTo + 0.5 && t < S.pullTo + 1 { p.bodyDY += 1.5 * CGFloat(sin((t - S.pullTo - 0.5) / 0.5 * .pi)); p.blink = 0.2 } }
+    return p
+}
+
+/// Safe room: sorting the case: the lid lifted, things taken from a pocket one by one and turned to fit, the lid shut.
+private func casePose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let S = SafeRoom.self
+    p.eyes = .focused; p.eyeDX = 5; p.eyeDY = 3; p.bodyRot = 3
+    if t < S.lidOpen { let k = CGFloat(power2Out(seg(t, 0.4, S.lidOpen))); p.rArm.rot = 40 - 50 * k; p.rArmReach = 5; return p }
+    for at in S.items where t > at - 0.6 && t < at + 0.1 { let k = CGFloat(seg(t, at - 0.6, at)); p.rArm.rot = -20 + 60 * k; p.rArmReach = 5; p.lArm.rot = 15; return p }
+    if t > S.lidShut - 0.2 && t < S.lidShut + 0.4 { p.rArm.rot = -10 + 50 * CGFloat(seg(t, S.lidShut - 0.2, S.lidShut + 0.4)); p.rArmReach = 5; return p }
+    if t > S.lidShut + 0.6 { p.eyes = .normal; p.bodyRot = 0; blink(&p, t)
+        if t < S.lidShut + 1.0 { p.bodyDY = 2 * CGFloat(sin((t - S.lidShut - 0.6) / 0.4 * .pi)) } }
+    return p
+}
+
+/// Safe room: herbs: a green leaf picked, a red one, both worked together in a little bowl, a soft glow; done.
+private func herbPose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let S = SafeRoom.self
+    p.eyeDX = 5; p.eyeDY = -2; p.eyes = .focused
+    for at in [S.pickGreen, S.pickRed] where t > at - 0.5 && t < at + 0.2 { p.rArm.rot = -60; p.rArmReach = 6; return p }
+    if t > S.mixFrom && t < S.mixTo { p.lArm.rot = 30; p.rArm.rot = -20 + 14 * CGFloat(sin(t * 12)); p.eyeDY = 3; p.eyeDX = 2; return p }
+    if t >= S.mixTo && t < S.glowTo { p.eyes = .wide; p.eyeDY = 2; p.lArm.rot = 30; p.rArm.rot = -30; return p }
+    p.eyes = .normal; blink(&p, t)
+    return p
+}
+
+/// Safe room: a crate broken open: the knife drawn, one strike, a step back from the flying planks, the coin picked up.
+private func cratePose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let S = SafeRoom.self
+    p.eyes = .focused; p.eyeDX = 5; p.eyeDY = 2
+    if t < S.slash - 0.25 { let k = CGFloat(power2Out(seg(t, 0.2, S.slash - 0.25))); p.rArm.rot = -70 * k; p.bodyDX = -1 * k; return p }
+    if t < S.slash + 0.2 { let k = CGFloat(power2Out(seg(t, S.slash - 0.25, S.slash))); p.rArm.rot = -70 + 130 * k; p.bodyDX = -1 + 4 * k; p.bodyDY = 2 * k; return p }
+    if t < S.popTo { p.rArm.rot = 20; p.bodyDX = -2 * CGFloat(sin(seg(t, S.slash + 0.2, S.popTo) * .pi)); p.eyes = .wide; return p }
+    if t < S.popTo + 0.6 { p.rArm.rot = 60; p.rArmReach = 3; p.bodyRot = 8; p.bodyDY = 3; return p }
+    p.rArm.rot = -30; p.eyes = .normal; p.eyeDY = -1; blink(&p, t)
+    return p
+}
+
+/// Safe room: a request note taken from the board, read with the eyes moving along it, a nod, tucked away.
+private func notePose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let S = SafeRoom.self
+    p.eyeDX = 5; p.eyeDY = -2
+    if t < S.take { let k = CGFloat(power2Out(seg(t, 0.3, S.take))); p.rArm.rot = -50 * k; p.rArmReach = 6 * k; return p }
+    if t < S.readTo { p.rArm.rot = -25; p.eyes = .focused; p.eyeDY = 1; p.eyeDX = 3 + 2 * CGFloat(sin(t * 3)); return p }
+    if t < S.readTo + 0.4 { p.rArm.rot = -25; p.bodyDY = 2 * CGFloat(sin((t - S.readTo) / 0.4 * .pi)); return p }
+    if t < S.readTo + 0.9 { p.rArm.rot = 60; return p }
+    blink(&p, t)
+    return p
+}
+
+/// Safe room: at the stall under the blue torch: a look over the wares, a coin laid on the counter, a small box taken
+/// and turned over, pleased.
+private func tradePose(_ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let S = SafeRoom.self
+    if t < S.coinAt - 0.4 { p.eyeDX = 2 + 4 * CGFloat(sin(t * 1.6)); p.eyeDY = 2; p.eyes = .focused; blink(&p, t); return p }
+    if t < S.coinAt + 0.2 { p.rArm.rot = 40; p.rArmReach = 6; p.eyeDX = 5; p.eyeDY = 2; return p }
+    if t < S.boxAt - 0.1 { p.eyeDX = 5; p.eyeDY = 2; return p }
+    if t < S.boxAt + 0.3 { p.rArm.rot = 40; p.rArmReach = 6; p.eyeDX = 5; p.eyeDY = 2; return p }
+    p.rArm.rot = -30 + 6 * CGFloat(sin(t * 3)); p.eyes = .wide; p.eyeDY = -1; p.eyeDX = 5
+    if t > S.boxAt + 1.2 { p.eyes = .normal; blink(&p, t) }
+    return p
+}
+
+/// Safe room: the hen's egg: watching her (eyes following), a crouch to pick the egg up, held up to look at, stowed.
+private func eggPose(_ c: Double?, _ t: Double) -> Pose {
+    var p = Pose(); breathe(&p, t)
+    let S = SafeRoom.self
+    guard let c else { blink(&p, t); return p }
+    p.eyeDX = max(-5, min(5, (S.chicken(c).x - S.eggX) * 0.3 + 3)); p.eyeDY = 2
+    if c < S.pickFrom { blink(&p, t); return p }
+    if c < S.pickAt + 0.2 { let k = CGFloat(power2Out(seg(c, S.pickFrom, S.pickAt))); p.bodyDY = 8 * k; p.legSY = Array(repeating: 1 - 0.25 * k, count: 4); p.rArm.rot = 70 * k; p.rArmReach = 3 * k; p.eyes = .focused; return p }
+    if c < S.pickAt + 1.4 { p.rArm.rot = -40; p.eyes = .wide; p.eyeDY = -1; p.eyeDX = 5; return p }
+    p.rArm.rot = 60 * CGFloat(seg(c, S.pickAt + 1.4, S.pickAt + 1.8)); blink(&p, t)
+    return p
+}
+
 /// Mythic: three bows to the shrine, palms together; three sticks of incense set in the burner; a step back, eyes
 /// closed, as the smoke curls round; a nod.
 private func incensePose(_ t: Double) -> Pose {
@@ -1642,7 +1744,7 @@ private func sleepingPose(_ t: Double) -> Pose {
 
 // MARK: - Renderer
 
-enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, tactical, monkeyKing, islandCloak, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
+enum Costume { case santaHat, ghost, spaceHelmet, bubbleHelmet, downJacket, tactical, monkeyKing, leatherJacket, islandCloak, bandana, pithHelmet, visor, minerHat, wizardHat, desertHood, safetyHat }
 
 enum Renderer {
     /// What Claude wears today (set per frame from the special day): a red hat at Christmas, a sheet at Halloween.
@@ -1671,6 +1773,7 @@ enum Renderer {
         case .alpine: return .downJacket
         case .zone: return .tactical
         case .mythic: return .monkeyKing
+        case .saferoom: return .leatherJacket
         case .cursed: return .islandCloak
         }
     }
@@ -1825,6 +1928,16 @@ enum Renderer {
                 c.setFillColor(rgb(0x8A8A9A)); c.fill(CGRect(x: 86, y: 44, width: 8, height: 1.5))
                 c.setFillColor(rgb(0x6A6A7A)); for k in 0..<3 { c.fill(CGRect(x: 88 + CGFloat(k % 2) * 1.5, y: 51 + CGFloat(k) * 3.4, width: 3.5, height: 2.5)) }
             }
+        case .leatherJacket:                                // a plain brown leather jacket (no fur collar), a strap across the chest with a knife
+            c.setFillColor(rgb(0x6A4630)); c.fill(CGRect(x: 11, y: 26, width: 85, height: 31))
+            c.setFillColor(rgb(0x82583C)); c.fill(CGRect(x: 11, y: 26, width: 85, height: 2.5)); c.fill(CGRect(x: 11, y: 26, width: 5, height: 31))
+            c.setFillColor(rgb(0x4E3222)); c.fill(CGRect(x: 11, y: 23, width: 85, height: 5)); c.fill(CGRect(x: 11, y: 53, width: 85, height: 4))   // the collar, the waistband
+            if !p.back {
+                c.setFillColor(rgb(0x3A2418)); c.fill(CGRect(x: 52, y: 28, width: 2.5, height: 25))      // the zip
+                c.setFillColor(rgb(0x2A2A2E))                                                           // the strap, the sheath, the knife's grip
+                c.beginPath(); c.move(to: CGPoint(x: 20, y: 26)); c.addLine(to: CGPoint(x: 27, y: 26)); c.addLine(to: CGPoint(x: 90, y: 50)); c.addLine(to: CGPoint(x: 83, y: 53)); c.closePath(); c.fillPath()
+                c.setFillColor(rgb(0x3A3A40)); c.fill(CGRect(x: 30, y: 30, width: 7, height: 14)); c.setFillColor(rgb(0x5A5A60)); c.fill(CGRect(x: 31.5, y: 26, width: 4, height: 5))
+            }
         case .monkeyKing:                                   // a gold circlet, a red scarf streaming behind, a tiger-skin skirt
             let u: CGFloat = 30 / 11
             func snap(_ v: CGFloat) -> CGFloat { (v / u).rounded() * u }
@@ -1930,7 +2043,7 @@ enum Renderer {
         costumeT = snap.t
         gogglesDown = snap.mood == .repairing && snap.t > 0.4 && snap.t < 4.0 || snap.mood == .skiing && snap.t > 0.35
         if snap.mood == .mining && costume != .santaHat { costume = .minerHat }
-        outfit = costume == .downJacket ? (0xD8342C, 0x2A3A5A, 0x3A2A2A) : costume == .tactical ? (0x5A6440, 0x4A4A3A, 0x2A2620) : costume == .islandCloak ? (0x2A6A6A, 0x3A3448, 0x4A3222) : nil
+        outfit = costume == .downJacket ? (0xD8342C, 0x2A3A5A, 0x3A2A2A) : costume == .tactical ? (0x5A6440, 0x4A4A3A, 0x2A2620) : costume == .islandCloak ? (0x2A6A6A, 0x3A3448, 0x4A3222) : costume == .leatherJacket ? (0x6A4630, 0x3A4252, 0x3A2A1E) : nil
         defer { costume = nil; suit = false; outfit = nil }
         let top = viewTop(sc)
         let s = bounds.height / (G.ground + 3 - top)
@@ -2130,6 +2243,54 @@ enum Renderer {
 
         case .cloudRide:                                    // on the ground (the flight itself is drawn above)
             drawMascot(c, standPose(t))
+
+        case .typeSave:                                     // the typed page, pulled out and looked over
+            drawMascot(c, typePose(t), prop: t > SafeRoom.pullTo - 0.3 && t < SafeRoom.saveFor - 0.2 ? { c in
+                c.setFillColor(rgb(0xF0ECE0)); c.fill(CGRect(x: 98, y: 14, width: 13, height: 16))
+                c.setFillColor(rgb(0x6A6A70)); for k in 0..<5 { c.fill(CGRect(x: 100, y: 17 + CGFloat(k) * 2.4, width: CGFloat(k % 2 == 0 ? 9 : 7), height: 0.8)) }
+            } : nil)
+
+        case .caseSort:
+            drawMascot(c, casePose(t))
+
+        case .herbMix:                                      // a leaf in hand; then the little bowl
+            let S = SafeRoom.self
+            drawMascot(c, herbPose(t), prop: t > S.pickGreen && t < S.mixFrom ? { c in
+                c.setFillColor(rgb(t > S.pickRed ? 0xE8584A : 0x7AC85A)); c.fillEllipse(in: CGRect(x: 100, y: 22, width: 8, height: 5))
+            } : nil, bodyProp: t > S.mixFrom - 0.1 && t < S.glowTo + 0.3 ? { c in
+                c.setFillColor(rgb(0x8A8278)); c.fillEllipse(in: CGRect(x: 44, y: 40, width: 20, height: 8)); c.fill(CGRect(x: 44, y: 40, width: 20, height: 3))
+                c.setFillColor(rgb(t > S.mixTo ? 0x9AE86A : 0x6A8A3A)); c.fillEllipse(in: CGRect(x: 46, y: 38.5, width: 16, height: 4))
+            } : nil)
+
+        case .crateBreak:                                   // the knife; then the coin
+            let S = SafeRoom.self
+            drawMascot(c, cratePose(t), prop: t > 0.2 && t < S.popTo ? { c in
+                c.setFillColor(rgb(0x2A2A2E)); c.fill(CGRect(x: 96, y: 28, width: 7, height: 4))
+                c.setFillColor(rgb(0xC8CCD8)); c.beginPath(); c.move(to: CGPoint(x: 103, y: 28)); c.addLine(to: CGPoint(x: 120, y: 29)); c.addLine(to: CGPoint(x: 103, y: 32)); c.closePath(); c.fillPath()
+            } : t > S.popTo + 0.5 ? { c in
+                c.setFillColor(rgb(0xE8C85A)); c.fillEllipse(in: CGRect(x: 100, y: 22, width: 6, height: 6)); c.setFillColor(rgb(0xFFF0A0)); c.fill(CGRect(x: 101.5, y: 23.5, width: 1.5, height: 1.5))
+            } : nil)
+
+        case .takeNote:                                     // the blue note, held to read
+            drawMascot(c, notePose(t), prop: t > SafeRoom.take && t < SafeRoom.readTo + 0.6 ? { c in
+                c.setFillColor(rgb(0x3A6AC8)); c.fill(CGRect(x: 98, y: 15, width: 12, height: 15))
+                c.setFillColor(rgb(0xD8E4F8)); for k in 0..<4 { c.fill(CGRect(x: 100, y: 18 + CGFloat(k) * 2.6, width: CGFloat(k % 2 == 0 ? 8 : 6), height: 0.8)) }
+            } : nil)
+
+        case .trade:                                        // a coin; then the small box
+            let S = SafeRoom.self
+            drawMascot(c, tradePose(t), prop: t < S.coinAt ? { c in
+                c.setFillColor(rgb(0xE8C85A)); c.fillEllipse(in: CGRect(x: 100, y: 25, width: 5, height: 5))
+            } : t > S.boxAt + 0.1 ? { c in
+                c.setFillColor(rgb(0x5A5A60)); c.fill(CGRect(x: 97, y: 19, width: 11, height: 8)); c.setFillColor(rgb(0x8A8A90)); c.fill(CGRect(x: 97, y: 19, width: 11, height: 1.6))
+            } : nil)
+
+        case .eggPick:                                      // the egg, white or golden
+            let c0 = sc.world.chickenT ?? 0, gold = sc.world.goldEgg
+            drawMascot(c, eggPose(sc.world.chickenT, t), prop: c0 > SafeRoom.pickAt && c0 < SafeRoom.pickAt + 1.8 ? { c in
+                if gold { c.setFillColor(rgb(0xFFE88A).copy(alpha: 0.35)!); c.fillEllipse(in: CGRect(x: 94, y: 14, width: 18, height: 18)) }
+                c.setFillColor(rgb(gold ? 0xE8C23D : 0xF0ECE0)); c.fillEllipse(in: CGRect(x: 99, y: 18, width: 7, height: 9))
+            } : nil)
 
         case .chuteDrop:
             drawMascot(c, chutePose(t))

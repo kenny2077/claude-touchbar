@@ -39,7 +39,6 @@ enum World {
         .alpine: [.hedge: 40, .tree: 150, .cottage: 290, .dune: 455, .garage: 600, .tent: 840, .campfire: 945],
         .zone: [.hedge: 40, .tree: 150, .cottage: 270],
         .mythic: [.hedge: 40, .tree: 150, .cottage: 300],
-        .saferoom: [.hedge: 40, .tree: 150, .cottage: 615],
         .cursed: [.hedge: 40, .tree: 160, .cottage: 235],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
@@ -50,7 +49,7 @@ enum World {
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
     static var hasPet: Bool { [.riverside, .pirate, .alpine, .zone, .mythic].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
-    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .mythic, .cursed, .saferoom].contains(layout) }
+    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .mythic, .cursed].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
     static var hasFire: Bool { [.riverside, .pirate, .jungle, .alpine].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
@@ -65,7 +64,6 @@ enum World {
         case .alpine: w[.tree] = 40; w[.hedge] = 40; w[.garage] = 30; w[.tent] = 44
         case .zone: w[.hedge] = 42; w[.tree] = 76
         case .mythic: w[.hedge] = 32; w[.tree] = 26
-        case .saferoom: w[.hedge] = 44; w[.tree] = 26
         case .cursed: w[.hedge] = 40; w[.tree] = 14
         default: break
         }
@@ -146,7 +144,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, mythic, cursed, saferoom
+    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, mythic, cursed
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -163,7 +161,6 @@ enum WorldTheme: String, CaseIterable {
         case .alpine: return "Alpine summit"
         case .zone: return "Extraction zone"
         case .mythic: return "Mythic mountain"
-        case .saferoom: return "Safe room"
         case .cursed: return "Cursed island"
         }
     }
@@ -355,17 +352,6 @@ struct WorldState: Equatable {
     var staffT: Double?            // mythic: seconds into Claude's staff practice
     var clones = false             // mythic: this practice, the hair-clones join in
     var cloudAlt: Double?          // mythic: riding the cloud, 0 on the ground ... 1 up high
-    var typeT: Double?             // safe room: seconds into Claude typing at the typewriter
-    var caseT: Double?             // safe room: seconds into Claude sorting the attaché case
-    var herbT: Double?             // safe room: seconds into Claude mixing herbs
-    var crateT: Double?            // safe room: seconds into Claude breaking the crate open
-    var crateBrokeT: Double?       // safe room: seconds since the crate was broken (another stands there later)
-    var noteT: Double?             // safe room: seconds into Claude taking a request note
-    var shopT: Double?             // safe room: seconds into Claude trading at the stall
-    var chickenT: Double?          // safe room: seconds since a hen wandered up
-    var eggTaken = false           // safe room: Claude has picked up her egg
-    var goldEgg = false            // safe room: this time the egg is golden
-    var clearT: Double?            // safe room: seconds since the rain began to stop
     var chuteT: Double?            // cursed island: seconds into Claude's ride down the glass chute
     var depositT: Double?          // cursed island: seconds into Claude pouring cells into the tank
     var tankFill = 0.5             // cursed island: how full the tank of cells is, 0 ... 1

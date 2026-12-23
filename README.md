@@ -71,6 +71,9 @@ Look at your Touch Bar. Claude is there. Start a Claude Code session and watch i
 </tr>
 </table>
 
+<p align="center"><img src="assets/worlds.png" alt="The fourteen worlds, top to bottom: riverside home, moon outpost, under the sea, pirate island, tea village, dino jungle, neon city, block world, dungeon, desert ruins, factory floor, alpine summit, extraction zone, mythic mountain" width="100%"></p>
+<p align="center"><b>Fourteen worlds, a new one every day (or pick one from the menu bar)</b></p>
+
 Every animation, and what triggers it, is listed in **[docs/animations.md](docs/animations.md)**.
 
 ## Everyday use

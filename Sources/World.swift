@@ -39,7 +39,6 @@ enum World {
         .alpine: [.hedge: 40, .tree: 150, .cottage: 290, .dune: 455, .garage: 600, .tent: 840, .campfire: 945],
         .zone: [.hedge: 40, .tree: 150, .cottage: 270],
         .mythic: [.hedge: 40, .tree: 150, .cottage: 300],
-        .cursed: [.hedge: 40, .tree: 160, .cottage: 235],
     ]
     /// Centre x (stage points) of the fixed objects in the current world.
     static var fixedX: [Prop: CGFloat] { layouts[layout]! }
@@ -49,7 +48,7 @@ enum World {
     /// Worlds with a pet friend that naps by the warm spot (the others looked out of place).
     static var hasPet: Bool { [.riverside, .pirate, .alpine, .zone, .mythic].contains(layout) }
     /// Worlds where a tap on the tall thing drops something to eat.
-    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .mythic, .cursed].contains(layout) }
+    static var hasFruit: Bool { ![.ocean, .cyber, .desert, .factory, .alpine, .zone, .mythic].contains(layout) }
     /// Worlds with a real fire to roast a marshmallow on.
     static var hasFire: Bool { [.riverside, .pirate, .jungle, .alpine].contains(layout) }   // the village brazier only holds a teapot
     static var width: [Prop: CGFloat] {
@@ -64,7 +63,6 @@ enum World {
         case .alpine: w[.tree] = 40; w[.hedge] = 40; w[.garage] = 30; w[.tent] = 44
         case .zone: w[.hedge] = 42; w[.tree] = 76
         case .mythic: w[.hedge] = 32; w[.tree] = 26
-        case .cursed: w[.hedge] = 40; w[.tree] = 14
         default: break
         }
         return w
@@ -81,7 +79,7 @@ enum World {
     static var hidingPlaces: [Prop] { [.cottage, .tree, .hedge, .tent].filter { fixedX[$0] != nil } }
     static let minX: CGFloat = 20
     /// The right end Claude may walk to: on the island, the end of the ship's deck (the rest is open sea).
-    static var maxX: CGFloat { layout == .pirate ? fixedX[.ship]! + 22 : layout == .cursed ? Cursed.cliffX - 12 : 984 }
+    static var maxX: CGFloat { layout == .pirate ? fixedX[.ship]! + 22 : 984 }
     static let ballSlop: CGFloat = 10
 
     static func centre(_ p: Prop, _ w: WorldState) -> CGFloat {
@@ -144,7 +142,7 @@ enum World {
 /// places in the same spots (home, tall thing, water with a walkway, warm spot, sleeping spot, hiding spot, ball),
 /// drawn its own way, so Claude's behaviour works the same everywhere.
 enum WorldTheme: String, CaseIterable {
-    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, mythic, cursed
+    case riverside, moon, ocean, pirate, village, jungle, cyber, blocks, dungeon, desert, factory, alpine, zone, mythic
     var title: String {
         switch self {
         case .riverside: return "Riverside home"
@@ -161,7 +159,6 @@ enum WorldTheme: String, CaseIterable {
         case .alpine: return "Alpine summit"
         case .zone: return "Extraction zone"
         case .mythic: return "Mythic mountain"
-        case .cursed: return "Cursed island"
         }
     }
     /// Only these worlds turn through the four seasons; the others keep one look.
@@ -352,18 +349,6 @@ struct WorldState: Equatable {
     var staffT: Double?            // mythic: seconds into Claude's staff practice
     var clones = false             // mythic: this practice, the hair-clones join in
     var cloudAlt: Double?          // mythic: riding the cloud, 0 on the ground ... 1 up high
-    var chuteT: Double?            // cursed island: seconds into Claude's ride down the glass chute
-    var depositT: Double?          // cursed island: seconds into Claude pouring cells into the tank
-    var tankFill = 0.5             // cursed island: how full the tank of cells is, 0 ... 1
-    var tankFrom = 0.5             // cursed island: how full it was before this deposit
-    var forgeT: Double?            // cursed island: seconds into Claude at the anvil
-    var doorBreakT: Double?        // cursed island: seconds since Claude kicked the door in
-    var scrollT: Double?           // cursed island: seconds into Claude taking the scroll
-    var scrollKind = 0             // cursed island: its colour (red, violet, green)
-    var skullT: Double?            // cursed island: seconds since the skeleton's skull began to turn
-    var flaskT: Double?            // cursed island: seconds into Claude filling a flask at the fountain
-    var chestT: Double?            // cursed island: seconds since the cursed chest turned up
-    var chestOpenT: Double?        // cursed island: seconds since Claude began opening it
     var lootT: Double?             // zone: seconds into searching the supply crates
     var lootRare = 0               // zone: this search turns up something rare (1 a gold chain, 2 a graphics card)
     var benchOn = false            // zone: Claude is at the workbench
@@ -467,7 +452,6 @@ enum Scenery {
             else { themedHide(p, bounds.minX + World.fixedX[.hedge]!, w, t) }
         }
         if w.theme == .pirate { shipHull(p, bounds.minX + World.fixedX[.ship]!, w, t) }   // hides Claude's feet on deck
-        if w.theme == .cursed { curseWisp(p, bounds.minX + Cursed.chestX, w.chestOpenT, front: true) }   // the curse, passing in front of Claude
         if let s = w.surprise { surprise(p, bounds.minX, s, w, t) }   // in the sky, in front of Claude
         if w.theme.hasSeasons { weather(p, bounds, w, t) } else { themedWeather(p, bounds, w, t) }
     }

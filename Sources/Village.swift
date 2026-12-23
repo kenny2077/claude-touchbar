@@ -7,7 +7,7 @@ import Foundation
 // the tea house; the koi pond under a vermilion arched bridge; the pavilion in its bamboo grove; the brazier with an
 // iron kettle and a low tea table. Petals in spring, dragonflies in summer, falling leaves in autumn, ice in winter.
 
-private enum Vz {
+enum Vz {
     static let woodHi: UInt32 = 0x8A6440, wood: UInt32 = 0x6A4A32, woodLo: UInt32 = 0x4A3020
     static let paper: UInt32 = 0xEADFC4, paperLo: UInt32 = 0xD2C4A4
     static let tile: UInt32 = 0x3A4050, tileHi: UInt32 = 0x5A6278, tileLo: UInt32 = 0x2A2E3A

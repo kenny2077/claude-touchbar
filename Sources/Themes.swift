@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-// MARK: - The other worlds. Same places in the same spots as the riverside (World.fixedX), drawn their own way.
+// MARK: - What the worlds share: dispatch by theme, state overlays, weather, critters, flyers and balls.
 //
 // Slots (stage points): hide 24...56, tall thing 253...287 (peek face at +12, 16), home 313...377 (door at
 // +12...+22, windows at +30 and +44, peek face at +31, 7), water 602...698 with a walkway at World.deck,
@@ -10,7 +10,7 @@ import Foundation
 extension Scenery {
     static func fruitColor(_ theme: WorldTheme) -> UInt32 {
         switch theme {
-        case .riverside, .village: return 0xC8463D
+        case .village: return 0xC8463D
         case .moon: return 0xB8C0C8        // a ration pack
         case .ocean: return 0xE88FA6       // a shell
         case .pirate, .jungle: return 0x8A6A3A   // a coconut
@@ -74,7 +74,6 @@ extension Scenery {
 
     static func themedBack(_ p: Pen, _ x0: CGFloat, _ w: WorldState, _ t: Double) {
         switch w.theme {
-        case .riverside: break
         case .moon: moon(p, x0, w, t)
         case .ocean: ocean(p, x0, w, t)
         case .pirate: pirate(p, x0, w, t)
@@ -94,7 +93,6 @@ extension Scenery {
     /// The hiding spot, drawn again in front of Claude when it hides there.
     static func themedHide(_ p: Pen, _ cx: CGFloat, _ w: WorldState, _ t: Double) {
         switch w.theme {
-        case .riverside: break
         case .moon, .blocks: break                                     // no hiding spot on the left
         case .dungeon: portcullis(p, cx, w, t)
         case .desert: stoneGate(p, cx, w, t)
@@ -159,7 +157,7 @@ extension Scenery {
         case .ocean: octopus(p, x, t, moving: moving, wag: wag)
         case .pirate: crab(p, x, moving: moving, step: step, wag: wag)
         case .jungle: babyDino(p, x, 0, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
-        case .blocks, .dungeon, .desert, .factory: break       // no pet here
+        case .village, .blocks, .dungeon, .desert, .factory: break       // no pet here
         case .mythic: fox(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
         case .zone: strayDog(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving)
         case .alpine: snowHare(p, x, dir: moving ? cat.dir : 1, moving: moving, step: step, wag: wag, sleeping: !moving, t)
@@ -171,17 +169,6 @@ extension Scenery {
             p.px(hx, 5, 4, 3.5, 0x8A929C); p.px(hx + 0.5, 8.5, 1, 1, 0x8A929C); p.px(hx + 2.5, 8.5, 1, 1, 0x8A929C)
             p.px(hx + 0.5, 6.5, 3, 0.8, moving ? 0x4FD8E8 : 0x2A5A60)
             p.px(d < 0 ? x + 5 : x - 6, 6 + max(0, wag), 1, 4, 0x6E747A)
-        case .riverside, .village:                                      // a cat (the village keeps one)
-            let fur: UInt32 = 0x8A8278
-            if moving {
-                p.px(x - 5, 3, 10, 3.5, fur)
-                for (i, lx) in [x - 4, x - 1.5, x + 1.5, x + 4].enumerated() { p.px(lx - 0.5, (i % 2 == 0) == step ? 0.6 : 0, 1.2, 3, fur) }
-                let hx = cat.dir < 0 ? x - 8 : x + 4
-                p.px(hx, 5, 4, 3.5, fur); p.px(hx + 0.5, 8.5, 1, 1, fur); p.px(hx + 2.5, 8.5, 1, 1, fur)
-            } else {
-                p.px(x - 6, 0, 12, 4, fur); p.px(x + 4, 0, 4, 4, fur); p.px(x + 4.5, 4, 1, 1, fur); p.px(x + 6.5, 4, 1, 1, fur)
-                p.px(x - 9, 0.5 + max(0, wag), 4, 1.2, fur)
-            }
         }
     }
 
@@ -214,7 +201,7 @@ extension Scenery {
             p.px(bx, by + 1, 4, 2, 0xF2C14E); p.px(bx - 1.5, by + 0.6 + wig, 1.5, 2.8, 0xE8A23D); p.px(bx + 3, by + 1.8, 0.7, 0.7, 0x1A1410)
         case .pirate: parrot(p, bx, by, flying: b.phase != .perched, up: up)
         case .jungle: pterosaur(p, bx, by, flying: b.phase != .perched, up: up)
-        case .riverside, .village:                                      // a swallow
+        case .village:                                                  // a swallow
             p.px(bx, by, 4, 2.5, 0x2A3A5A); p.px(bx + 3, by + 1.5, 2, 2, 0x2A3A5A); p.px(bx + 3.2, by + 1, 1.5, 1, 0xE8DCC0)
             p.px(bx - 2, by + 0.5, 2.5, 0.8, 0x2A3A5A); p.px(bx + 0.5, by + (up ? 2.5 : 0.5), 2.5, up ? 2 : 1.2, 0x3A4A6A)
             if w.season == .spring && w.nest == 0 && b.phase != .flyAway { p.px(bx + 5.5, by + 1.6, 4, 0.6, 0x7A5A3C) }
@@ -232,7 +219,7 @@ extension Scenery {
         case .pirate, .jungle: round(theme: w.theme)
         case .village: round(0xF4F1EA); p.px(x + 1, b + 2.5, 5, 1, 0xC8302A); p.px(x + 3 - CGFloat(spin) * 0.5, b + 0.5, 1, 5, 0x3A7AD8)
         case .cyber: round(0x15161E); p.px(x + 1, b + 2.5, 5, 1, 0xE84FA8, 0.9); p.px(x + 3, b + 0.5, 1, 5, 0x4FD8E8, 0.6)
-        case .riverside, .blocks, .dungeon, .desert, .factory, .alpine, .zone, .mythic: break
+        case .blocks, .dungeon, .desert, .factory, .alpine, .zone, .mythic: break
         }
         func round(theme: WorldTheme) {
             round(theme == .pirate ? 0x6A4A2A : 0xC9B84A)

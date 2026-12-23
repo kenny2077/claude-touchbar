@@ -43,6 +43,9 @@ func sheet(_ n: Int, scale: CGFloat, w: CGFloat, originX: CGFloat, opaque: Bool,
     return ctx.makeImage()!
 }
 var json: [String] = []
+/// The tea village in spring: the world the website plays in.
+let village: WorldState = { var w = WorldState(); w.theme = .village; w.season = .spring; return w }()
+World.layout = .village
 
 // World: 4 s of scenery at 5 fps, one column.
 let worldFrames = 20
@@ -54,13 +57,13 @@ do {
         ctx.scaleBy(x: s, y: -s)
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
         Renderer.draw(ctx, bounds: CGRect(x: 0, y: 0, width: 1004, height: H),
-                      snap: Snapshot(mood: .idle, t: Double(i) / 5, x: 500, facing: 1, world: WorldState()), mascot: false)
+                      snap: Snapshot(mood: .idle, t: Double(i) / 5, x: 500, facing: 1, world: village), mascot: false)
         ctx.restoreGState()
     }
     png(ctx.makeImage()!, "world.png")
     // Every world, one frame each, for the website's gallery (Claude idle, the cat asleep, the bird on the tree).
     for th in WorldTheme.allCases {
-        let s2: CGFloat = 2, wc = context(Int(1004 * s2), Int(H * s2))
+        let s2: CGFloat = 4, wc = context(Int(1004 * s2), Int(H * s2))
         wc.translateBy(x: 0, y: CGFloat(wc.height)); wc.scaleBy(x: s2, y: -s2)
         wc.setFillColor(.black); wc.fill(CGRect(x: 0, y: 0, width: 1004, height: H))
         NSGraphicsContext.current = NSGraphicsContext(cgContext: wc, flipped: true)
@@ -69,7 +72,7 @@ do {
         Renderer.draw(wc, bounds: CGRect(x: 0, y: 0, width: 1004, height: H), snap: Snapshot(mood: .idle, t: 1.3, x: 540, facing: 1, world: w))
         png(wc.makeImage()!, "worlds/\(th.rawValue).png")
     }
-    World.layout = .riverside   // the rest of the sheets are of the riverside
+    World.layout = .village   // the rest of the sheets are of the village
 }
 
 // Claude alone: each mood for its loop (a tap reaction for its full length), centred in a 120-pt window.
@@ -93,7 +96,7 @@ struct Act { let prop: String; let stand: CGFloat; let facing: CGFloat; let len:
 func hopped(_ m: Mood, _ prop: Prop, x: CGFloat, len: Double, peek: ClosedRange<Double>,
             extra: @escaping (inout WorldState, Double, Bool) -> Void = { _, _, _ in }) -> (Double) -> Snapshot {
     { t in
-        var w = WorldState(), hop = Self_hop
+        var w = village, hop = Self_hop
         let inside = t >= hop && t <= len - hop
         if t < hop { w.hop = Hop(prop: prop, k: t / hop, entering: true) }
         else if !inside { w.hop = Hop(prop: prop, k: (t - (len - hop)) / hop, entering: false) }
@@ -108,25 +111,18 @@ let X = World.fixedX
 let acts: [Act] = [
     Act(prop: "hedge", stand: X[.hedge]!, facing: 1, len: 5, cx: 48, w: 96,
         at: hopped(.hiding, .hedge, x: X[.hedge]!, len: 5, peek: 0...0)),
-    Act(prop: "ball", stand: 124, facing: 1, len: 1.6, cx: 150, w: 120,
-        at: { t in
-            var w = WorldState()
-            let u = min(1, max(0, (t - 0.18) / 1.2))
-            w.ballX = 140 + 32 * CGFloat(sin(.pi * u)); w.ballSpin = u > 0 && u < 1 ? 9 : 0
-            return Snapshot(mood: .kicking, t: t, x: 124, facing: 1, world: w)
-        }),
     Act(prop: "tree", stand: X[.tree]!, facing: 1, len: 4.2, cx: X[.tree]!, w: 96,
         at: hopped(.climbing, .tree, x: X[.tree]!, len: 4.2, peek: 1.2...3.2)),
     Act(prop: "cottage", stand: World.doorX, facing: 1, len: 4.4, cx: X[.cottage]!, w: 112,
         at: hopped(.visiting, .cottage, x: World.doorX, len: 4.4, peek: 1.4...3.4) { w, t, inside in
             w.doorOpen = t < 0.55 || t > 3.85; w.lit = inside }),
     Act(prop: "river", stand: World.fishX, facing: 1, len: 6.4, cx: X[.river]!, w: 152,
-        at: { t in Snapshot(mood: .fishing, t: t, x: World.fishX, facing: 1, world: WorldState()) }),
+        at: { t in Snapshot(mood: .fishing, t: t, x: World.fishX, facing: 1, world: village) }),
     Act(prop: "tent", stand: X[.tent]!, facing: 1, len: 4.4, cx: X[.tent]!, w: 96,
         at: hopped(.hiding, .tent, x: X[.tent]!, len: 4.4, peek: 1.2...3.4)),
-    Act(prop: "campfire", stand: X[.campfire]! - 36, facing: 1, len: Director.roastFor, cx: X[.campfire]! - 16, w: 112,
-        at: { t in var w = WorldState(); w.fireBright = true
-              return Snapshot(mood: .roasting, t: t, x: X[.campfire]! - 36, facing: 1, world: w) }),
+    Act(prop: "campfire", stand: X[.campfire]! - 30, facing: 1, len: Director.teaFor, cx: X[.campfire]! - 16, w: 112,
+        at: { t in var w = village; w.teaT = t
+              return Snapshot(mood: .teaTime, t: t, x: X[.campfire]! - 30, facing: 1, world: w) }),
 ]
 var actMeta: [String] = []
 for a in acts {
@@ -139,7 +135,7 @@ json.append("\"ext\":\"webp\",\"scale\":4,\"hiScale\":8,\"fps\":\(Int(fps)),\"co
 json.append("\"worldFrames\":\(worldFrames),\"worldFps\":5")
 json.append("\"moods\":{\(moodMeta.joined(separator: ","))}")
 json.append("\"acts\":{\(actMeta.joined(separator: ","))}")
-json.append("\"props\":{" + (Prop.allCases.filter { $0 != .ball && World.fixedX[$0] != nil }.map { "\"\($0)\":[\(World.fixedX[$0]!),\(World.width[$0]!)]" } + ["\"ball\":[140,30]"]).joined(separator: ",") + "}")
-json.append("\"bridge\":[\(World.fixedX[.river]!),\(World.width[.river]! / 2 + 4),12,\(World.deck)]")
+json.append("\"props\":{" + Prop.allCases.filter { World.fixedX[$0] != nil }.map { "\"\($0)\":[\(World.fixedX[$0]!),\(World.width[$0]!)]" }.joined(separator: ",") + "}")
+json.append("\"bridge\":[\(World.fixedX[.river]!),\(Vz.archHalf),\(Vz.archTop)]")
 try! ("{" + json.joined(separator: ",") + "}").write(toFile: outDir + "/sprites.json", atomically: true, encoding: .utf8)
 print("wrote \(loops.count) moods, \(acts.count) acts and the world to \(outDir)")

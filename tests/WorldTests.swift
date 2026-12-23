@@ -1,14 +1,16 @@
 import Foundation
 
 func testPropAtFixed() {
-    check(World.prop(at: 345, ballX: 140) == .cottage, "x 345 -> cottage")
-    check(World.prop(at: 650, ballX: 140) == .river, "x 650 -> river")
-    check(World.prop(at: 795, ballX: 140) == .tent, "x 795 -> tent")
+    check(World.prop(at: 300, ballX: 140) == .cottage, "x 300 -> cottage")
+    check(World.prop(at: 600, ballX: 140) == .river, "x 600 -> river")
+    check(World.prop(at: 790, ballX: 140) == .tent, "x 790 -> tent")
     check(World.prop(at: 500, ballX: 140) == nil, "x 500 -> open ground")
 }
 func testPropAtMovable() {
-    check(World.prop(at: 712, ballX: 700) == .ball, "ball has 10 pt slop")
-    check(World.prop(at: 716, ballX: 700) == nil, "beyond the slop")
+    World.layout = .pirate
+    defer { World.layout = .village }
+    check(World.prop(at: 412, ballX: 400) == .ball, "ball has 10 pt slop")
+    check(World.prop(at: 416, ballX: 400) == nil, "beyond the slop")
 }
 func testDoneHoldEight() {
     let now = 1000.0
@@ -25,34 +27,19 @@ func testCampfireHitWidth() {
     check(Scenery.dimFlameAlpha <= 0.5, "the dim fire's static base stays dim (burn-in)")
 }
 
-func testLayoutRiversideHome() {
-    // Owner: hedge, football field with the ball, home about a third along, open middle, river, tent, campfire.
-    let x = World.fixedX
-    check(Set(x.keys) == [.hedge, .tree, .cottage, .river, .tent, .campfire], "no box, barrel, bush, fence or bench")
-    check(x[.hedge]! < WorldState().ballX && WorldState().ballX < x[.tree]! && x[.tree]! < x[.cottage]!, "hedge, ball field, tree, cottage")
-    check(x[.tree]! - World.width[.tree]! / 2 - (x[.hedge]! + World.width[.hedge]! / 2) >= 150, "room to play football left of the tree")
-    check(abs(x[.cottage]! / 1004 - 0.34) < 0.03, "home about a third from the left")
-    check(x[.river]! > 600 && x[.river]! < x[.tent]! && x[.tent]! < x[.campfire]!, "river, then the tent, then the campfire")
-    check(World.fixedX.values.filter { $0 > 400 && $0 < 580 }.isEmpty, "the middle stays open ground for Claude")
-    let leftSpan = x[.cottage]! + World.width[.cottage]! / 2 - (x[.hedge]! - World.width[.hedge]! / 2)
-    let rightSpan = x[.campfire]! + 24 - (x[.river]! - World.width[.river]! / 2 - 16)
-    check(abs(leftSpan - rightSpan) < 40, "left and right groups about as wide (\(leftSpan) / \(rightSpan))")
-    let left = x[.hedge]! - World.width[.hedge]! / 2, right = 1004 - (x[.campfire]! + 24)
-    check(abs(left - right) < 50, "balanced margins (\(left) / \(right))")
-    for (a, b) in [(Prop.tree, Prop.cottage), (.river, .tent), (.tent, .campfire)] {
-        check(x[b]! - World.width[b]! / 2 - (x[a]! + World.width[a]! / 2) >= 10, "breathing room between \(a) and \(b)")
-    }
-}
 func testBridgeLift() {
-    check(World.lift(540) == 0 && World.lift(World.fixedX[.river]!) > 3, "Claude stands on the bridge deck, not in the water")
+    World.layout = .dungeon
+    defer { World.layout = .village }
+    let c = World.fixedX[.river]!
+    check(World.lift(c - 110) == 0 && World.lift(c) > 3, "Claude stands on the bridge deck, not in the water")
     var last: CGFloat = 0, steep: CGFloat = 0
-    for x in stride(from: CGFloat(540), through: 760, by: 1) { steep = max(steep, abs(World.lift(x) - last)); last = World.lift(x) }
+    for x in stride(from: c - 110, through: c + 110, by: 1) { steep = max(steep, abs(World.lift(x) - last)); last = World.lift(x) }
     check(steep <= 0.6, "the bridge ramps are gentle (\(steep) pt per pt)")
 }
 
 func testDesertGround() {
     World.layout = .desert
-    defer { World.layout = .riverside }
+    defer { World.layout = .village }
     var last = World.lift(20), steep: CGFloat = 0, high: CGFloat = 0
     for x in stride(from: CGFloat(21), through: 984, by: 1) { let l = World.lift(x); steep = max(steep, abs(l - last)); high = max(high, l); last = l }
     check(steep <= 1, "desert: the dune, the dais and the bridge rise and fall gently (\(steep) pt per pt)")
@@ -63,7 +50,7 @@ func testDesertGround() {
 
 func testVillageArch() {
     World.layout = .village
-    defer { World.layout = .riverside }
+    defer { World.layout = .village }
     let c = World.fixedX[.river]!
     var last = World.lift(c - 80), steep: CGFloat = 0, high: CGFloat = 0
     for x in stride(from: c - 79, through: c + 80, by: 1) { let l = World.lift(x); steep = max(steep, abs(l - last)); high = max(high, l); last = l }
@@ -133,8 +120,8 @@ func testOwnPlacesPerWorld() {
         let overlaps = zip(xs, xs.dropFirst()).filter { $0.1 > $1.0 - 4 }.map { "\($0.2)/\($1.2)" }
         check(overlaps.isEmpty, "\(th): places do not overlap (\(overlaps))")
     }
-    World.layout = .riverside
+    World.layout = .village
 }
 
-func runWorldTests() { World.layout = .riverside; testOwnPlacesPerWorld(); testDailyWorlds(); testHolidays(); testSeasonsAndNight(); testLayoutRiversideHome(); testBridgeLift(); testDesertGround(); testVillageArch(); testCampfireHitWidth()
+func runWorldTests() { World.layout = .village; testOwnPlacesPerWorld(); testDailyWorlds(); testHolidays(); testSeasonsAndNight(); testBridgeLift(); testDesertGround(); testVillageArch(); testCampfireHitWidth()
     testPropAtFixed(); testPropAtMovable(); testDoneHoldEight() }

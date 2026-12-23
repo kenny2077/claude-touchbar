@@ -26,11 +26,11 @@ switch mode {
 case "story":   // what a working session looks like from the Touch Bar
     // Pick a seed whose Claude is out in the open (not at an object) when the work starts at 9 s.
     let seed = (UInt64(1)...200).first { seed in
-        let d = Director(seed: seed); var t = 0.0, s = d.update(.idle, now: 0)
+        let d = Director(seed: seed); d.clock(hour: 8); var t = 0.0, s = d.update(.idle, now: 0)
         while t < 9 { t += 1 / fps; s = d.update(.idle, now: t) }
         return s.world.inside == nil && World.fixedX.values.allSatisfy { abs($0 - s.x) > 60 } && abs(s.x - 500) < 300
     } ?? 7
-    let d = Director(seed: seed)
+    let d = Director(seed: seed); d.clock(hour: 8)   // a spring morning
     let timeline: [(Double, Activity)] = [(0, .idle), (9, .thinking), (13, .working(.read)), (16, .working(.edit)),
                                          (19, .working(.test)), (22, .done(turn: 60)), (27, .idle)]
     var t = 0.0, cam: CGFloat = -1
@@ -47,12 +47,13 @@ default:        // clips
     let moods = args[3].split(separator: ",").compactMap { Mood(rawValue: String($0)) }
     let secs = args.count > 4 ? Double(args[4])! : 3
     let W: CGFloat = args.count > 5 ? CGFloat(Double(args[5])!) : 160
-    let x: CGFloat = 560
+    let x: CGFloat = 460
+    var world = WorldState(); world.season = .spring
     for m in moods {
         let len = tapReactions.first { $0.mood == m }.map { $0.length + 0.35 } ?? secs
         var t = 0.0
         while t < len {
-            frames.append(frame(Snapshot(mood: m, t: t, x: x, facing: 1, world: WorldState()), width: W, originX: x - W / 2))
+            frames.append(frame(Snapshot(mood: m, t: t, x: x, facing: 1, world: world), width: W, originX: x - W / 2))
             t += 1 / fps
         }
     }

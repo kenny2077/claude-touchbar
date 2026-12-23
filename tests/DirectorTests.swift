@@ -19,13 +19,16 @@ private func idleUntil(_ d: Director, from: Double, _ cond: (Snapshot) -> Bool) 
 }
 
 /// Runs idle with a range of seeds until `cond` holds; returns the director, time and snapshot.
-private func idleWithSeeds(_ cond: (Snapshot) -> Bool) -> (Director, Double, Snapshot)? {
+private func idleWithSeeds(_ theme: WorldTheme = .village, _ cond: (Snapshot) -> Bool) -> (Director, Double, Snapshot)? {
     for seed in UInt64(1)...60 {
-        let d = Director(seed: seed)
+        let d = Director(seed: seed); d.theme = theme
         if let (t, s) = idleUntil(d, from: 0, cond) { return (d, t, s) }
     }
     return nil
 }
+
+/// A director on the pirate island: the world with a ball, a pet and a fire to roast on.
+private func pirate(seed: UInt64) -> Director { let d = Director(seed: seed); d.theme = .pirate; return d }
 
 func testWorkMapping() {
     let want: [(ToolKind, Mood)] = [(.read, .searching), (.search, .searching), (.web, .surfing), (.edit, .typing),
@@ -108,12 +111,12 @@ func testSleepAfterTenMinutes() {
     check(run(d, .idle, t, t + 4).mood != .sleeping, "a tap on the cottage wakes it")
 }
 func testWorkCancelsHiding() {
-    guard let (d, t, _) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil }) else { return check(false, "never hid") }
+    guard let (d, t, _) = idleWithSeeds(.village, { $0.mood == .hiding && $0.world.inside != nil }) else { return check(false, "never hid") }
     let s = run(d, .working(.read), t + 0.1, t + 0.6)
     check(s.mood == .searching && s.world.inside == nil, "work cancels hiding (after the hop out)")
 }
 func testHideFoundAndWrongSpot() {
-    guard let (d, t, s) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil }), let spot = s.world.inside else { return check(false, "never hid") }
+    guard let (d, t, s) = idleWithSeeds(.village, { $0.mood == .hiding && $0.world.inside != nil }), let spot = s.world.inside else { return check(false, "never hid") }
     check(World.hidingPlaces.contains(spot), "hides in a hiding place")
     let wrong = World.hidingPlaces.first { $0 != spot }!
     check(d.tap(x: World.centre(wrong, s.world), now: t) == .wrongSpot(wrong), "wrong spot")
@@ -201,7 +204,7 @@ func testEachObjectActReachesItsProp() {
     check(w.x == World.fixedX[.campfire]! - 36 && w.facing == 1 && w.world.fireBright, "warming beside the fire")
 }
 func testVisitLightsCottage() {
-    guard let (_, _, s) = idleWithSeeds({ $0.mood == .visiting && $0.world.inside == .cottage }) else { return check(false, "never visited") }
+    guard let (_, _, s) = idleWithSeeds(.village, { $0.mood == .visiting && $0.world.inside == .cottage }) else { return check(false, "never visited") }
     check(s.world.lit && !s.world.asleep, "visit lights the cottage")
 }
 func testSleepGoesIntoCottage() {
@@ -212,7 +215,7 @@ func testSleepGoesIntoCottage() {
 }
 func testWorkPopsOutOfEveryProp() {
     for p in [Prop.cottage, .tree, .hedge, .tent] {
-        guard let (d, t, s) = idleWithSeeds({ $0.world.inside == p && $0.world.hop == nil }) else { check(false, "never inside \(p)"); continue }
+        guard let (d, t, s) = idleWithSeeds(.village, { $0.world.inside == p && $0.world.hop == nil }) else { check(false, "never inside \(p)"); continue }
         let h = d.update(.working(.read), now: t + 1.0 / 30)
         let w = run(d, .working(.read), t + 1.0 / 30, t + 0.5)
         check(h.world.hop?.prop == p && w.mood == .searching && w.world.inside == nil && w.world.hop == nil
@@ -226,7 +229,7 @@ func testWorkPopsOutOfEveryProp() {
     } else { check(false, "never slept (pop out)") }
 }
 func testHideTimesOut() {
-    guard let (d, t, _) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil && $0.world.hop == nil }) else { return check(false, "never hid") }
+    guard let (d, t, _) = idleWithSeeds(.village, { $0.mood == .hiding && $0.world.inside != nil && $0.world.hop == nil }) else { return check(false, "never hid") }
     let s = run(d, .idle, t, t + 62)
     check(s.mood != .hiding, "gives up hiding after 60 s")
 }
@@ -241,7 +244,8 @@ func testPreviewObjectActTeleportsAndReturns() {
 }
 
 func testBallStaysInsideAndRests() {
-    let d = Director(seed: 1)
+    defer { World.layout = .village }
+    let d = pirate(seed: 1)
     var t = 0.0, minX = CGFloat.infinity, s = d.update(.idle, now: 0)
     for _ in 0..<3 {
         d.dragBegan(at: s.world.ballX, now: t); d.dragEnded(now: t, velocity: -900)
@@ -251,7 +255,8 @@ func testBallStaysInsideAndRests() {
     check(s.world.ballV == 0, "ball comes to rest")
 }
 func testFlickFromBall() {
-    let d = Director(seed: 1)
+    defer { World.layout = .village }
+    let d = pirate(seed: 1)
     let s0 = run(d, .working(.read), 0, 1)
     d.dragBegan(at: s0.world.ballX + 8, now: 1)
     d.drag(x: s0.world.ballX - 40, now: 1.05)
@@ -260,7 +265,8 @@ func testFlickFromBall() {
     check(s1.world.ballV < -450 && s1.world.ballV >= -500 && s1.x == s0.x, "flick launches the ball (capped), Claude stays")
 }
 func testDragElsewhereStillFollows() {
-    let d = Director(seed: 2)
+    defer { World.layout = .village }
+    let d = pirate(seed: 2)
     let s0 = run(d, .idle, 0, 1)
     let to: CGFloat = s0.x > 500 ? s0.x - 300 : s0.x + 300
     d.dragBegan(at: s0.x, now: 1); d.drag(x: to, now: 1)
@@ -268,7 +274,8 @@ func testDragElsewhereStillFollows() {
     check(abs(s1.x - s0.x) > 90 && s1.world.ballV == 0, "drag away from the ball moves Claude, not the ball")
 }
 func testKickingKicksBall() {
-    let d = Director(seed: 1)
+    defer { World.layout = .village }
+    let d = pirate(seed: 1)
     let s0 = run(d, .idle, 0, 0.1)
     d.preview(.kicking, now: 0.1)
     var maxMove: CGFloat = 0, t = 0.1, s = s0
@@ -278,19 +285,20 @@ func testKickingKicksBall() {
 }
 
 /// An idle director with Claude parked at x 560 (clear of every object).
-private func parkedIdle() -> (Director, Double) {
-    let d = Director(seed: 4)
+private func parkedIdle(_ theme: WorldTheme = .village) -> (Director, Double) {
+    let d = Director(seed: 4); d.theme = theme
     run(d, .idle, 0, 0.5)
     d.dragBegan(at: 300, now: 0.5); d.drag(x: 560, now: 0.5)
     run(d, .idle, 0.5, 8)
     return (d, 8)
 }
-private let propTaps: [(Prop, CGFloat)] = [(.hedge, 40), (.ball, 140), (.tree, 270), (.cottage, 345), (.river, 650),
-                                           (.tent, 795), (.campfire, 915)]
+private let propTaps: [(WorldTheme, Prop, CGFloat)] = [(.village, .hedge, 40), (.village, .tree, 160), (.village, .cottage, 300),
+    (.village, .river, 600), (.village, .tent, 790), (.village, .campfire, 915), (.pirate, .ball, 140)]
 
 func testTapReactionsIdle() {
-    for (p, x) in propTaps {
-        let (d, t) = parkedIdle()
+    defer { World.layout = .village }
+    for (th, p, x) in propTaps {
+        let (d, t) = parkedIdle(th)
         let r = d.tap(x: x, now: t)
         let s = d.update(.idle, now: t + 0.05)
         let reacted = p == .ball ? s.world.ballV != 0 : s.world.reactions[p] != nil
@@ -298,8 +306,9 @@ func testTapReactionsIdle() {
     }
 }
 func testTapReactionsWorkingKeepWorkMood() {
-    for (p, x) in propTaps {
-        let d = Director(seed: 1)
+    defer { World.layout = .village }
+    for (th, p, x) in propTaps {
+        let d = Director(seed: 1); d.theme = th
         run(d, .working(.read), 0, 1)
         let r = d.tap(x: x, now: 1)
         check(r == .prop(p) && d.update(.working(.read), now: 1.05).mood == .searching, "working tap on \(p) keeps the work mood")
@@ -322,24 +331,24 @@ func testKnockWakesSleeper() {
     check(s.mood != .sleeping && s.world.inside == nil, "knock wakes Claude and it comes out")
 }
 func testKnockMakesVisitorPeek() {
-    guard let (d, t, _) = idleWithSeeds({ $0.mood == .visiting && $0.world.inside == .cottage && !$0.world.peek }) else { return check(false, "never visited (knock)") }
-    _ = d.tap(x: 340, now: t)
+    guard let (d, t, _) = idleWithSeeds(.village, { $0.mood == .visiting && $0.world.inside == .cottage && !$0.world.peek }) else { return check(false, "never visited (knock)") }
+    _ = d.tap(x: 300, now: t)
     let s = d.update(.idle, now: t + 0.1)
     check(s.world.inside == .cottage && s.world.peek, "knock: the visitor looks out of the window")
 }
 func testTapEmptyPopsOutOfTree() {
-    guard let (d, t, s0) = idleWithSeeds({ $0.mood == .climbing && $0.world.inside == .tree }) else { return check(false, "never in the tree") }
+    guard let (d, t, s0) = idleWithSeeds(.village, { $0.mood == .climbing && $0.world.inside == .tree }) else { return check(false, "never in the tree") }
     let empty = [560, 500, 450].map { CGFloat($0) }.first { World.prop(at: $0, ballX: s0.world.ballX) == nil }!   // the ball may lie anywhere
     _ = d.tap(x: empty, now: t)
     let s = run(d, .idle, t, t + 1)
     check(s.world.inside == nil && s.x > World.fixedX[.tree]!, "tap on the empty bar: Claude leaves the tree and walks over")
 }
 func testHideAndSeekIgnoresStrayTouches() {
-    guard let (d, t, s0) = idleWithSeeds({ $0.mood == .hiding && $0.world.inside != nil }),
+    guard let (d, t, s0) = idleWithSeeds(.village, { $0.mood == .hiding && $0.world.inside != nil }),
           let spot = s0.world.inside else { return check(false, "never hid (stray)") }
     _ = d.tap(x: 560, now: t)
     d.dragBegan(at: 540, now: t + 0.1); d.drag(x: 600, now: t + 0.1); d.dragEnded(now: t + 0.2)
-    check(d.tap(x: 640, now: t + 0.3) == .prop(.river), "river still reacts during the game")
+    check(d.tap(x: 600, now: t + 0.3) == .prop(.river), "the pond still reacts during the game")
     let s = d.update(.idle, now: t + 0.4)
     check(s.world.inside == spot && s.mood == .hiding && s.world.reactions[.river] != nil, "stray touches leave Claude hidden")
 }
@@ -347,7 +356,7 @@ func testTouchesKeepClaudeAwake() {
     let d = Director(seed: 3)
     var t = 0.0, slept = false
     while t < 900 {
-        _ = d.tap(x: 640, now: t)
+        _ = d.tap(x: 600, now: t)
         let s = run(d, .idle, t, t + 60); t += 60
         if s.mood == .sleeping { slept = true }
     }
@@ -355,16 +364,17 @@ func testTouchesKeepClaudeAwake() {
 }
 
 func testFireOnlyBrightWhileWarming() {
+    defer { World.layout = .village }
     var leaked = 0
     for seed in UInt64(1)...20 {
-        let d = Director(seed: seed)
+        let d = pirate(seed: seed)
         var t = 0.0
         while t < 900 { t += 1.0 / 30; let s = d.update(.idle, now: t); if s.world.fireBright && s.mood != .warming && s.mood != .roasting { leaked += 1 } }
     }
     check(leaked == 0, "the fire is bright only while Claude warms up (\(leaked) leaked frames)")
 }
 func testTapDuringHopClearsHop() {
-    guard let (d, t, s) = idleWithSeeds({ $0.world.hop?.entering == true && $0.world.hop!.k > 0.5 }) else { return check(false, "never hopped") }
+    guard let (d, t, s) = idleWithSeeds(.village, { $0.world.hop?.entering == true && $0.world.hop!.k > 0.5 }) else { return check(false, "never hopped") }
     _ = d.tap(x: s.x, now: t)
     let a = d.update(.idle, now: t + 0.05)
     check(a.world.hop == nil && !a.world.doorOpen && tapReactions.contains { $0.mood == a.mood }, "a tap mid-hop plays a tap reaction, no frozen hop")
@@ -374,7 +384,7 @@ func testTouchDuringSleepWalkKeepsAwake() {
     run(d, .idle, 0, 600)
     guard let (t0, _) = idleUntil(d, from: 600, { _ in d.act == .sleeping }) else { return check(false, "never headed to bed") }
     var t = t0, slept = false
-    while t < t0 + 20 { _ = d.tap(x: 640, now: t); let s = run(d, .idle, t, t + 2); t += 2; if s.world.asleep { slept = true } }
+    while t < t0 + 20 { _ = d.tap(x: 600, now: t); let s = run(d, .idle, t, t + 2); t += 2; if s.world.asleep { slept = true } }
     check(!slept, "touches during the walk to bed keep Claude awake")
 }
 func testNeedsYouJumpZoneWide() {
@@ -444,7 +454,7 @@ func testPacingToWorkDoesNotJump() {
     check(abs(w.x - seen) < 3, "starts hammering where it was pacing (\(seen) -> \(w.x))")
 }
 func testWorkWhileInsideHopsOut() {
-    guard let (d, t, _) = idleWithSeeds({ $0.world.inside != nil && $0.world.inside != .hedge && $0.world.hop == nil }) else { return check(false, "never went inside") }
+    guard let (d, t, _) = idleWithSeeds(.village, { $0.world.inside != nil && $0.world.inside != .hedge && $0.world.hop == nil }) else { return check(false, "never went inside") }
     let a = d.update(.working(.bash), now: t + 0.05)
     check(a.world.hop?.entering == false && a.mood != .working, "work first hops Claude out of the object")
     let b = run(d, .working(.bash), t + 0.05, t + 0.6)
@@ -484,8 +494,9 @@ func testSometimesNapsInTheTent() {
 }
 
 func testThrownBallIsChased() {
+    defer { World.layout = .village }
     // Owner: like the falling apple, a thrown ball calls idle Claude over to play at once.
-    let (d, t0) = parkedIdle()
+    let (d, t0) = parkedIdle(.pirate)
     d.dragBegan(at: 140, now: t0); d.dragEnded(now: t0 + 0.1, velocity: 300)
     var t = t0 + 0.1, kicked = false, s = d.update(.idle, now: t)
     let start = s.x
@@ -512,12 +523,13 @@ func testReadingOnlyAtNight() {
     check(!reads(night: false) && reads(night: true), "reading in the tent (with its glow) only at night")
 }
 func testTapFireWhileWarmingRoasts() {
-    guard let (d2, t, _) = idleWithSeeds({ $0.mood == .warming }) else { return check(false, "never warmed up") }
+    defer { World.layout = .village }
+    guard let (d2, t, _) = idleWithSeeds(.pirate, { $0.mood == .warming }) else { return check(false, "never warmed up") }
     check(d2.tap(x: World.fixedX[.campfire]!, now: t) == .prop(.campfire), "tap on the fire")
     let s = run(d2, .idle, t, t + 0.5)
     check(s.mood == .roasting && s.world.fireBright, "Claude roasts a marshmallow")
     var burns = 0
-    for seed in UInt64(1)...60 { let e = Director(seed: seed); e.preview(.roasting, now: 0); if e.update(.idle, now: 0.1).world.marshmallowBurns { burns += 1 } }
+    for seed in UInt64(1)...60 { let e = pirate(seed: seed); e.preview(.roasting, now: 0); if e.update(.idle, now: 0.1).world.marshmallowBurns { burns += 1 } }
     check(burns >= 5 && burns <= 22, "about one roast in five catches fire (\(burns) / 60)")
 }
 func testFishingCatchesAndJournals() {
@@ -536,16 +548,19 @@ func testFishingCatchesAndJournals() {
     check(run(d, .idle, 4, 8).world.fish == nil, "the fish goes back")
 }
 func testKeepyUppyHoldsThenDropsBall() {
-    guard let (d, t, s) = idleWithSeeds({ $0.mood == .juggling }) else { return check(false, "never juggled") }
+    defer { World.layout = .village }
+    guard let (d, t, s) = idleWithSeeds(.pirate, { $0.mood == .juggling }) else { return check(false, "never juggled") }
     check(s.world.ballHeld, "the ball is in the air while juggling")
-    let after = run(d, .idle, t, t + 6)
+    var u = t, after = s
+    while after.world.ballHeld && u < t + 6 { u += 1.0 / 30; after = d.update(.idle, now: u) }   // until Claude lets go of it
     check(!after.world.ballHeld && abs(after.world.ballX - after.x) < 80, "then it drops near Claude")
-    guard let (d2, t2, _) = idleWithSeeds({ $0.mood == .juggling }) else { return }
+    guard let (d2, t2, _) = idleWithSeeds(.pirate, { $0.mood == .juggling }) else { return }
     let w = run(d2, .working(.edit), t2, t2 + 1.5)
     check(!w.world.ballHeld, "work drops the ball too")
 }
 func testCatVisitsAndWags() {
-    let d = Director(seed: 5)
+    defer { World.layout = .village }
+    let d = pirate(seed: 5)
     var t = 0.0, s = d.update(.idle, now: 0), slept: Snapshot?
     while t < 1800 { t += 0.1; s = d.update(.idle, now: t); if s.world.cat?.phase == .sleep { slept = s; break } }
     guard let sl = slept, let cat = sl.world.cat else { return check(false, "no cat came") }
@@ -610,7 +625,8 @@ func testBootBecomesFlowerPot() {
     check(again == 0, "only once")
 }
 func testCatJoinsTheTentAndFollows() {
-    let d = Director(seed: 5); d.clock(hour: 22)
+    defer { World.layout = .village }
+    let d = pirate(seed: 5); d.clock(hour: 22)
     var t = 0.0, s = d.update(.idle, now: 0)
     while t < 1800 && s.world.cat?.phase != .sleep { t += 0.1; s = d.update(.idle, now: t) }
     guard s.world.cat?.phase == .sleep else { return check(false, "no cat") }
@@ -619,14 +635,15 @@ func testCatJoinsTheTentAndFollows() {
     check(s.world.cat?.phase == .inTent, "when Claude reads in the tent, the cat goes in too")
     var followed = false
     for seed in UInt64(1)...30 {
-        let e = Director(seed: seed); var u = 0.0
+        let e = pirate(seed: seed); var u = 0.0
         while u < 2400 { u += 0.1; if e.update(.idle, now: u).world.cat?.phase == .follow { followed = true; break } }
         if followed { break }
     }
     check(followed, "sometimes the cat follows Claude around")
 }
 func testSurprises() {
-    let d = Director(seed: 7); d.clock(hour: 23)
+    defer { World.layout = .village }
+    let d = pirate(seed: 7); d.clock(hour: 23)
     var t = 0.0, kinds = Set<String>(), wished = false, reached = false, took = false, back = false
     while t < 5 * 3600 {
         t += 0.1

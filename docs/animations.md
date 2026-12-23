@@ -44,47 +44,46 @@ Every animation can be previewed from the menu bar icon → **Preview**. The gro
 |---|---|
 | Standing, roaming | Between acts |
 | Stretching, yawning, dancing | Now and then |
-| Sleeping | After 10 quiet minutes, in the cottage (now and then in the tent) |
+| Sleeping | After 10 quiet minutes, at home (now and then at the sleeping spot) |
 | Petted | You found Claude in hide-and-seek |
 
 ## World
 
-Left to right: a hedge, the football field with the ball, the home about a third along (apple tree, cottage), open
-ground where Claude works, a river with a plank bridge, then the camp (tent, campfire). Claude walks over the bridge on
-the planks.
+What most worlds share: a hiding spot on the left, a tall thing, Claude's home about a third along, then open ground
+where Claude works. The tea village adds a koi pond with an arched bridge, a pavilion and a brazier. Claude only does what
+the world has a place for (see [Worlds](#worlds)).
 
 | Animation | Where |
 |---|---|
-| Visiting | Cottage: the lights go on and Claude looks out of the window |
-| Climbing | Tree; tap the tree for an apple, then Claude eats it |
+| Visiting | Home: the lights go on and Claude looks out of the window |
+| Climbing | The tall thing; in some worlds a tap on it drops something to eat |
 | Fishing | Standing on the bridge; now and then a catch is held up for a look and let go (see the Fish journal in the menu) |
-| Reading | At night (20:00-06:00), in the tent with a flashlight: the tent glows |
-| Warming up | Campfire; the fire brightens. Tap the fire while Claude warms up for a marshmallow |
+| Reading | At night (20:00-06:00), at the sleeping spot, with a light |
+| Warming up | The warm spot; the fire brightens. Tap a real fire while Claude warms up for a marshmallow |
 | Roasting | A marshmallow over the flames; about one in five catches fire, gets blown out and eaten anyway |
-| Kicking | The ball, on the grass left of the tree; throw or tap the ball and Claude runs after it |
+| Kicking | The ball (pirate island); throw or tap the ball and Claude runs after it |
 | Keepy-uppy | Foot, foot, head, foot, then the ball drops |
-| Hiding | Cottage, tree, hedge or tent. Tap the right one to find Claude |
+| Hiding | Home, the tall thing, the hiding spot or the sleeping spot. Tap the right one to find Claude |
 
 ## Living world
 
 | What | When |
 |---|---|
-| Seasons | The four seasons cycle once a day, six hours each: 00-06 winter (snow, a snowman, bare tree), 06-12 spring (blossom), 12-18 summer, 18-24 autumn (orange leaves). Pick one season to keep under World > Season. |
+| Seasons | In the tea village the four seasons cycle once a day, six hours each: 00-06 winter (snow, bare tree), 06-12 spring (blossom), 12-18 summer, 18-24 autumn (orange leaves). Pick one season to keep under World > Season. |
 | Bird | Lands on the tree every few minutes; flies off when Claude comes near |
-| Cat | Now and then sleeps by the fire for a few minutes; tap it and it wags its tail |
+| Friend | In some worlds a crab, a hare, a dog or a fox now and then sleeps by the warm spot; tap it and it wags its tail |
 | Helpers | While subagents run, one or two small Claudes help with the same work, then leave |
 
 ## Worlds
 
-Fourteen worlds take turns, one a day in a random order (each block of fourteen days shows all of them, never the
+Thirteen worlds take turns, one a day in a random order (each block of thirteen days shows all of them, never the
 same one twice in a row), or pick one in the menu bar under **World**. Each world has its own places, and Claude
-only does what makes sense there (no football on the moon, no fishing in the city). Only the riverside and the tea
-village turn through the seasons: winter 0-6 h, spring 6-12 h, summer 12-18 h, autumn 18-24 h, or one season picked in
+only does what makes sense there (no football on the moon, no fishing in the city). Only the tea village turns
+through the seasons: winter 0-6 h, spring 6-12 h, summer 12-18 h, autumn 18-24 h, or one season picked in
 the menu under **World > Season**.
 
 | World | Home | Tall thing | Water | Sleeping spot | Warm spot | Friend | Flyer | Ball | Claude wears |
 |---|---|---|---|---|---|---|---|---|---|
-| Riverside home | Cottage | Apple tree | River and bridge | Tent | Campfire | Cat | Swallow | Football | - |
 | Moon outpost | A rounded hab module of riveted panels: an airlock with hazard stripes, two windows, status lights, an antenna, a solar wing | A glass greenhouse room with grow lights and twelve kinds of crops | - (a field of solar panels that turn through the day) | Hab module | - | - | Drone | - | A white spacesuit |
 | Under the sea | A research station: a riveted dome on a ring with an orange band, round-cornered portholes, a hatch in the middle, searchlights, a mast light, a line up to a buoy | A coral head (staghorn, sea fan, tube sponges, brain coral) | - (a vent breathing bubbles) | Research station | - | Octopus | Fish | - | A clear bubble helmet with an air tank |
 | Pirate island | A hut on stilts: plank walls, a roof of palm leaves in layers, shutters, a rope ladder, a net with floats, a lantern | A palm tree with ringed trunk, drooping fronds and coconuts | The sea, behind the island to the horizon and on the right third (Claude fishes from the ship's bow) | A striped hammock between two palm trees, a lantern | A driftwood fire in a ring of stones | Crab | Parrot | Coconut | Bandana and a big eye patch |
@@ -106,7 +105,7 @@ World specials:
 | Moon outpost | Redrawn in big pixels with hard airless light. The sky is always black: Earth turning with its clouds and a night side, a banded ringed planet, a black hole with a spinning disc around a ring of bent light, stars, now and then a satellite crossing. Grey regolith with craters, rocks and rover tracks; lit crater rims far off. Claude works the giant radio dish (now and then a signal comes in), drives the six-wheeled rover off its charging pad and back, does big slow moon jumps, and walks with a floaty bounce, every step kicking up dust that drifts down slowly (the rover's wheels kick it up too). At the sample site Claude digs up a moon rock; one time in twenty it is a glowing blue crystal, held up with a jump far higher than on Earth. The solar panels turn through the day. The rocket stands on a lattice gantry; its swing arm pulls back, it lifts off on a flickering flame in a billow of dust every half hour or so, and lands again. |
 | Under the sea | Redrawn in big pixels with selective outlines, lit from the surface. The water follows the real hour: bright blue-green by day with shafts of sun, warm near the surface at dawn and dusk, near black at night when jellyfish, plankton, coral polyps and the scan site's plants glow. Far off, two reefs in the haze and a sunken ship; a silver school weaves across and now and then turns as one; reef fish, jellyfish drifting; a whale shark glides by now and then. Pale sand with ripples, shells and starfish; a kelp bed to hide in, a coral head, an anemone whose clownfish ducks in when Claude comes close, a vent breathing chains of bubbles, the big reef. Claude wears a clear bubble helmet with an air tank, bubbles rising from it, and lives in a domed research station. At the scan site a beacon's fan of light sweeps the glowing plants while Claude scans. Claude feeds the fish: a toss of food, flakes drifting down, fish dashing in to circle and eat; one time in twenty a sea turtle glides in for its share and Claude hops for joy. |
 | Pirate island | Redrawn in big pixels with selective outlines, lit from the upper left. The sky follows the real hour: dawn (5-8), a tropical day with drifting clouds (8-17), a sunset (17-20), a moonlit night with stars and moonlight on the water. The sea runs behind the island to the horizon with two far islands; the near sea fills the right third, shallow turquoise turning deep, waves rolling in and foam washing up the beach. A chest half-buried in the sand (gold glinting under its lid, a shovel beside it) to hide behind; shells, starfish and tufts of grass on the sand. The pirate ship is moored at the shore with a gangplank: a planked hull with a gilt stripe, gun ports, a forecastle and a stern castle with windows (lit at dusk and night) and a lantern, a bowsprit and jib, two masts with billowing sails, a crow's nest and a flag that waves; it bobs on the water, and its hull hides Claude's feet on deck. Claude stands on deck with a spyglass to its eye, sweeping the horizon, fishes from the bow, and digs at the red X on the beach: four strokes of the shovel, sand flying onto a pile, then a shell or an old bottle held up with a shrug, or one time in twenty a little chest of gold glowing in the hole and a jump for joy, and the hole filled in. Now and then a dolphin leaps, a far sail crosses the horizon, and a bottle washes up and is carried off again. |
-| Dino jungle | Redrawn in big pixels with selective outlines, lit from the upper left. The sky follows the real hour: a misty dawn, a humid day, a sunset, a night with fireflies and the volcano's crater glowing red. Far off: the volcano smoking, two ranges of treetops in the mist, and now and then a long-necked dinosaur walking by between them; nearer, a frilled dinosaur lifts its head out of a clump of bushes to munch, blinks and ducks back. Rainforest plants on the left (broad split leaves, ferns, flowers, mushrooms), a big fern to hide behind, vines hanging from the top, blue butterflies by day. The old temple: a stepped pyramid of mossy stone with carved bands, a stair, vines and torches, a shrine on top glowing gold; Claude stands before it and meditates, and the shrine glows brighter. Claude checks the egg in the lab's vat, a hand on the glass, and the heartbeat on the analyzer quickens; one time in twenty the egg cracks and a baby dinosaur hops out. It follows Claude for a while, then naps by the fire and comes and goes like the riverside cat for a few hours, while the vat stands empty; then a new egg. |
+| Dino jungle | Redrawn in big pixels with selective outlines, lit from the upper left. The sky follows the real hour: a misty dawn, a humid day, a sunset, a night with fireflies and the volcano's crater glowing red. Far off: the volcano smoking, two ranges of treetops in the mist, and now and then a long-necked dinosaur walking by between them; nearer, a frilled dinosaur lifts its head out of a clump of bushes to munch, blinks and ducks back. Rainforest plants on the left (broad split leaves, ferns, flowers, mushrooms), a big fern to hide behind, vines hanging from the top, blue butterflies by day. The old temple: a stepped pyramid of mossy stone with carved bands, a stair, vines and torches, a shrine on top glowing gold; Claude stands before it and meditates, and the shrine glows brighter. Claude checks the egg in the lab's vat, a hand on the glass, and the heartbeat on the analyzer quickens; one time in twenty the egg cracks and a baby dinosaur hops out. It follows Claude for a while, then naps by the fire and comes and goes for a few hours, while the vat stands empty; then a new egg. |
 | Tea village | Redrawn in big pixels with selective outlines, lit from the upper left. The sky follows the season, which follows the hour: a spring morning (pink dawn, a low sun), a summer noon, an autumn sunset (a big setting sun), a winter night (a crescent moon, twinkling stars). Peaked, misty mountains in the season's light and a hill of tea terraces far off. Every object has a look for each season: blossom, leaves, red leaves, or bare branches with snow; snow on the roofs and the bridge rail in winter. Petals drift off the cherry trees in spring, red leaves in autumn; lanterns are lit in the evening and at night. The koi pond has glints, three koi with swishing tails, lily pads (a lotus in summer, fallen leaves in autumn) and a skin of ice in winter, when the koi slow down; dragonflies dart over it in summer and dip to the water. Claude kneels by the brazier for tea: lifts the iron kettle and pours, then holds the cup, blows on it and takes two slow sips with its eyes closed. |
 | Neon city | Redrawn in big pixels with selective outlines, lit by its own signs. Always night: a violet evening, a blue-black deep night, mist before dawn. Three ranges of towers with lit windows and red beacons, a giant stepped tower with bands of light, lanes of flying cars, a hologram koi swimming over the roofs now and then. Picture signs with no words (a steaming bowl, a cat face that blinks, a koi in a frame, a turning diamond) that flicker now and then. Rain splashes on wet asphalt that mirrors the neon; puddles ripple; steam rises from a manhole. Claude eats takeout noodles outside its apartment, buys a can, plays the arcade cabinet, and climbs the tower. |
 | Block world | An original blocky sandbox: every block has its own pixel texture, lit from the top left, and every object is built of 10 pt blocks, one texel to a point (the far hills stay smaller, in the haze). The sky follows the real hour: dawn, a blue day with soft clouds and a round sun, a sunset, a starry night with a moon. A plank house three blocks high next to a little tower Claude builds a block at a time (cobble and planks, up to three; a new day starts it again); an oak whose leaves drift down; a stream flowing right with a fish leaping now and then; a workshop (a double chest, a furnace with a crafting table on top) where Claude smelts ore: in it goes, the furnace burns bright and smokes, and out comes an ingot held up to the light; the furnace mouth glows at night. Claude digs out the diamond ore low on the stone hill with a pickaxe: cracks spread in four stages, the block bursts, Claude holds up the diamond; the ore grows back after four minutes. Little birds cross by day, fireflies glow at night. |
@@ -121,19 +120,19 @@ World specials:
 
 | What | When |
 |---|---|
-| Christmas | Dec 24-25: a little tree with twinkling lights by the cottage; Claude wears a red hat |
-| New Year | Dec 31 23:30 - Jan 1 00:30: fireworks over the river; Claude watches |
+| Christmas | Dec 24-25: a little tree with twinkling lights by the home; Claude wears a red hat |
+| New Year | Dec 31 23:30 - Jan 1 00:30: fireworks over the village; Claude watches |
 | Spring Festival | First 15 days of the Chinese year: red lanterns under the eaves; firecrackers on days 1-3 |
-| Halloween | Oct 31: a pumpkin by the cottage; Claude plays in a ghost sheet |
+| Halloween | Oct 31: a pumpkin by the home; Claude plays in a ghost sheet |
 | Friday evening | 17:00-24:00: long sunglasses dances by the fire |
 | Spring nest | A 7-day cycle: the bird builds a nest, then eggs, then chicks |
 | Old boot | The first boot Claude fishes out goes by the door as a flower pot |
-| Cat friend | Sometimes follows Claude, chases a passing ball, gets a piece of marshmallow, joins Claude in the tent |
+| World friend | Sometimes follows Claude, chases a passing ball, gets a piece of marshmallow, joins Claude at the sleeping spot |
 | Autumn / winter | Claude sweeps a leaf pile and jumps in; rolls a snowball that grows |
 | Shooting star | At night: Claude makes a wish |
 | Balloon, paper plane | Claude jumps for the balloon, runs after the plane |
 | UFO | Very rarely takes the ball and brings it back a minute or two later |
-| Long press on the river | Claude goes fishing at once |
+| Long press on the water | Claude goes fishing at once |
 
 The menu bar shows today's diary (fish, marshmallows, time at work) and the Fish journal, with a trophy at 7/7.
 

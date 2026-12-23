@@ -354,13 +354,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
             it.representedObject = raw; it.target = self; it.state = on ? .on : .off
         }
         item("A new world every day", "auto", choice == "auto", #selector(pickWorld(_:)))
-        for (group, worlds) in [("Home and nearby", [WorldTheme.riverside, .village]),
+        for (group, worlds) in [("Nearby", [WorldTheme.village]),
                                 ("Adventures", [WorldTheme.pirate, .jungle, .blocks, .dungeon, .desert, .factory, .alpine, .zone, .mythic]),
                                 ("Far away", [WorldTheme.moon, .ocean, .cyber])] {
             worldMenu.addItem(.separator()); worldMenu.addItem(.sectionHeader(title: group))
             for th in worlds { item(th.title, th.rawValue, choice == th.rawValue, #selector(pickWorld(_:))) }
         }
-        worldMenu.addItem(.separator()); worldMenu.addItem(.sectionHeader(title: "Season (Riverside, Tea village)"))
+        worldMenu.addItem(.separator()); worldMenu.addItem(.sectionHeader(title: "Season (Tea village)"))
         item("Through the day (6 hours each)", "auto", seasonChoice == "auto", #selector(pickSeason(_:)))
         for (se, title) in [(Season.spring, "Spring (cherry blossom)"), (.summer, "Summer"), (.autumn, "Autumn"), (.winter, "Winter")] {
             item(title, "\(se)", seasonChoice == "\(se)", #selector(pickSeason(_:)))

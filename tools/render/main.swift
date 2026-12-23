@@ -248,7 +248,7 @@ special.append(th(.mythic, .roaming, 0.5, x: Mythic.bridgeX - 12))
 special.append(th(.mythic, .hiding, 3.6, x: 40) { $0.inside = .hedge })
 special.append(th(.mythic, .idle, 1, x: 470) { $0.inside = .cottage; $0.lit = true; $0.doorOpen = true })
 special.append(th(.mythic, .idle, 1, x: 470) { $0.inside = .tree; $0.peek = true })
-World.layout = .riverside
+World.layout = .village
 rows.insert(contentsOf: special, at: 0)
 
 // Thinking variants and the campfire's flame frames

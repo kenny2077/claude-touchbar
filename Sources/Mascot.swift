@@ -1515,7 +1515,6 @@ enum Renderer {
     /// What Claude wears in each world.
     static func themeCostume(_ t: WorldTheme) -> Costume? {
         switch t {
-        case .riverside: return nil
         case .moon: return .spaceHelmet
         case .ocean: return .bubbleHelmet
         case .pirate: return .bandana

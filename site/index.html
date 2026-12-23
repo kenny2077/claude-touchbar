@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://kenny2077.github.io/claude-touchbar/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Your Touch Bar has a tenant now: a pixel Claude beside its cottage on a MacBook Touch Bar">
+<meta property="og:image:alt" content="Your Touch Bar has a tenant now: a pixel Claude in a tea village on a MacBook Touch Bar">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage.woff" as="font" type="font/woff" crossorigin>
@@ -106,47 +106,33 @@
     <h2 id="touch-title" class="reveal">Tap it. It loves that.</h2>
     <p class="sect-lede reveal">Ten little reactions. Tap four times fast for a spin.</p>
     <div class="bar bar-solo reveal">
-      <canvas class="stage" id="touch-stage" role="img" aria-label="Claude alone on a strip, ready for a tap"></canvas>
+      <canvas class="stage" id="touch-stage" role="button" tabindex="0" aria-label="Tap Claude"></canvas>
     </div>
-    <div class="reactions reveal" role="group" aria-label="Play a reaction">
-      <button class="key" type="button" data-react="giggle">giggle</button>
-      <button class="key" type="button" data-react="hopHop">hop hop</button>
-      <button class="key" type="button" data-react="cheer">cheer</button>
-      <button class="key" type="button" data-react="lookAround">look around</button>
-      <button class="key" type="button" data-react="dropIn">drop in</button>
-      <button class="key" type="button" data-react="turnJump">jump &amp; turn</button>
-      <button class="key" type="button" data-react="spin">spin</button>
-      <button class="key" type="button" data-react="march">march</button>
-      <button class="key" type="button" data-react="wink">wink</button>
-      <button class="key" type="button" data-react="peekaboo">peekaboo</button>
-    </div>
-  </section>
-
-  <section class="sect world" aria-labelledby="world-title">
-    <h2 id="world-title" class="reveal">When you’re away, it has a life.</h2>
-    <p class="sect-lede reveal">Tap the cottage, the tree, the river, the tent. Claude goes over and plays.</p>
-    <div class="bar bar-flat reveal"><canvas class="stage" id="world-stage" role="img" aria-label="Claude's world: a hedge, a ball on the grass, a cottage with an apple tree, a river with a bridge, and a camp with a tent and a campfire. Tap one to send Claude there."></canvas></div>
   </section>
 
   <section class="sect worlds" id="worlds" aria-labelledby="worlds-title">
     <h2 id="worlds-title" class="reveal">A new world every day.</h2>
-    <p class="sect-lede reveal">Fourteen worlds take turns in a random order, or pick one from the menu bar. Each has its own places and its own things for Claude to do.</p>
-    <ul class="world-list" role="list">
-      <li class="reveal"><img src="sprites/worlds/riverside.webp" alt="Claude in the riverside home world" width="1004" height="30" loading="lazy" decoding="async"><span>Riverside home</span></li>
-      <li class="reveal"><img src="sprites/worlds/moon.webp" alt="Claude in the moon outpost world" width="1004" height="30" loading="lazy" decoding="async"><span>Moon outpost</span></li>
-      <li class="reveal"><img src="sprites/worlds/ocean.webp" alt="Claude in the under the sea world" width="1004" height="30" loading="lazy" decoding="async"><span>Under the sea</span></li>
-      <li class="reveal"><img src="sprites/worlds/pirate.webp" alt="Claude in the pirate island world" width="1004" height="30" loading="lazy" decoding="async"><span>Pirate island</span></li>
-      <li class="reveal"><img src="sprites/worlds/village.webp" alt="Claude in the tea village world" width="1004" height="30" loading="lazy" decoding="async"><span>Tea village</span></li>
-      <li class="reveal"><img src="sprites/worlds/jungle.webp" alt="Claude in the dino jungle world" width="1004" height="30" loading="lazy" decoding="async"><span>Dino jungle</span></li>
-      <li class="reveal"><img src="sprites/worlds/cyber.webp" alt="Claude in the neon city world" width="1004" height="30" loading="lazy" decoding="async"><span>Neon city</span></li>
-      <li class="reveal"><img src="sprites/worlds/blocks.webp" alt="Claude in the block world" width="1004" height="30" loading="lazy" decoding="async"><span>Block world</span></li>
-      <li class="reveal"><img src="sprites/worlds/dungeon.webp" alt="Claude in the dungeon world" width="1004" height="30" loading="lazy" decoding="async"><span>Dungeon</span></li>
-      <li class="reveal"><img src="sprites/worlds/desert.webp" alt="Claude in the desert ruins world" width="1004" height="30" loading="lazy" decoding="async"><span>Desert ruins</span></li>
-      <li class="reveal"><img src="sprites/worlds/factory.webp" alt="Claude in the factory floor world" width="1004" height="30" loading="lazy" decoding="async"><span>Factory floor</span></li>
-      <li class="reveal"><img src="sprites/worlds/alpine.webp" alt="Claude in the alpine summit world" width="1004" height="30" loading="lazy" decoding="async"><span>Alpine summit</span></li>
-      <li class="reveal"><img src="sprites/worlds/zone.webp" alt="Claude in the extraction zone world" width="1004" height="30" loading="lazy" decoding="async"><span>Extraction zone</span></li>
-      <li class="reveal"><img src="sprites/worlds/mythic.webp" alt="Claude in the mythic mountain world" width="1004" height="30" loading="lazy" decoding="async"><span>Mythic mountain</span></li>
+    <p class="sect-lede reveal">Thirteen worlds take turns in a random order, or pick one from the menu bar. Each has its own places and its own things for Claude to do.</p>
+    <ul class="world-list reveal" role="list">
+      <li class="is-on"><img src="sprites/worlds/village.webp" alt="Claude in the tea village world" width="1004" height="30" loading="lazy" decoding="async"><span>Tea village</span></li>
+      <li><img src="sprites/worlds/moon.webp" alt="Claude in the moon outpost world" width="1004" height="30" loading="lazy" decoding="async"><span>Moon outpost</span></li>
+      <li><img src="sprites/worlds/ocean.webp" alt="Claude in the under the sea world" width="1004" height="30" loading="lazy" decoding="async"><span>Under the sea</span></li>
+      <li><img src="sprites/worlds/pirate.webp" alt="Claude in the pirate island world" width="1004" height="30" loading="lazy" decoding="async"><span>Pirate island</span></li>
+      <li><img src="sprites/worlds/jungle.webp" alt="Claude in the dino jungle world" width="1004" height="30" loading="lazy" decoding="async"><span>Dino jungle</span></li>
+      <li><img src="sprites/worlds/cyber.webp" alt="Claude in the neon city world" width="1004" height="30" loading="lazy" decoding="async"><span>Neon city</span></li>
+      <li><img src="sprites/worlds/blocks.webp" alt="Claude in the block world" width="1004" height="30" loading="lazy" decoding="async"><span>Block world</span></li>
+      <li><img src="sprites/worlds/dungeon.webp" alt="Claude in the dungeon world" width="1004" height="30" loading="lazy" decoding="async"><span>Dungeon</span></li>
+      <li><img src="sprites/worlds/desert.webp" alt="Claude in the desert ruins world" width="1004" height="30" loading="lazy" decoding="async"><span>Desert ruins</span></li>
+      <li><img src="sprites/worlds/factory.webp" alt="Claude in the factory floor world" width="1004" height="30" loading="lazy" decoding="async"><span>Factory floor</span></li>
+      <li><img src="sprites/worlds/alpine.webp" alt="Claude in the alpine summit world" width="1004" height="30" loading="lazy" decoding="async"><span>Alpine summit</span></li>
+      <li><img src="sprites/worlds/zone.webp" alt="Claude in the extraction zone world" width="1004" height="30" loading="lazy" decoding="async"><span>Extraction zone</span></li>
+      <li><img src="sprites/worlds/mythic.webp" alt="Claude in the mythic mountain world" width="1004" height="30" loading="lazy" decoding="async"><span>Mythic mountain</span></li>
     </ul>
+    <div class="world-pick reveal" role="group" aria-label="Switch world">
+      <button class="key" type="button" data-world="-1" aria-label="Previous world"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <output id="world-name">Tea village</output>
+      <button class="key" type="button" data-world="1" aria-label="Next world"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
   </section>
 
   <section class="sect security" id="security" aria-labelledby="security-title">

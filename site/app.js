@@ -11,9 +11,9 @@
   const load = (src) => new Promise((ok) => { const i = new Image(); i.decoding = "async"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
   const sheet = (name) => sheets[name] || (sheets[name] = load(`sprites/${name}.${meta.ext}`).then((i) => (sheets[name] = i)));
   const propAt = (x) => Object.keys(meta.props).find((p) => Math.abs(x - meta.props[p][0]) <= meta.props[p][1] / 2);
-  const lift = (x) => {   // the bridge deck under Claude (World.lift)
-    const [c, flat, ramp, deck] = meta.bridge, d = Math.abs(x - c);
-    return d <= flat ? deck : d >= flat + ramp ? 0 : deck * (1 - (d - flat) / ramp);
+  const lift = (x) => {   // the arched bridge under Claude (World.archLift)
+    const [c, half, top] = meta.bridge, d = Math.abs(x - c) / half;
+    return d >= 1 ? 0 : top * (1 - d * d);
   };
 
   /** One OLED strip: logical height 30 pt, width from its CSS aspect ratio. */
@@ -33,7 +33,7 @@
       this.canvas.height = Math.max(1, Math.round(r.height * dpr));
       this.viewW = r.height ? 30 * r.width / r.height : 1004;
       this.k = this.canvas.height / 30;
-      if (!this.x) this.x = this.world ? 540 : this.viewW / 2;
+      if (!this.x) this.x = this.world ? 440 : this.viewW / 2;   // the open ground between the tea house and the pond
     }
     get worldW() { return this.world ? 1004 : this.viewW; }
     sheetName(m) { return this.hi && meta.hi.includes(m) ? `hi/${m}` : m; }
@@ -193,9 +193,21 @@
     }));
   }
 
-  /** On a phone each world strip scrolls sideways; start with Claude (at 540 of 1004 pt) in the middle. */
-  function centreWorlds() {
-    document.querySelectorAll(".world-list li").forEach((li) => (li.scrollLeft = 540 / 1004 * li.scrollWidth - li.clientWidth / 2));
+  /** The worlds, one at a time: the arrow keys under the strip go round them. */
+  function wireWorlds() {
+    const all = [...document.querySelectorAll(".world-list li")], name = document.getElementById("world-name");
+    let at = all.findIndex((li) => li.classList.contains("is-on"));
+    const show = (i) => {
+      all[at].classList.remove("is-on");
+      at = (i + all.length) % all.length;
+      const li = all[at];
+      li.classList.add("is-on");
+      name.textContent = li.textContent;
+      li.scrollLeft = 540 / 1004 * li.scrollWidth - li.clientWidth / 2;   // a phone shows part of the strip: start at Claude (540 of 1004 pt)
+      for (const d of [-1, 1]) all[(at + d + all.length) % all.length].firstElementChild.loading = "eager";   // the neighbours are ready
+    };
+    document.querySelectorAll("[data-world]").forEach((b) => b.addEventListener("click", () => show(at + Number(b.dataset.world))));
+    show(at);
   }
 
   function wireMotion() {
@@ -233,7 +245,7 @@
 
   async function start() {
     wireCopyAndTabs();
-    centreWorlds();
+    wireWorlds();
     wireMotion();
     meta = await fetch("sprites/sprites.json").then((r) => r.json());
     meta.hi = ["idle", ...Object.keys(REACTIONS)];
@@ -244,8 +256,7 @@
     const light = (act) => keys.forEach((k) => k.classList.toggle("is-live", k.dataset.act === act && act !== "idle"));
     const hero = new Stage(document.getElementById("hero-stage"), { world: true, roam: true, follow: true, onAct: light });
     const touch = new Stage(document.getElementById("touch-stage"), { hi: true });
-    const world = new Stage(document.getElementById("world-stage"), { world: true, roam: true, x: 300 });
-    const stages = [hero, touch, world];
+    const stages = [hero, touch];
     const minis = [...document.querySelectorAll("canvas.mini")].map((c) => new Mini(c));
 
     const setAct = (act) => {
@@ -261,7 +272,10 @@
       const k = keys.find((b) => b.dataset.act === act); k.classList.add("is-down"); setTimeout(() => k.classList.remove("is-down"), 140);
       setAct(act);
     });
-    document.querySelectorAll("[data-react]").forEach((b) => b.addEventListener("click", () => touch.play(b.dataset.react, performance.now())));
+    touch.canvas.addEventListener("keydown", (e) => {   // Enter or Space taps Claude
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault(); touch.tap(touch.x, performance.now());
+    });
     meta.hi.forEach((m) => sheet(`hi/${m}`));
     Object.keys(REACTIONS).forEach(sheet);
     Object.keys(meta.acts).forEach((p) => sheet(`act-${p}`));

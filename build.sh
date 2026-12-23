@@ -15,7 +15,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>com.claudetouchbar.app</string>
   <key>CFBundleExecutable</key><string>ClaudeTouchbar</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleShortVersionString</key><string>1.4</string>
   <key>LSUIElement</key><true/>
   <key>LSMinimumSystemVersion</key><string>10.15</string>
 </dict></plist>

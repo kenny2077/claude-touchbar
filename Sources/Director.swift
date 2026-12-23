@@ -414,7 +414,6 @@ final class Director {
             world.runeT = 0; world.runeAwake = rng.next() % 20 == 0
             if world.runeAwake { actEnd = now + Self.runeAwakeFor }
         case .loadingOre: world.loadT = 0
-        case .teaTime: world.teaT = 0
         case .feeding:                                      // one time in twenty, a sea turtle
             world.feedT = 0; world.feedTurtle = preview == nil && rng.next() % 20 == 0
             if world.feedTurtle { actEnd = now + Self.feedTurtleFor }
@@ -446,7 +445,7 @@ final class Director {
         world.dishBusy = false; world.roverX = nil; world.scanT = nil; world.vendT = nil; world.arcadeOn = false
         world.templeGlow = false; world.mineT = nil; world.dragonT = nil; world.swordT = nil; world.gazeT = nil; rideTarget = nil
         world.slideT = nil; world.slideLand = nil; world.runeT = nil
-        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.teaT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.eggT = nil; world.eggHatch = false
+        world.loadT = nil; world.repairT = nil; world.jammed = false; world.armT = nil; world.digT = nil; world.buildT = nil; world.smeltT = nil; world.feedT = nil; world.feedTurtle = false; world.lootT = nil; world.lootRare = 0; world.benchOn = false; world.radioT = nil; world.dropOpenT = nil; world.offerT = nil; world.offerRare = false; world.incenseT = nil; world.zenT = nil; world.staffT = nil; world.clones = false; world.cloudAlt = nil; world.eggT = nil; world.eggHatch = false
         world.fish = nil; catchAt = nil
         if world.ballHeld {                                       // keepy-uppy ends: the ball drops in front
             world.ballHeld = false
@@ -486,7 +485,6 @@ final class Director {
         if let c = world.slideLand { world.slideLand = c + dt }
         if let c = world.runeT { world.runeT = c + dt }
         stepLine(dt)
-        if let c = world.teaT { world.teaT = c + dt }
         if let c = world.digT { world.digT = c + dt }
         if let b = world.buildT {                                // the block goes on the tower
             world.buildT = b + dt

@@ -121,8 +121,7 @@ let acts: [Act] = [
     Act(prop: "tent", stand: X[.tent]!, facing: 1, len: 4.4, cx: X[.tent]!, w: 96,
         at: hopped(.hiding, .tent, x: X[.tent]!, len: 4.4, peek: 1.2...3.4)),
     Act(prop: "campfire", stand: X[.campfire]! - 30, facing: 1, len: Director.teaFor, cx: X[.campfire]! - 16, w: 112,
-        at: { t in var w = village; w.teaT = t
-              return Snapshot(mood: .teaTime, t: t, x: X[.campfire]! - 30, facing: 1, world: w) }),
+        at: { t in Snapshot(mood: .teaTime, t: t, x: X[.campfire]! - 30, facing: 1, world: village) }),
 ]
 var actMeta: [String] = []
 for a in acts {

@@ -94,7 +94,7 @@ enum Mood: String, CaseIterable {
         case .sandSlide: return "Sliding down the dune (desert)"
         case .activating: return "Waking the steles (desert)"
         case .loadingOre: return "Ore on the belt (factory)"
-        case .teaTime: return "Tea by the brazier (village)"
+        case .teaTime: return "Sitting by the teapot (village)"
         case .repairing: return "Fixing the assembler (factory)"
         case .armControl: return "Driving the robot arm (factory)"
         case .noodles: return "Noodles (city)"
@@ -1065,28 +1065,12 @@ private func runePose(_ t: Double, awake: Bool) -> Pose {
     return happyPose(t - 5.6)
 }
 
-/// Village: kneel by the brazier, lift the kettle and pour, set it back; then the cup in both hands: a blow on it,
-/// two slow sips with the eyes closed, and the cup set down.
-let teaPour = (1.2, 3.0), teaCup = (3.2, 8.6)
+/// Village: sits down by the brazier and watches the kettle steam; then up again.
 private func teaPose(_ t: Double) -> Pose {
     var p = Pose(); breathe(&p, t)
-    let k = CGFloat(power2Out(seg(t, 0, 0.8)))
-    p.bodyDY = 18 * k; p.legSY = Array(repeating: 1 - 0.68 * k, count: 4); p.eyeDX = 3; p.eyeDY = 2
-    if t < teaPour.0 { p.rArmReach = 6 * CGFloat(seg(t, 0.8, 1.2)); return p }
-    if t < teaPour.1 {                                                     // lift, tip, pour, level
-        let tip = CGFloat(seg(t, 1.5, 1.8)) * CGFloat(1 - seg(t, 2.6, 2.9))
-        p.rArmReach = 6; p.rArm.rot = -20 + 18 * tip; p.lArm.rot = 10; p.eyes = .focused
-        return p
-    }
-    if t < teaCup.0 { p.rArmReach = 6 * CGFloat(1 - seg(t, 3.0, 3.2)); return p }
-    if t < teaCup.1 {
-        let sip = CGFloat(max(seg(t, 4.4, 4.8) * (1 - seg(t, 5.6, 6.0)), seg(t, 6.6, 7.0) * (1 - seg(t, 7.8, 8.2))))
-        p.rArm.rot = -40 - 40 * sip; p.lArm.rot = 40 + 40 * sip; p.lArm.dx = 10; p.rArm.dx = -8
-        p.eyeDX = 0; p.eyeDY = 3
-        if sip > 0.5 { p.blink = 0.12 } else { blink(&p, t) }
-        return p
-    }
-    p.rArmReach = 4 * CGFloat(1 - seg(t, 8.6, 9.0)); blink(&p, t)
+    let k = CGFloat(power2Out(seg(t, 0, 0.8)) * (1 - seg(t, Director.teaFor - 0.5, Director.teaFor)))
+    p.bodyDY = 18 * k; p.legSY = Array(repeating: 1 - 0.68 * k, count: 4); p.eyeDX = 3; p.eyeDY = 2 * k
+    blink(&p, t)
     return p
 }
 
@@ -1966,10 +1950,8 @@ enum Renderer {
         case .activating:
             drawMascot(c, runePose(t, awake: sc.world.runeAwake))
 
-        case .teaTime:                                      // the kettle, then the cup
-            let prop: ((CGContext) -> Void)? = t >= teaPour.0 && t < teaPour.1 ? { c in drawKettle(c, pouring: t > 1.8 && t < 2.6, t) }
-                : t >= teaCup.0 && t < teaCup.1 ? { c in drawCup(c, t) } : nil
-            drawMascot(c, teaPose(t), prop: prop)
+        case .teaTime:
+            drawMascot(c, teaPose(t))
 
         case .loadingOre:                                   // the ore in hand until it goes on the belt
             drawMascot(c, orePose(t), prop: t > 0.45 && t < Director.oreDrop ? { c in drawOre(c) } : nil)
@@ -2190,32 +2172,6 @@ enum Renderer {
     }
 
     // MARK: Props (drawn in right-arm space; hand is around x 98...116, y 26...42)
-
-    /// The iron kettle held by its handle; pouring, a thin stream of tea from the spout.
-    private static func drawKettle(_ c: CGContext, pouring: Bool, _ t: Double) {
-        c.setFillColor(rgb(0x2A2A2E)); c.fill(CGRect(x: 104, y: 18, width: 30, height: 4))                    // handle
-        c.fill(CGRect(x: 104, y: 18, width: 4, height: 12)); c.fill(CGRect(x: 130, y: 18, width: 4, height: 12))
-        c.setFillColor(rgb(0x3A3A3E)); c.fill(CGRect(x: 102, y: 28, width: 34, height: 22))                   // body
-        c.setFillColor(rgb(0x5A5A60)); c.fill(CGRect(x: 102, y: 28, width: 10, height: 22))
-        c.setFillColor(rgb(0x2E2E32)); for k in 0..<4 { c.fill(CGRect(x: 114 + CGFloat(k) * 5, y: 34, width: 3, height: 3)) }
-        c.setFillColor(rgb(0x3A3A3E)); c.fill(CGRect(x: 136, y: 34, width: 10, height: 5)); c.fill(CGRect(x: 144, y: 30, width: 5, height: 5))   // spout
-        if pouring {
-            c.setFillColor(rgb(0xC8A85A).copy(alpha: 0.85)!)
-            c.fill(CGRect(x: 147, y: 34 + CGFloat(sin(t * 20)) * 0.5, width: 2.5, height: 40))
-        }
-    }
-
-    /// A celadon tea cup, steam curling off it.
-    private static func drawCup(_ c: CGContext, _ t: Double) {
-        c.setFillColor(rgb(0x9AC8B0)); c.fill(CGRect(x: 98, y: 22, width: 18, height: 14))
-        c.setFillColor(rgb(0xC8E8D8)); c.fill(CGRect(x: 98, y: 22, width: 18, height: 3))
-        c.setFillColor(rgb(0x6E9A84)); c.fill(CGRect(x: 110, y: 25, width: 6, height: 11))
-        for j in 0..<3 {
-            let u = CGFloat((t * 0.6 + Double(j) / 3).truncatingRemainder(dividingBy: 1))
-            c.setFillColor(rgb(0xF0F2F4).copy(alpha: 0.6 * (1 - u))!)
-            c.fill(CGRect(x: 104 + CGFloat(sin(Double(u) * 6 + Double(j))) * 3, y: 18 - u * 22, width: 4, height: 3))
-        }
-    }
 
     /// A block in the hand: cobble or planks, as the tower alternates.
     private static func drawBlockInHand(_ c: CGContext, _ level: Int) {

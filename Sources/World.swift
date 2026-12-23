@@ -335,7 +335,6 @@ struct WorldState: Equatable {
     var slideTumble = false        // desert: this slide ends in a roll
     var runeT: Double?             // desert: seconds since Claude laid a hand on the first stele
     var runeAwake = false          // desert: this time the steles wake, and every ruin's runes light in turn
-    var teaT: Double?              // village: seconds into Claude's tea by the brazier
     var digT: Double?              // pirate: seconds into digging at the X
     var buildT: Double?            // blocks: seconds into adding a block to the little tower
     var towerBlocks = 0            // blocks: how high the little tower stands today (0...3)

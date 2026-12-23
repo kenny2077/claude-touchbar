@@ -413,9 +413,9 @@ extension Scenery {
     }
 
     /// The warm spot: a round clay brazier with glowing charcoal, an iron kettle steaming on it, a low tea table with a
-    /// cup. While Claude pours, the kettle is in its hand; while Claude drinks, so is the cup.
+    /// cup.
     private static func brazier(_ p: Pen, _ fc: CGFloat, _ w: WorldState, _ t: Double) {
-        let bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1, tea = w.teaT ?? -1
+        let bright = w.fireBright || (w.reactions[.campfire] ?? 9) < 1
         put(p, pixelArt("v.brazier", 18, 8) { x, y in
             let fx = Double(x) + 0.5, half = y == 0 ? 9.0 : 8.6 - Double(y) * 0.35
             guard abs(fx - 9) <= half else { return nil }
@@ -429,21 +429,18 @@ extension Scenery {
             p.px(fc - 6 + CGFloat(k), 8, 1, 0.6, glow == 0 ? 0xFFB040 : glow == 1 ? 0xE8642A : 0x3A2A22, bright ? 1 : dimFlameAlpha + 0.2)
         }
         if bright { p.px(fc - 8, 8, 16, 3, 0xFF8A3A, 0.15) }
-        let pouring = tea >= 1.2 && tea < 3.0
-        if !pouring {                                                                                           // the kettle
-            put(p, pixelArt("v.kettle", 13, 8) { x, y in
-                if y <= 2 { return (y == 0 && x >= 5 && x <= 6) || (y >= 1 && (x == 2 || x == 9) && y == 2) || (y == 1 && x >= 3 && x <= 8) ? 0x2A2A2E : nil }   // handle
-                if x >= 10 { return y == 4 && x <= 12 || y == 5 && x <= 11 ? 0x3A3A3E : nil }                    // spout
-                guard x >= 1 && x <= 9 && !(y == 7 && (x == 1 || x == 9)) else { return nil }
-                if y == 3 { return x >= 4 && x <= 6 ? 0x4A4A50 : nil }                                            // lid
-                return (x + y) % 2 == 0 ? 0x2E2E32 : x <= 3 ? 0x5A5A60 : 0x3A3A3E                                 // hobnails
-            }, fc - 6, 9)
-            for j in 0..<3 {                                                                                    // steam
-                let u = (t * 0.5 + Double(j) / 3).truncatingRemainder(dividingBy: 1)
-                p.px(fc + 7 + CGFloat(u * 5) + CGFloat(sin(u * 8)) * 0.6, 13 + CGFloat(u * 11), 1.5 + CGFloat(u) * 1.5, 1, 0xE0E4E8, 0.6 * (1 - CGFloat(u)))
-            }
+        put(p, pixelArt("v.kettle", 13, 8) { x, y in                       // the kettle
+            if y <= 2 { return (y == 0 && x >= 5 && x <= 6) || (y >= 1 && (x == 2 || x == 9) && y == 2) || (y == 1 && x >= 3 && x <= 8) ? 0x2A2A2E : nil }   // handle
+            if x >= 10 { return y == 4 && x <= 12 || y == 5 && x <= 11 ? 0x3A3A3E : nil }                    // spout
+            guard x >= 1 && x <= 9 && !(y == 7 && (x == 1 || x == 9)) else { return nil }
+            if y == 3 { return x >= 4 && x <= 6 ? 0x4A4A50 : nil }                                            // lid
+            return (x + y) % 2 == 0 ? 0x2E2E32 : x <= 3 ? 0x5A5A60 : 0x3A3A3E                                 // hobnails
+        }, fc - 6, 9)
+        for j in 0..<3 {                                                                                    // steam
+            let u = (t * 0.5 + Double(j) / 3).truncatingRemainder(dividingBy: 1)
+            p.px(fc + 7 + CGFloat(u * 5) + CGFloat(sin(u * 8)) * 0.6, 13 + CGFloat(u * 11), 1.5 + CGFloat(u) * 1.5, 1, 0xE0E4E8, 0.6 * (1 - CGFloat(u)))
         }
         p.px(fc - 18, 2, 8, 0.8, Vz.woodHi); p.px(fc - 17, 0, 1, 2, Vz.woodLo); p.px(fc - 12, 0, 1, 2, Vz.woodLo)   // the low table
-        if !(tea >= 3.2 && tea < 8.6) { p.px(fc - 15.5, 2.8, 2, 1.4, 0x9AC8B0); p.px(fc - 15.5, 4, 2, 0.3, 0xC8E8D8) }   // a cup
+        p.px(fc - 15.5, 2.8, 2, 1.4, 0x9AC8B0); p.px(fc - 15.5, 4, 2, 0.3, 0xC8E8D8)   // a cup
     }
 }

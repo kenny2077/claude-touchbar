@@ -180,7 +180,7 @@
     document.querySelectorAll("[data-installer]").forEach((box) => {
       const tabs = [...box.querySelectorAll("[data-tab]")];
       tabs.forEach((t) => t.addEventListener("click", () => {
-        tabs.forEach((o) => o.setAttribute("aria-selected", String(o === t)));
+        tabs.forEach((o) => o.setAttribute("aria-pressed", String(o === t)));
         box.querySelectorAll("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== t.dataset.tab));
       }));
     });
@@ -191,6 +191,11 @@
       b.classList.add("is-done");
       setTimeout(() => { b.textContent = "Copy"; b.classList.remove("is-done"); }, 1800);
     }));
+  }
+
+  /** On a phone each world strip scrolls sideways; start with Claude (at 540 of 1004 pt) in the middle. */
+  function centreWorlds() {
+    document.querySelectorAll(".world-list li").forEach((li) => (li.scrollLeft = 540 / 1004 * li.scrollWidth - li.clientWidth / 2));
   }
 
   function wireMotion() {
@@ -228,6 +233,7 @@
 
   async function start() {
     wireCopyAndTabs();
+    centreWorlds();
     wireMotion();
     meta = await fetch("sprites/sprites.json").then((r) => r.json());
     meta.hi = ["idle", ...Object.keys(REACTIONS)];

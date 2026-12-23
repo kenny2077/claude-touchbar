@@ -6,6 +6,16 @@
 <title>Claude Touchbar: a pixel Claude for your MacBook Touch Bar</title>
 <meta name="description" content="A pixel Claude for your MacBook Touch Bar. It works when Claude Code works.">
 <meta name="theme-color" content="#2a2b2e">
+<link rel="canonical" href="https://kenny2077.github.io/claude-touchbar/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kenny2077.github.io/claude-touchbar/">
+<meta property="og:title" content="Claude Touchbar">
+<meta property="og:description" content="A pixel Claude for your MacBook Touch Bar. It works when Claude Code works.">
+<meta property="og:image" content="https://kenny2077.github.io/claude-touchbar/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Your Touch Bar has a tenant now: a pixel Claude beside its cottage on a MacBook Touch Bar">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -20,6 +30,7 @@
     <span>Claude Touchbar</span>
   </a>
   <nav aria-label="Sections">
+    <a href="#worlds">Worlds</a>
     <a href="#security">Security</a>
     <a href="#how">How it works</a>
     <a href="#install">Install</a>
@@ -32,9 +43,9 @@
     <h1 id="hero-title" class="rise">Your Touch Bar has a <em>tenant</em> now.</h1>
     <p class="lede rise">A pixel Claude that works when Claude Code works.</p>
     <div class="installer rise" data-installer>
-      <div class="tabs" role="tablist" aria-label="How to install">
-        <button role="tab" type="button" aria-selected="true" data-tab="agent">Ask Claude Code</button>
-        <button role="tab" type="button" aria-selected="false" data-tab="manual">Terminal</button>
+      <div class="tabs" role="group" aria-label="How to install">
+        <button type="button" aria-pressed="true" data-tab="agent">Ask Claude Code</button>
+        <button type="button" aria-pressed="false" data-tab="manual">Terminal</button>
       </div>
       <div class="cmd" data-copy-block>
         <code data-pane="agent">Install Claude Touchbar for me from https://github.com/kenny2077/claude-touchbar.
@@ -117,9 +128,9 @@
     <div class="bar bar-flat reveal"><canvas class="stage" id="world-stage" role="img" aria-label="Claude's world: a hedge, a ball on the grass, a cottage with an apple tree, a river with a bridge, and a camp with a tent and a campfire. Tap one to send Claude there."></canvas></div>
   </section>
 
-  <section class="sect worlds" aria-labelledby="worlds-title">
+  <section class="sect worlds" id="worlds" aria-labelledby="worlds-title">
     <h2 id="worlds-title" class="reveal">A new world every day.</h2>
-    <p class="sect-lede reveal">Fourteen worlds take turns in a random order, or pick one from the menu bar. Claude plays the same way in each.</p>
+    <p class="sect-lede reveal">Fourteen worlds take turns in a random order, or pick one from the menu bar. Each has its own places and its own things for Claude to do.</p>
     <ul class="world-list" role="list">
       <li class="reveal"><img src="sprites/worlds/riverside.webp" alt="Claude in the riverside home world" width="1004" height="30" loading="lazy" decoding="async"><span>Riverside home</span></li>
       <li class="reveal"><img src="sprites/worlds/moon.webp" alt="Claude in the moon outpost world" width="1004" height="30" loading="lazy" decoding="async"><span>Moon outpost</span></li>
@@ -162,9 +173,9 @@
     <h2 id="install-title" class="reveal">Move Claude in.</h2>
     <p class="sect-lede reveal">For a MacBook Pro with a Touch Bar. Works with Claude Code in any terminal or the Claude app. Tap-to-jump works in <a href="https://otty.sh">Otty</a>.</p>
     <div class="installer installer-big reveal" data-installer>
-      <div class="tabs" role="tablist" aria-label="How to install">
-        <button role="tab" type="button" aria-selected="true" data-tab="agent">Ask Claude Code</button>
-        <button role="tab" type="button" aria-selected="false" data-tab="manual">Terminal</button>
+      <div class="tabs" role="group" aria-label="How to install">
+        <button type="button" aria-pressed="true" data-tab="agent">Ask Claude Code</button>
+        <button type="button" aria-pressed="false" data-tab="manual">Terminal</button>
       </div>
       <div class="cmd" data-copy-block>
         <code data-pane="agent">Install Claude Touchbar for me from https://github.com/kenny2077/claude-touchbar.
